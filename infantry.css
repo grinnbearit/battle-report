@@ -1,0 +1,173 @@
+.third #table{background:#363c32 url("assets/grain.svg");background-blend-mode:multiply}
+.third #scale[hidden]{display:none}
+.third .unitname{font-size:20px;stroke-width:4.5}
+.third .buttons:has(>button:only-child){grid-template-columns:1fr}
+.third .buttons button{padding:0 7px;gap:6px;font-size:15px}
+.third .buttons:has([data-do^="target"]) button{font-size:14px}
+.third .phases{gap:10px}
+.third .phase{font-size:16px}
+.third .hint{font-size:14.5px}
+.third .breakdown{font-size:14px;line-height:1.35}
+.third .breakdown p{margin-bottom:4px}
+.third .roll{gap:3px;margin:5px 0}
+.third .roll strong{font-size:13px}
+.third #timeline{min-height:130px}
+.third .turns{display:flex;gap:8px;margin:12px 0}
+.third .turns button{flex:1;padding:0 7px;font-size:15px}
+.third input[type=number]{padding:9px;width:7em;font:inherit;background:#fffaed;border:1px solid #a69470;border-radius:3px}
+.third dialog a{color:var(--blue)}
+.third .label{letter-spacing:1px}
+.third #notice{z-index:2}
+.third footer .gold{min-width:175px;padding:0 16px;font-size:16px}
+@media(max-width:1200px){
+ .third .phase{font-size:15px;gap:4px}
+ .third .phases{gap:6px}
+ .third .turn{min-width:155px}
+ .third .turn h2{font-size:19px}
+ .third footer{gap:12px}
+}
+@media(max-width:1060px){
+ .third .phase{flex-direction:column;font-size:13px}
+ .third .phases i{display:none}
+ .third .phase.current:after{bottom:-6px}
+ .third .buttons:has([data-do^="target"]) button{font-size:13px}
+}
+@media(max-width:800px),(max-aspect-ratio:1/1){
+ .third .turn{min-width:0}
+ .third .turn h2{font-size:14px}
+ .third footer{gap:4px}
+ .third footer .gold{min-width:0;padding:0 8px;font-size:14px}
+ .third #table{height:66.667vw}
+ .third #tools{left:5px;top:5px}
+ .third .turns button{font-size:13px}
+ .third .unitname{font-size:25px}
+ .third #notice{bottom:4px}
+}
+.third .roll i.marked{box-shadow:0 0 0 2px #ca8f21}
+.third .breakdown:has(.marked):after{display:block;content:"Gold outline · attack against the leader";font-style:italic;color:#715428;margin-top:8px}
+.third .contacts{margin-top:12px;border-top:1px solid var(--line);font-size:14px}
+.third .contacts div{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.third .contacts strong,.third .contacts span{font:600 11px var(--ui);color:var(--muted)}
+.third .contacts strong{text-transform:uppercase;min-width:40px;letter-spacing:.7px}
+.third .contacts span{margin-left:auto}
+.third .buttons:has([data-do^="target"]){grid-template-columns:1fr}
+.third .buttons:has([data-do^="target"]) button{font-size:16px}
+.third .scenario-link{display:flex;align-items:center;gap:14px;border:1px solid var(--line);padding:14px;background:#fff7e48c;text-decoration:none;margin-bottom:18px}
+.third .scenario-link span{flex:1}
+.third .scenario-link strong{font-size:19px}
+.third .scenario-link small{display:block;margin-top:2px;color:var(--muted);font-size:14px}
+.third .scenario-link:hover{background:#eee0c6}
+.third .history .breakdown{overflow:auto;min-height:190px;scrollbar-width:thin}
+
+/* Printed battle plates, with the same ink, stripes and folios in the field guide. */
+.third{--ink:#241e19;--paper:#f9f3e3;--line:#c6bca4;--muted:#635849;--red:#982722;--blue:#204c77;--display:"Avenir Next Condensed","Arial Narrow",Impact,sans-serif}
+.third header{background:var(--paper);color:var(--ink);border-bottom:4px solid var(--ink);box-shadow:none;gap:11px}
+.third header:after{content:"";position:absolute;bottom:3px;left:0;right:0;border-bottom:1px solid var(--ink)}
+.third h1,.third .book h2,.third .identity h2,.third #lesson h2,.third #log h3{font-family:var(--display);font-weight:900;letter-spacing:-.035em;line-height:1;text-transform:uppercase}
+.third h1{font-size:clamp(32px,3.2vw,50px);font-style:italic;letter-spacing:-.055em}
+.third h1 b{color:var(--red);font-weight:inherit}
+.third #crest{background:#25231d;padding:1px 3px;clip-path:polygon(0 0,100% 0,100% 88%,50% 100%,0 88%)}
+.third #crest svg{width:40px;height:47px}
+.third #scenario{color:#4a4032;border-left:1px solid var(--line);font-size:17px;padding-left:18px}
+.third header button svg,.third #scenario svg{color:var(--red)}
+.third header button:not(#scenario),.third header a,.third .paperbtn,.third #tabs button,.third .gold{font:700 14px var(--ui);letter-spacing:-.2px}
+.third header button:hover,.third #scenario:hover{color:#a52a22}
+.third #new,.third header a{display:inline-flex;align-items:center;gap:7px;text-decoration:none;min-height:37px;padding:0 14px;background:var(--ink);color:#fffbea;border:0;border-radius:2px}
+.third #new svg{color:#fffbea}
+.third #new:hover{background:var(--red)}
+.third footer{background:#22221f;border-top:4px double #dbc492;box-shadow:none}
+.third .gold{background:#f2ce81;color:#201b14;box-shadow:none;border-radius:2px;border:1px solid #ffdf9f}
+.third a.gold{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.third .phase{font:600 14px var(--ui);gap:5px}
+.third #world:before{filter:saturate(.67) brightness(1.05) contrast(1.06)}
+.third #world:after{content:"";position:absolute;inset:0;pointer-events:none;border:5px double #292519;outline:2px solid #efe5c9;outline-offset:-7px}
+.third #table{background-color:#383830}
+.third .unitname{font-family:var(--display);font-weight:800;letter-spacing:.1px;font-size:19px;stroke-width:5px;text-transform:uppercase}
+.third .folio{font:800 15px var(--ui);text-anchor:middle;fill:white}
+.third .paperbtn{border-radius:2px;box-shadow:none}
+.third aside{border-left:2px solid #28251e;box-shadow:none}
+.third .identity h2{font-size:clamp(25px,2vw,33px)}
+.third .stat span{background:#302d27;color:#fff5dc;font-size:11px}
+.third .stat{font:600 16px/1.85 var(--ui)}
+.third .stats{border-radius:0;grid-template-columns:repeat(9,1fr)}
+.third .portrait{outline:1px solid #393326;filter:contrast(1.16)}
+.third #log{border-top:4px double var(--ink)}
+.third #log h3{font-size:23px}
+.third .label:after{order:1}
+.third .cite{display:inline-flex;gap:5px;order:2;color:var(--red);font:700 12px var(--ui);text-transform:none}
+.third .cite:hover{text-decoration:underline}
+.third .breakdown .cite{margin:0 0 9px}
+.third dialog{border-radius:0;border:2px solid var(--ink);outline:1px solid #998e72}
+.third .book{width:min(700px,96vw);padding:32px 38px;overflow:hidden;max-height:90dvh}
+.third .book[open]{display:flex;flex-direction:column}
+.third .book h2{font-size:clamp(32px,4vw,48px);margin:8px 0 15px}
+.third .book .eyebrow,.third #lesson .eyebrow{color:var(--red)}
+.third .bookbar,.third .lesson-nav{display:flex;gap:12px;align-items:center;justify-content:space-between;font:600 14px var(--ui)}
+.third .bookbar{border-top:4px solid var(--ink);padding:12px 0}
+.third #lookup{flex:1;min-width:0;border:1px solid #aa9f85;background:#fffdf4;padding:10px 12px;color:var(--ink);font:15px var(--ui);border-radius:2px}
+.third #articles,.third .chapters{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;min-height:120px}
+.third summary,.third .chapters a{display:flex;align-items:center;gap:12px;cursor:pointer;padding:12px 8px;border-top:1px solid var(--line);font:bold 19px var(--serif);color:var(--ink);text-decoration:none}
+.third summary::-webkit-details-marker{display:none}
+.third summary:after{content:'+';font:600 18px var(--ui);color:var(--red)}
+.third summary small{margin-left:auto;font:600 12px var(--ui);color:var(--muted)}
+.third details[open] summary{background:var(--ink);color:var(--paper)}
+.third details[open] summary small{color:var(--paper)}
+.third details[open] summary:after{content:'−';color:var(--gold)}
+.third details>div{padding:14px;background:#fff9eb}
+.third details p{line-height:1.44}
+.third details a,.third .exit{font:700 14px var(--ui)}
+.third .chapters a:hover,.third details:not([open]) summary:hover{background:#dfd3b980}
+.third .chapters a b{font:900 34px/1 var(--display);color:var(--red);min-width:40px}
+.third .chapters a span:first-of-type{flex:1}
+.third .chapters small{display:block;font:14px var(--ui);color:var(--muted);margin-top:3px}
+.third .passed{color:#245239}
+.third .exit{padding-top:14px}
+.third #lesson{padding:var(--pad);border-bottom:4px double var(--ink);background:#eddfbc66}
+.third #lesson h2{font-size:29px;margin:7px 0}
+.third #lesson p{font-size:16px;line-height:1.35}
+.third #lesson .gold{width:100%;min-height:40px;margin:12px 0;background:var(--red);color:#fff;border:0}
+.third .lesson-nav,.third .lesson-nav a{font-size:13px;color:var(--blue)}
+.third.learning .identity .portrait{width:54px}
+.third.learning #inspector:not(:has(.history)){padding-block:12px}
+.third.learning #tabs{min-height:37px}
+.third.learning .stats{margin-top:10px}
+.third.learning .identity h2{font-size:22px}
+@media(max-width:1200px){
+ .third .phase{flex-direction:column;font-size:13px;gap:2px}
+ .third .phases i{display:none}
+ .third .phase.current:after{bottom:-6px}
+ .third header button:not(#scenario){padding:0 8px}
+}
+@media(max-width:800px),(max-aspect-ratio:1/1){
+ .third header{gap:4px;padding:0 8px}
+ .third h1{font-size:clamp(20px,6vw,31px)}
+ .third #crest svg{width:24px;height:34px}
+ .third header button:not(#scenario),.third header #new{font-size:0;gap:0;padding:0 9px}
+ .third header #new:is(a){font-size:12px}
+ .third header #new:is(a) svg{display:none}
+ .third .unitname{font-size:23px}
+ .third .book{padding:24px 17px}
+ .third .book p{font-size:15px}
+ .third .book .close{top:16px;right:16px}
+ .third .book summary{font-size:16px;gap:6px}
+ .third .book summary small{font-size:11px}
+ .third .bookbar{gap:6px}
+ .third .bookbar button{padding:0 8px}
+ .third .chapters a{font-size:17px}
+ .third aside{border-left:0}
+ .third .phase{font-size:12px}
+ .third footer .gold{font-size:13px}
+}
+.third .buttons:has([data-do^="shoot-"]){grid-template-columns:1fr;gap:6px}
+.third .buttons [data-do="fire"]{grid-column:1/-1}
+.third button.exit{display:flex;margin:12px auto 0}
+.third .book .close{padding:4px}
+.third .buttons:has([data-do^="redirect-"]){grid-template-columns:1fr}
+@media(max-width:600px){
+ .third #tools{gap:3px;flex-direction:column;align-items:flex-start}
+ .third #tools .cluster button{width:27px}
+ .third #tools #zoom{width:40px}
+ .third .folio{font-size:19px}
+ .third #tools .cluster:last-child{flex-direction:column}
+ .third #tools .cluster:last-child button+button{border-left:0;border-top:1px solid var(--line)}
+}

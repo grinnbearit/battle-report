@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Battle Report · The Battle of Thornford</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="engine.js" defer></script>
+  <script src="art.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <div id="crest"></div><h1>Battle Report</h1>
+  <button id="scenario" data-do="scenario">The Battle of Thornford</button>
+  <span class="spacer"></span>
+  <button id="guide" data-do="guide"></button>
+  <button id="new" data-do="new"></button>
+</header>
+<main>
+  <section id="table" aria-label="Battlefield">
+    <div id="world">
+      <svg id="field" viewBox="0 0 1200 800" preserveAspectRatio="none" aria-label="48 by 32 inch field"></svg>
+    </div>
+    <div id="tools"></div>
+    <div id="compass"></div>
+    <div id="scale"><div></div>6″</div>
+    <div id="notice" role="status"></div>
+    <div id="undo"></div>
+  </section>
+  <aside>
+    <nav id="tabs"></nav>
+    <div id="inspector"></div>
+    <section id="log"></section>
+  </aside>
+</main>
+<footer></footer>
+<dialog id="modal"></dialog>
+</body>
+</html>

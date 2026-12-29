@@ -1,0 +1,135 @@
+// Entries pair a tabletop rule with the choices this scenario makes for the player.
+const FieldGuide=(()=>{
+  const rules=[
+    ['turn','The turn & measuring','37–38',
+      'One army moves, shoots, fights, uses reserves and rallies. Both armies fight in every combat phase. A full game turn ends after both sides have played. Commit to a charge or shot before measuring it.',
+      'Charges have their own step at the start of movement. Empty shooting phases and magic are skipped. A dashed target outline indicates sight only. Click a battle log entry to inspect rolls and the board at that moment. The ruler unlocks in the finished report.'],
+    ['profiles','Humans & orcs','37, 40, 55, 82–83, 223, 229',
+      'Movement (M) is in inches. Weapon Skill (WS) and Ballistic Skill (BS) govern attacks. Strength (S) is compared with Toughness (T). Initiative (I) sets attack order. Sv is the armour roll. Leadership (Ld) and Cool (Cl) are tested on 2D6.',
+      'Humans use 20 mm bases, T3 and I3. Orcs use 25 mm bases, T4 and I2. Both have one wound, one attack, WS3, BS3, Ld7 and Cl7. Light armour saves on 6+. A shield improves that to 5+ and the combination reduces M4 to 3½″. These are ordinary troops without heroes or animosity.'],
+    ['move','Moving in ranks','39–40, 43–49',
+      'Move straight ahead up to M. A wheel pivots on the inside front corner and costs the distance travelled by the outside corner. Ordinary movement must stay 1″ away from enemies. Rough ground halves movement, rounded up to the next half inch.',
+      'Advance by typing a distance or dragging the selected regiment. Wheel left or right by degrees. The engine samples each move with a rectangular footprint, including gaps in a partial rear rank. Woods slow the unit. The tower blocks it. The road is decorative. Show terrain bounds with the grid button.'],
+    ['form','Manoeuvres & frontage','47–50, 75',
+      'A first simple manoeuvre is free of tests. Further manoeuvres need Leadership. Failure halts movement. A complex manoeuvre takes all three slots and needs a test even on the first attempt. Failing it also costs the reserve move.',
+      'Turn through 90° or 180°, wheel, or change frontage by up to four files. A quarter turn swaps ranks and files. Frontage changes keep the front centre fixed. Backward moves, back wheels and centre pivots end movement. Leaderless units get one simple manoeuvre. Flexible single-file movement is omitted.'],
+    ['charge','Declaring charges','38, 57–60',
+      'Declare first, then resolve reactions. Charge up to twice M. A late wheel within 4″ costs charge bonuses. An oblique impact beyond 22½° leaves the chargers unformed. Failure to reach the target leaves them exposed while they reform.',
+      'Select a visible enemy or its order button. Withdraw the last declaration before finishing. The game uses centre-line sight for declarations and chooses a wheel and alignment. It resolves charges in declaration order. A failed charge halts the unit through its next movement phase. Losing its first fight while unformed breaks it.'],
+    ['reaction','Receiving a charge','53, 55, 59–60',
+      'Stand, run away or attempt to fire. Running requires Leadership. Success moves the unit directly away at double pace and bars charging on its next turn. Failure becomes a rout. To fire, the chargers must start farther away than half their maximum charge. Pass Leadership or simply stand.',
+      'The game checks the starting gap against the attacker’s M. Archers need sight without turning. They shoot at the initial distance, capped at bow range, with −1 to hit, then fight normally. Firing gives up shields for the first combat round. One reaction volley is allowed per regiment per opposing turn. Engaged or reforming troops must stand. After an escape, the charger can test Leadership to redirect once to a visible enemy within reach. Otherwise it continues straight ahead.'],
+    ['sight','Arcs, gaps & cover','51–53',
+      'Foot archers have a 90° forward arc. Intervening troops, buildings and woods block sight. When shooting through a gap beside a possible enemy target the shot must clear each side by 2″. Models within 2″ of a wood’s edge can see out and be seen. Woods give soft cover.',
+      'On this level field only the front rank fires. Each file looks for a clear line to a target base within 45° either side. We use base centres for sight, formation footprints for blockers and a 2″ sight limit through woodland. The ruined tower is solid. No elevated shooting or partial building-corner cover.'],
+    ['shoot','Bows & shooting','38, 50–57, 66, 87',
+      'A bow has range 24″ and Strength 3. BS3 needs 4+ to hit. Subtract one from the roll for each of movement (including a turn), range over 12″, soft cover and firing at chargers. A hit wounds T3 on 4+ or T4 on 5+. Roll armour for each wound. Rear shots ignore shields.',
+      'Choose one target for the volley. We measure each visible shot from base to base after commitment. Long and short shots roll separately. Archers carry hand weapons in melee. Casualties come off the back and then the ends. The optional shot at a leader in a small unit is omitted. Losing a quarter of current strength to missiles in one side’s turn triggers Leadership, even during a charge.'],
+    ['risk','Shooting into combat','56, 64',
+      'Firing into a melee risks hitting your own troops. Roll to hit before assigning each hit among the units involved. With two comparable units, a D6 splits the risk equally.',
+      'Confirm the risk before firing. The game includes every connected regiment, then rolls damage and saves against whoever was struck. The computer avoids this risk. We divide hits equally unless a unit is at least twice the size of the smallest, then use whole multiples of that size as weights.'],
+    ['flank','Flanks, rear & panic','59–60, 63, 73',
+      'Avoid the 4″ zone in front throughout a flank charge. A rear charge must also avoid the sides. A unit fighting to its front can panic when charged in the flank or rear. Test Cool on 2D6. Failure means immediate rout. Only free models can turn to fight.',
+      'We read the angle exception on p. 73 as exempting impacts beyond 22½°. A failed charge causes no test. Corner models fight to the front first, then flank, then rear. Rear attacks deny shields. A flank gives no flat combat score bonus.'],
+    ['fight','Striking blows','60–63, 75, 85–86',
+      'Models in contact strike by descending Initiative. Charging and previous victory break ties. Otherwise blows are simultaneous. At WS3 against WS3 a 5+ hits. Charging or following up improves the roll by one. Damage and saves follow.',
+      'Spears gain one Initiative in the first round and one supporting attack per two available models behind the fighting edge. Great axes add one Strength, reduce Initiative by one and worsen saves by one. Earlier casualties remove attacks on the struck edge first. A gold ring tracks a blow allocated to a leader.'],
+    ['result','Combined combat & push-back','64–65, 70',
+      'All regiments connected by contact fight once for one result. Add wounds, one per eligible charge or follow-up and up to three complete supporting ranks per unit with at least four fighting to its front. Count ranks before losses. A draw holds. The loser normally gives ground 2″.',
+      'Choose any active friendly participant. We move the joined group along the main frontal fight, stopping at obstructions. Winners follow and may widen their frontage if space allows. Losing units check rout individually. A unit still facing an enemy gets its free hack at a fleeing opponent and stays.'],
+    ['rout','Rout, panic & pursuit','66–70, 73',
+      'A beaten unit missing at least a quarter of its original models tests Leadership before push-back. Broken troops flee at double pace. Nearby friends may panic on Cool. Victors get an automatic hit per eligible fighter against routers. Shields do not protect against these free hacks.',
+      'Pursue for a second hack or test Leadership to restrain. Friendly panic checks use 12″ when a unit breaks in combat and 4″ around routers at turn start. Flight uses simplified straight paths and clear landing positions. Pursuit cannot be voluntarily halted later. Troops reaching an edge leave play.'],
+    ['reserve','Reserves & rallying','67–71',
+      'A free regiment can move again if it stays at least 4″ from enemies and routers. Engagement, rough ground, routing, pursuit or a failed complex manoeuvre can prevent a reserve move. A rally requires Leadership and support.',
+      'Reserves get a fresh movement budget. The engine tries to rally automatically on a later turn with at least a quarter remaining, no pursuers and a friendly unit of five or more closer than the nearest enemy. A successful rally turns the formation about.'],
+    ['victory','Scoring the battle','82–83, 142',
+      'Compare surviving troop points. Routers score nothing and a unit rallied on the last turn counts half. A lead of 10% or less is a draw.',
+      'Alderheim moves first on a 36″ × 24″ table. Play six full turns or break the opposing army. Each survivor scores its profile and equipment cost. No scenery objectives, trophies, standards, challenges, spellcasting or character bonuses. The computer knows distances and chooses its own shots.']
+  ].map(([id,title,pages,rule,game])=>({id,title,pages,rule,game}))
+  // A step is a real command. The same command boundary and dice log serve lessons and battles.
+  const step=(text,label,kind,id,target,value)=>({text,label,cmd:{kind,id,target,value}})
+  const chapters=[
+    ['move','The road to Thornford','move','steps','Spend movement on the advance and the wheel.',[
+      step('Spearmen wear light armour and carry shields. That leaves 3½″. Advance 1″ along the road.','Advance 1″','move','pike',null,1),
+      step('With 2½″ left, wheel right. Watch the inside corner stay put while the outer file travels along an arc.','Wheel right 20°','wheel','pike',null,20)],
+      'The wheel cost 1.65″. The Spearmen have about 0.85″ left. A second manoeuvre would require Leadership.'],
+    ['charge','Across the ford','charge','charge','Declare before measuring and receive a charge.',[
+      step('The Spearmen can charge up to 7″. Estimate the gap to the Orc Warriors and commit.','Declare on Orc Warriors','declare','pike','orc'),
+      step('The dashed arrow records intent. Finish declarations to hand the decision to the defender.','Finish declarations','end'),
+      step('You now control the orcs. Stand to receive the charge without risking a failed escape.','Stand','stand','orc')],
+      'The Spearmen reached the line. Look at their contact edge. They will receive +1 to hit and +1 to their result this round.'],
+    ['fight','A wall of spears','fight','fight','Compare Initiative, spear support and casualties.',[
+      step('Six Spearmen fight in front, with three supporting attacks. First-round spears strike at I4 before the I2 orcs. Resolve their blows.','Resolve combat','fight','pike'),
+      step('The orcs give ground. Following up improves the next round. Keep six files to preserve two supporting ranks.','Keep ranks','keep','pike')],
+      'Each attack used Weapon Skill, then Strength against Toughness, then armour. Select the combat entry in the log to follow the dice.'],
+    ['flank','The exposed flank','flank','army','Join an existing fight and test Cool.',[
+      step('The Spearmen pin the orcs. The Swordsmen approach from outside the protected frontal zone.','Charge the flank','declare','guard','orc'),
+      step('Finish declarations. The orcs are already fighting and cannot run away voluntarily.','Finish declarations','end'),
+      step('Receive the charge. The orcs must roll 7 or less on 2D6 to hold their nerve.','Receive charge','stand','orc'),
+      step('They rolled 7 and held. Five face the Spearmen and two turn. The corner orc is already fighting.','End movement','end'),
+      step('Both attacks belong to one connected engagement. Count each rank bonus once.','Resolve together','fight','guard')],
+      'Both regiments pushed together. The Swordsmen contributed a charge bonus and their ranks. The flank itself adds no extra point.'],
+    ['rout','The line breaks','rout','shield','See how a failed panic test leads to pursuit.',[
+      step('The same flank charge is coming in. This time the orcs roll 8 against Cool 7.','Receive charge','stand','orc'),
+      step('The orcs break immediately. The Spearmen can attempt to stay in place on a Leadership test.','Restrain Spearmen','restrain','pike'),
+      step('They passed and still took their free hack. The Swordsmen have a separate choice.','Pursue with Swordsmen','pursue','guard')],
+      'The Swordsmen followed the routers for a second free hack. The Spearmen stayed behind. Inspect both decisions in the log.'],
+    ['shoot','The first volley','shoot','shoot','Trace sight, range, damage and saves.',[
+      step('Eight archers face the Orc Bowmen. The shaded area shows their forward arc. Choose the target before measuring range.','Shoot Orc Bowmen','shoot','bow','redbow')],
+      'At over 12″ the archers need 5+ instead of 4+. S3 wounds T4 on 5+. Light armour saves on 6+. Open the volley in the log to check each roll.'],
+    ['reaction','Hold until they close','reaction','dice','Fire at chargers before they make contact.',[
+      step('The Orc Warriors start farther than half their charge allowance away. Try to fire by rolling at or below Leadership 7.','Stand and shoot','fire','bow')],
+      'The archers passed Leadership and fired at −1 to hit. The surviving orcs completed the charge. The archers can still fight with hand weapons.'],
+    ['profiles','Men against orcs','profiles','army','See Initiative and Toughness in the same exchange.',[
+      step('Neither unit charged this round. The Swordsmen have I3 against I2, so they strike first. Each side will roll a 4 and a 5 for damage.','Fight the second round','fight','guard'),
+      step('T4 protects the orcs from the 4. T3 humans suffer both wounds. Armour saves failed, and equal ranks leave the orcs ahead by one. Follow up in five files.','Keep orc ranks','keep','orc')],
+      'The humans struck first and removed one attack. The orcs won 4–3 through Toughness. Open the fight in the log to compare their damage rolls.']
+  ].map(([id,title,topic,glyph,summary,steps,result])=>({id,title,topic,glyph,summary,steps,result}))
+  function setup(B,id) {
+    const s=B.start(33,['flank','rout'].includes(id)?'flank':'field',['shoot','reaction'].includes(id))
+    const roll=Array(140).fill(1)
+    s.dice=roll
+    const play=(kind,id,target)=>B.play(s,{kind,id,target}).state
+    if(id==='move') s.phase=1
+    if(id==='profiles') {
+      s.units=s.units.filter(u=>['guard','orc'].includes(u.id))
+      const [men,orcs]=s.units
+      Object.assign(men,{x:18,y:14,contacts:{orc:0},rounds:1})
+      Object.assign(orcs,{x:18,y:men.y-(men.h+orcs.h)/2,contacts:{guard:0},rounds:1})
+      s.phase=2
+      s.dice=[1,5,5,1,1,1,4,5,1, 1,5,5,1,4,5,1,1,...roll]
+    }
+    if(id==='fight') {
+      s.declarations=[{id:'pike',target:'orc'}]
+      const pending=play('end')
+      const contact=B.play(pending,{kind:'stand',id:'orc'}).state
+      contact.dice=[6,6,1,1,1,1,1,1,1,5,5,2,6,...roll]
+      return B.play(contact,{kind:'end'}).state
+    }
+    if(id==='flank') s.dice=[3,4,...roll]
+    if(id==='rout') {
+      s.declarations=[{id:'guard',target:'orc'}]
+      s.dice=[4,4,2,3,...roll]
+      return play('end')
+    }
+    if(id==='shoot' || id==='reaction') {
+      s.units=s.units.filter(u=>['bow',id==='shoot'?'redbow':'orc'].includes(u.id))
+      Object.assign(B.unit(s,'bow'),{x:18,y:19})
+      if(id==='shoot') {
+        Object.assign(B.unit(s,'redbow'),{x:18,y:4})
+        s.phase=B.SHOOT
+        s.dice=[2,5,6,4,1,5,6,3,5,2,6,4,6,3,...roll]
+      } else {
+        Object.assign(B.unit(s,'orc'),{x:18,y:11.5})
+        s.side=1
+        s.declarations=[{id:'orc',target:'bow'}]
+        s.dice=[2,4,6,5,1,2,2,3,1,2,6,1,2,...roll]
+        return play('end')
+      }
+    }
+    return s
+  }
+  return {rules,chapters,setup}
+})()
+if(typeof module!=='undefined') module.exports=FieldGuide

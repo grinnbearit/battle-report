@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Battle Report · Thornford · 3rd Edition</title>
+  <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="infantry.css">
+  <script src="infantry.js" defer></script>
+  <script src="field-guide.js" defer></script>
+  <script src="art.js" defer></script>
+  <script src="infantry-ui.js" defer></script>
+</head>
+<body class="third">
+<header>
+  <div id="crest"></div><h1><b>Battle</b> Report</h1>
+  <button id="scenario" data-do="scenario">Thornford · 3rd Edition</button>
+  <span class="spacer"></span>
+  <button id="tutorial" data-do="tutorial" aria-label="Tutorial"></button>
+  <button id="guide" data-do="guide"></button>
+  <button id="new" data-do="new"></button>
+</header>
+<main>
+  <section id="table" aria-label="Battlefield">
+    <div id="world">
+      <svg id="field" viewBox="0 0 1200 800" preserveAspectRatio="none" aria-label="36 by 24 inch field"></svg>
+    </div>
+    <div id="tools"></div>
+    <div id="compass"></div>
+    <div id="scale"><div></div>6″</div>
+    <div id="notice" role="status"></div>
+    <div id="undo"></div>
+  </section>
+  <aside>
+    <section id="lesson" aria-live="polite" hidden></section>
+    <nav id="tabs"></nav>
+    <div id="inspector"></div>
+    <section id="log"></section>
+  </aside>
+</main>
+<footer></footer>
+<dialog id="modal"></dialog>
+</body>
+</html>
