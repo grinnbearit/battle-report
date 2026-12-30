@@ -75,6 +75,27 @@ Set `turnLimit` on a deployment in [scenarios.js](scenarios.js) to a positive wh
 
 Before supporting a second edition, bind an edition ID to new battles. Treat missing IDs in old snapshots as `wfb3` in `upgrade`, preserve stored rosters and keep pending decisions on their original rules. Use separate save keys for new editions. Test a mid-decision reload and replay before offering an edition selector.
 
+## Local rulebook search
+
+On a Mac with the private Third Edition index installed, Astra and Neon can use the same read-only lookups. These commands work from the checkout. The game and tests require none of these files.
+
+```sh
+book="$HOME/Library/Application Support/Battle Report/book"
+"$book" status
+"$book" audit
+"$book" '"standard bearer"' 'rank*' -n 2
+"$book" page 77 --near flying
+"$book" pdf 78 --near flying
+"$book" page 83 --near double
+```
+
+- `status` reports indexing coverage. `audit` identifies pages with missing or low-confidence OCR. Even pages with text can have errors.
+- Search combines terms with AND. Keep the inner double quotes for a phrase and quote a prefix such as `'rank*'` to prevent shell expansion. Use `-n` to limit hits. Run `"$book"` alone or open `Search.command` for interactive search.
+- `page` takes the printed number used in our citations. `pdf` takes the PDF page number. In this scan PDF pages 2–305 correspond to printed pages 1–304. The two searches for `flying` above show the same passage. Omit `--near` for the full page.
+- If the command is unavailable, look beside it for `transcript/INDEX.md` and files named by PDF page, such as `transcript/pdf-078.md`. Verify wording, table columns, symbols and timing against the scan. Flag unresolved readings and cite printed pages in the game.
+
+Keep the PDF, transcript, database and search utilities outside this public repository. Ordinary lookups need no rescan or export.
+
 ## Add or change a rule
 
 1. Write a small example in the relevant [test suite](tests). Use a printed page in the test name. Include an illegal order or boundary case where possible.

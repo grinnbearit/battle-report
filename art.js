@@ -54,6 +54,7 @@ const crest=`<svg viewBox="0 0 58 58" width="52" height="52" fill="#e6c282" aria
   <g transform="translate(29 27)"><polygon points="${star(12,6,13)}"/><circle r="4.7" stroke="#332d22"/></g>
 </svg>`
 const devices={
+  standard:'<g class="standard"><title>Regimental standard</title><circle r="11.5" fill="#362018"/><path d="M-6 9V-8" stroke="#fff4d4" stroke-width="2"/><circle cx="-6" cy="-8" r="1.6" fill="#ffde78"/><path d="M-5-7H9L5-2 9 3H-5Z" fill="#ffcf36"/><path d="M-1-5 2-2-1 1-4-2Z" fill="#862516"/></g>',
   spear:'<path d="M0-10-3-3-1.1-2v10h2.2V-2L3-3ZM-7-2-5 0v7h-2ZM7-2 5 0v7h2Z"/>',
   sword:'<path d="M0-10-2-6v9h-3v2h4v3h2V5h4V3H2v-9Z"/>',
   axe:'<path d="M-1-8v1q-3 1-5-1-3 5 0 9 2-3 5-3V9h2V-2q3 0 5 3 3-4 0-9-2 2-5 1v-1Z"/>',

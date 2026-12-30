@@ -7,25 +7,26 @@ Page numbers refer to the printed third-edition book. Each topic gives the table
 1. [The road to Thornford](index.html#lesson=move) — Spend movement on the advance and the wheel.
 2. [Across the ford](index.html#lesson=charge) — Declare before measuring and receive a charge.
 3. [A wall of spears](index.html#lesson=fight) — Compare Initiative, spear support and casualties.
-4. [The exposed flank](index.html#lesson=flank) — Join an existing fight and test Cool.
-5. [The line breaks](index.html#lesson=rout) — See how a failed panic test leads to pursuit.
-6. [The first volley](index.html#lesson=shoot) — Trace sight, range, damage and saves.
-7. [Hold until they close](index.html#lesson=reaction) — Fire at chargers before they make contact.
-8. [Men against orcs](index.html#lesson=profiles) — See Initiative and Toughness in the same exchange.
-9. [Lower the lances](index.html#lesson=lances) — Charge with Knights and track the warhorses’ blows.
-10. [Brace for tusks](index.html#lesson=boars) — Use spear support to stop a boar charge.
-11. [Change of guard](index.html#lesson=command) — Leave the Spearmen and join another regiment.
-12. [A clash of generals](index.html#lesson=duel) — Take command and settle a challenge between generals.
-13. [Answer for the officer](index.html#lesson=intervene) — Step in for a leader and see the cost of refusing.
-14. [A first Fire Ball](index.html#lesson=fireball) — Enter Magic and resolve an attack from the ranks.
-15. [A contest of wills](index.html#lesson=resist) — Enhance an attack and answer with a personal save.
-16. [The price of failure](index.html#lesson=recover) — Use Intelligence when magic points run low, then rest.
-17. [Fire in the front rank](index.html#lesson=battle-magic) — Change the result of a melee before the losing side gives ground.
-18. [Through the ranks](index.html#lesson=cannon) — Drag a cannon and send one ball through two formations.
-19. [A hot barrel](index.html#lesson=heat) — See how repeated shots can destroy the gun.
-20. [Under the template](index.html#lesson=stone) — Drop a stone into the middle ranks of the Swordsmen.
-21. [Over friendly heads](index.html#lesson=blind) — Fire at an unseen point and follow the clock-face scatter.
-22. [Spike the gun](index.html#lesson=spike) — Deny a cannon to charging orcs.
+4. [Hold the line](index.html#lesson=standard) — See how a regimental standard can stop a push-back.
+5. [The exposed flank](index.html#lesson=flank) — Join an existing fight and test Cool.
+6. [The line breaks](index.html#lesson=rout) — See how a failed panic test leads to pursuit.
+7. [The first volley](index.html#lesson=shoot) — Trace sight, range, damage and saves.
+8. [Hold until they close](index.html#lesson=reaction) — Fire at chargers before they make contact.
+9. [Men against orcs](index.html#lesson=profiles) — See Initiative and Toughness in the same exchange.
+10. [Lower the lances](index.html#lesson=lances) — Charge with Knights and track the warhorses’ blows.
+11. [Brace for tusks](index.html#lesson=boars) — Use spear support to stop a boar charge.
+12. [Change of guard](index.html#lesson=command) — Leave the Spearmen and join another regiment.
+13. [A clash of generals](index.html#lesson=duel) — Take command and settle a challenge between generals.
+14. [Answer for the officer](index.html#lesson=intervene) — Step in for a leader and see the cost of refusing.
+15. [A first Fire Ball](index.html#lesson=fireball) — Enter Magic and resolve an attack from the ranks.
+16. [A contest of wills](index.html#lesson=resist) — Enhance an attack and answer with a personal save.
+17. [The price of failure](index.html#lesson=recover) — Use Intelligence when magic points run low, then rest.
+18. [Fire in the front rank](index.html#lesson=battle-magic) — Change the result of a melee before the losing side gives ground.
+19. [Through the ranks](index.html#lesson=cannon) — Drag a cannon and send one ball through two formations.
+20. [A hot barrel](index.html#lesson=heat) — See how repeated shots can destroy the gun.
+21. [Under the template](index.html#lesson=stone) — Drop a stone into the middle ranks of the Swordsmen.
+22. [Over friendly heads](index.html#lesson=blind) — Fire at an unseen point and follow the clock-face scatter.
+23. [Spike the gun](index.html#lesson=spike) — Deny a cannon to charging orcs.
 
 ## The turn & measuring
 
@@ -217,6 +218,16 @@ All regiments connected by contact fight once for one result. Add wounds, one pe
 
 Choose any active friendly participant. We move the joined group along the main frontal fight, stopping at obstructions. Winners follow and may widen their frontage if space allows. Losing units check rout individually. A unit still facing an enemy gets its free hack at a fleeing opponent and stays.
 
+## Regimental standards
+
+**Printed pages 43, 64–65, 77–78, 83**
+
+A standard flying in the front rank when the fight is decided adds one to the combat result. A bearer in the rear or slain during the round gives no bonus. The bearer fights like an ordinary trooper and costs twice as many points.
+
+**In this game**
+
+Only the guided lesson fields a standard. The gold flag marks one of the 15 Orc Warriors. The bearer costs 17 points and the other 14 cost 8½ each, for 136 points in all. The lesson covers a standing bearer. Moving, targeting, capturing and recovering flags are outside this exercise.
+
 ## Rout, panic & pursuit
 
 **Printed pages 66–70, 73**
@@ -365,4 +376,4 @@ Compare surviving troop points. Routers score nothing and a unit rallied on the 
 
 **In this game**
 
-Alderheim moves first on a 36″ × 24″ table. The turn counter shows the scenario’s limit. Both Thornford deployments last six full turns unless an army breaks earlier. Each survivor scores its profile and equipment cost. Add 50 points for slaying the enemy general. Driving a general off the field earns no kill bonus. No scenery objectives, trophies or standards. The computer knows distances and chooses its own shots.
+Alderheim moves first on a 36″ × 24″ table. The turn counter shows the scenario’s limit. Both Thornford deployments last six full turns unless an army breaks earlier. Each survivor scores its profile and equipment cost. Add 50 points for slaying the enemy general. Driving a general off the field earns no kill bonus. Neither deployment uses scenery objectives, trophies or standards. The computer knows distances and chooses its own shots.

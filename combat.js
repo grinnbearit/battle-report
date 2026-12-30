@@ -3,7 +3,7 @@ function createCombat(env) {
   const {eps,sides,unit,live,round,fmt,offset,off,overlaps,rough,terrain,size,obstruction,gap,
     centre,heroSlot,officer,led,heroProfile,loseHero,engaged,opponents,disconnect,engagement,
     test,baseAt,toHit,toDamage,profile,rankBonus,allocations,fighters,pool,casualties,
-    nextDecision,closeRanks,magic,artillery}=env
+    nextDecision,closeRanks,magic,artillery,hasStandard}=env
   function strike(s,e,u,v,count,hack=false,assignment=null) {
     if(count<=0) return 0
     const attack=assignment?.attack??profile(u,v,false,hack)
@@ -278,7 +278,16 @@ function createCombat(env) {
       e.notes.push(f.name+' · '+wounds+(wounds===1?' wound + ':' wounds + ')+ranks+' ranks'+(f.charged?' + 1 charge':'')+(f.follow?' + 1 follow-up':'')+' = '+total+'.')
       f.refusedHack=contest.refused.some(r=>r.to.id===f.id && r.to.role==='hero')?round(s):null
       if(f.hero?.w===0) loseHero(s,f,e)
-      casualties(f,casualtiesByUnit.get(f).size)
+      const dead=casualtiesByUnit.get(f)
+      const keepStandard=hasStandard(f) && !dead.has(f.standardSlot)
+      const frontStandard=keepStandard && f.standardSlot<f.files
+      if(dead.has(f.standardSlot)) delete f.standardSlot
+      casualties(f,dead.size)
+      if(keepStandard && !hasStandard(f)) {
+        const free=Array.from({length:frontStandard?f.files:f.n},(_,i)=>i).filter(i=>i!==heroSlot(f))
+        const slot=free.findLast(i=>!(officer(f) && i===centre(f))) ?? free.at(-1)
+        if(slot!=null) f.standardSlot=slot
+      }
       f.done=true
       f.pushed=f.charged=f.follow=false
       f.rounds++
@@ -300,6 +309,11 @@ function createCombat(env) {
   }
   function settleCombat(s,e,{ids,totals,test:checks}) {
     const group=ids.map(id=>unit(s,id)),multiple=group.length>2
+    // The fixed lesson has one bearer. Count the flag after blows and combat magic (p. 77).
+    for(const f of group) if(hasStandard(f) && f.standardSlot<f.files) {
+      totals[f.side]++
+      e.notes.push(f.name+' · +1 for the front-rank standard (p. 77).')
+    }
     const names=side=>multiple?sides[side]:group.find(f=>f.side===side).name
     e.message=names(0)+' '+totals[0]+'–'+totals[1]+' '+names(1)+'.'
     for(const f of group.filter(f=>!f.n)) {

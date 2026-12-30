@@ -157,6 +157,15 @@ async function exercise(page) {
     trace(chapter.id)
     await page.waitForFunction(id=>lesson?.id===id,chapter.id)
     let expected=guide.setup(B,chapter.id)
+    assert.equal(await page.locator('#field .standard').count(),chapter.id==='standard'?1:0)
+    if(chapter.id==='standard') {
+      assert.ok(await page.locator('#field [data-id=orc] .standard').isVisible())
+      const cite=page.locator('#lesson [data-do=rule-standard]')
+      assert.match(await cite.textContent(),/p\. 77/)
+      await cite.click()
+      await page.waitForSelector('#article-standard[open]')
+      await page.keyboard.press('Escape')
+    }
     for(const {cmd} of chapter.steps) {
       const result=B.play(expected,cmd)
       assert.ifError(result.error)
@@ -165,10 +174,22 @@ async function exercise(page) {
       assert.deepEqual(await read(),json(expected),chapter.id+' '+cmd.kind)
       steps++
     }
+    if(chapter.id==='standard') {
+      await click('report')
+      const history=await page.locator('#inspector .history').textContent()
+      assert.match(history,/3–3/)
+      assert.match(history,/\+1 for the front-rank standard/)
+      await click('backEvent')
+      assert.deepEqual(await read(),json(guide.setup(B,chapter.id)))
+      await click('forward')
+      assert.deepEqual(await read(),json(expected))
+      await click('return')
+    }
     await page.locator('#lesson a.gold').click()
   }
   await page.waitForFunction(()=>!lesson)
   assert.deepEqual(await read(),battle,'Tutorial exit lost the battle')
+  assert.equal(await page.locator('#field .standard').count(),0)
   await page.reload(navigation)
   assert.deepEqual(await read(),battle,'Tutorial overwrote the save')
   assert.equal(await page.evaluate(()=>completed.length),guide.chapters.length)
@@ -186,6 +207,7 @@ async function exercise(page) {
   await hotseat()
   assert.equal(await counter.textContent(),'Turn 1 / 6')
   assert.equal((await read()).scenario,'flank')
+  assert.equal(await page.locator('#field .standard').count(),0)
   await click('end')
   const flank=await read()
   await switchTo('Thornford','index.html')

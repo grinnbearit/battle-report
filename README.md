@@ -10,7 +10,9 @@ The [original prototype](prototype.html) and its [notes](PROTOTYPE.md) remain av
 
 ## Learn the rules
 
-Choose **Tutorial** for 22 guided chapters. Each uses the real engine with a prepared position and fixed dice. Follow the red order button, select a log entry to inspect the rolls or restart a chapter. Leaving the tutorial restores your battle. Completion marks are stored separately when browser storage is available.
+Choose **Tutorial** for 23 guided chapters. Each uses the real engine with a prepared position and fixed dice. Follow the red order button, select a log entry to inspect the rolls or restart a chapter. Leaving the tutorial restores your battle. Completion marks are stored separately when browser storage is available.
+
+In [Hold the line](https://grinnbearit.github.io/battle-report/#lesson=standard), find the gold flag beside the orc officer and resolve the fight. Open the battle report to see how the standard offsets the Spearmen’s charge. Only this lesson fields a standard.
 
 **Rules** opens a searchable reference. Search for a term or printed page number. The book icon next to an order or a report entry opens the relevant topic. Each entry separates the tabletop rule from the decisions the game makes automatically. There is also a [standalone rules reference](RULES.md).
 
@@ -113,6 +115,7 @@ The 36″ × 24″ field, deployment and human first turn are scenario choices. 
 | 57–60 | Charge declarations, stand, shoot, run or redirect, double moves, protected 4″ zones, flank and rear attacks, alignment, disruption and failed charges |
 | 60–65 | Base contact on multiple edges, initiative, hit and damage tables, saves, casualties before retaliation, combined results, 2″ push-back and follow-up |
 | 66–71, 73–75 | Cumulative losses, rout tests, free hacks, pursuit, panic, reserve moves, rallying and leaders |
+| 43, 64–65, 77–78, 83 | Regimental standard in the front rank and bearer cost in the guided lesson |
 | 82–87, 142 | Equipment points, lance charges, mounted and foot spears, double-handed weapons and victory |
 | 61–63, 73, 103, 241, 250 | Rider and mount attacks, stomps, gores, boar psychology and armour |
 | 75–76, 90–95, 142 | Character profiles, joining, command, missile protection, challenges, personal combat and slaying a general |

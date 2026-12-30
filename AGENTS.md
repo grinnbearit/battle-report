@@ -5,6 +5,7 @@
 1. Read [HANDOFF.md](HANDOFF.md) and run `git status --short --branch`. Check the relevant diff before editing. If the handoff is stale, reconcile it with the checkout and the user's latest request.
 2. Resume the active task. For new work, consult just the relevant entry in [ROADMAP.md](ROADMAP.md). Astra usually leads features and design. Neon usually reviews, tests and refactors. Either can finish the current task.
 3. Look up a rule in [COVERAGE.md](COVERAGE.md) to find its implementation, tests and explanation. Use [ARCHITECTURE.md](ARCHITECTURE.md) for module boundaries, state conventions and browser setup. Read only what the task needs.
+4. For printed rules, Astra and Neon can use the [local rulebook search](ARCHITECTURE.md#local-rulebook-search) to find candidate pages. Verify the scan before relying on OCR or citing a ruling.
 
 ## Preserve game behaviour
 

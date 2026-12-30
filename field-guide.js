@@ -58,6 +58,9 @@ const FieldGuide=(()=>{
     ['result','Combined combat & push-back','64–65, 70',
       'All regiments connected by contact fight once for one result. Add wounds, one per eligible charge or follow-up and up to three complete supporting ranks per unit with at least four fighting to its front. Count ranks before losses. A draw holds. The loser normally gives ground 2″.',
       'Choose any active friendly participant. We move the joined group along the main frontal fight, stopping at obstructions. Winners follow and may widen their frontage if space allows. Losing units check rout individually. A unit still facing an enemy gets its free hack at a fleeing opponent and stays.'],
+    ['standard','Regimental standards','43, 64–65, 77–78, 83',
+      'A standard flying in the front rank when the fight is decided adds one to the combat result. A bearer in the rear or slain during the round gives no bonus. The bearer fights like an ordinary trooper and costs twice as many points.',
+      'Only the guided lesson fields a standard. The gold flag marks one of the 15 Orc Warriors. The bearer costs 17 points and the other 14 cost 8½ each, for 136 points in all. The lesson covers a standing bearer. Moving, targeting, capturing and recovering flags are outside this exercise.'],
     ['rout','Rout, panic & pursuit','66–70, 73',
       'A beaten unit missing at least a quarter of its original models tests Leadership before push-back. Broken troops flee at double pace. Nearby friends may panic on Cool. Victors get an automatic hit per eligible fighter against routers. Shields do not protect against these free hacks.',
       'Pursue for a second hack or test Leadership to restrain. Friendly panic checks use 12″ when a unit breaks in combat and 4″ around routers at turn start. Flight uses simplified straight paths and clear landing positions. Pursuit cannot be voluntarily halted later. Troops reaching an edge leave play.'],
@@ -102,7 +105,7 @@ const FieldGuide=(()=>{
       'Stand, run away, try reaction fire or choose Spike & stand. Reaction fire needs Leadership, enough starting distance and a legal shot towards the charger. Automatic artillery hits have no hit roll to modify. Crew always stay with a winning engine. A push-back concedes the machine. Flight or a wipeout leaves a marker, captured on enemy contact. Only crew and usable manned engines score. No detaching guards, recapture, destruction rolls, hauling or reusing trophies.'],
     ['victory','Scoring the battle','82–83, 142',
       'Compare surviving troop points. Routers score nothing and a unit rallied on the last turn counts half. A lead of 10% or less is a draw.',
-      'Alderheim moves first on a 36″ × 24″ table. The turn counter shows the scenario’s limit. Both Thornford deployments last six full turns unless an army breaks earlier. Each survivor scores its profile and equipment cost. Add 50 points for slaying the enemy general. Driving a general off the field earns no kill bonus. No scenery objectives, trophies or standards. The computer knows distances and chooses its own shots.']
+      'Alderheim moves first on a 36″ × 24″ table. The turn counter shows the scenario’s limit. Both Thornford deployments last six full turns unless an army breaks earlier. Each survivor scores its profile and equipment cost. Add 50 points for slaying the enemy general. Driving a general off the field earns no kill bonus. Neither deployment uses scenery objectives, trophies or standards. The computer knows distances and chooses its own shots.']
   ].map(([id,title,pages,rule,game])=>({id,title,pages,rule,game}))
   // A step is a real command. The same command boundary and dice log serve lessons and battles.
   const step=(text,label,kind,id,target,value)=>({text,label,cmd:{kind,id,target,value}})
@@ -122,6 +125,9 @@ const FieldGuide=(()=>{
       step('Six Spearmen fight in front, with three supporting attacks. First-round spears strike at I4 before the I2 orcs. Resolve their blows.','Resolve combat','fight','pike'),
       step('The orcs give ground. Following up improves the next round. Keep six files to preserve two supporting ranks.','Keep ranks','keep','pike')],
       'Each attack used Weapon Skill, then Strength against Toughness, then armour. Select the combat entry in the log to follow the dice.'],
+    ['standard','Hold the line','standard','army','See how a regimental standard can stop a push-back.',[
+      step('Find the gold flag beside the orc officer. Both sides have two supporting ranks. The Spearmen get an extra point for charging. Can the orcs hold if every attack misses?','Resolve combat','fight','pike')],
+      'All 14 blows missed. The orcs score 2 for ranks and 1 for their front-rank standard. At 3–3 both sides hold. Without the flag the orcs would give ground 2″.'],
     ['flank','The exposed flank','flank','army','Join an existing fight and test Cool.',[
       step('The Spearmen pin the orcs. The Swordsmen approach from outside the protected frontal zone.','Charge the flank','declare','guard','orc'),
       step('Finish declarations. The orcs are already fighting and cannot run away voluntarily.','Finish declarations','end'),
@@ -218,6 +224,13 @@ const FieldGuide=(()=>{
       'A 4 spikes the cannon permanently. The crew stay to meet the charge. Their hand weapons are still available for the coming melee.']
   ].map(([id,title,topic,glyph,summary,steps,result])=>({id,title,topic,glyph,summary,steps,result}))
   function setup(B,id) {
+    if(id==='standard') {
+      const s=setup(B,'fight')
+      const orcs=B.unit(s,'orc')
+      orcs.standardSlot=B.centre(orcs)+1
+      s.dice=Array(14).fill(1)
+      return s
+    }
     if(['cannon','heat','stone','blind','spike'].includes(id)) {
       const s=B.start(9,'field',false,false,false,null,true)
       const deployment=s.units

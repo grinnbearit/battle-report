@@ -1,7 +1,7 @@
 # Battle Report handoff
 
-**R4 complete and reviewed** — [Scenarios](scenarios.js) own the turn limit. Both deployments remain six turns. Missing or invalid saved limits default to six. The simulation cap scales with battle length. A regression test covers ten-turn Thornford seed 3, which needs 276 orders. No unfinished R4 changes.
+**R5 · Guided lesson complete.** [Hold the line](https://grinnbearit.github.io/battle-report/#lesson=standard) shows how an Orc standard turns a 3–2 defeat into a 3–3 draw. Neon reviewed the rules and fixed bearer tracking after casualties, survivor scoring and marker visibility. Both battle deployments remain unchanged. The release includes R1–R4. No unfinished lesson files.
 
-**Verified** — 98 Node tests, generated rules, 600 standard simulations and 150 across limits 1, 2, 6, 7 and 10 passed. Offline Chrome passed the two-turn finish, legacy saves, 22 chapters, 63 steps and narrow screens with `NAVIGATION_TIMEOUT_MS=90000 BROWSER_CHANNEL=chrome node tools/browser.cjs`. Published site unchecked.
+**Verified before publishing** — 104 Node tests, generated rules check, 600 simulated battles and offline Chrome passed. The browser covered all 23 chapters and 64 steps, replay, independent saves and narrow screens.
 
-**Next** — R5. Map the printed rules for unit standards to the timing of combat results and rout tests in [combat.js](combat.js) before implementation.
+**Next** — Review the [open R5 rulings](STANDARDS.md#rulings-still-needed-for-open-play) and decide how many standards count in a shared engagement before extending standards to open play. Use the [local rulebook search](ARCHITECTURE.md#local-rulebook-search) to locate the relevant printed pages.

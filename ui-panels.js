@@ -326,7 +326,7 @@ function createPanelsUI(ui) {
       ({response:'reaction',redirect:'reaction',pursuit:'rout',expand:'result'})[s.pending?.kind]||
       ['charge','move','fight','reserve','reserve','shoot','magic'][s.phase]
     const r=rules.find(r=>r.id===topic)
-    const page=B.magic.spells[entry?.spell]?.page||({cannon:110,stone:108,spike:110,magic:147,fireball:153,leg:155,enchantment:153,personal:153,resistance:148,charge:57,shoot:50,reaction:59,rout:66,lances:86,boars:87,heroes:90,command:93,challenges:94})[topic]||r.pages.split(/[–,]/)[0]
+    const page=B.magic.spells[entry?.spell]?.page||({standard:77,cannon:110,stone:108,spike:110,magic:147,fireball:153,leg:155,enchantment:153,personal:153,resistance:148,charge:57,shoot:50,reaction:59,rout:66,lances:86,boars:87,heroes:90,command:93,challenges:94})[topic]||r.pages.split(/[–,]/)[0]
     return button('rule-'+topic,icon('book',14)+' p. '+page,'cite','title="'+r.title+'"')
   }
   function pausePlayback() {
@@ -409,6 +409,7 @@ function createPanelsUI(ui) {
         <h2>${u.name}</h2><div class="subtitle">${u.engine?u.n+'/3 crew':u.files+' × '+u.rows+' &nbsp;·&nbsp; '+u.n+'/'+u.max+' models'}</div></div></div>
       <div class="stats">${stats}</div>
       <div class="gear">${icon(u.range?'shoot':'sword',17)}${u.gear}</div>
+      ${B.hasStandard(u)?'<div class="hint">Regimental standard · '+(u.standardSlot<u.files?'front rank, +1 to combat result':'rear rank, no bonus')+'</div>':''}
       ${!u.solo && (u.enthuse||u.dispirit)?'<div class="hint">'+[u.enthuse?'Enthuse +1 Ld':'',u.dispirit?'Dispirit −1 Ld':''].filter(Boolean).join(' · ')+'</div>':''}
       ${mountDetails(u)}
       ${characterPanel(u)}

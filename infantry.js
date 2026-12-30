@@ -5,6 +5,8 @@ const Infantry = (() => {
   const {sides,phases,PHASE,turnOrder,width,height,terrain,races,armour,weapons,mounts,scoring} = edition
   const {SHOOT,MAGIC}=PHASE
   const unit=(s,id)=>s.units.find(u=>u.id===id)
+  const hasStandard=u=>Boolean(u && !u.solo && !u.engine && Number.isInteger(u.standardSlot) &&
+    u.standardSlot>=0 && u.standardSlot<u.n && u.standardSlot!==heroSlot(u))
   const live=s=>s.units.filter(u=>u.n>0)
   const own=(s,side=s.side)=>live(s).filter(u=>u.side===side)
   const enemies=(s,u)=>own(s,1-u.side)
@@ -161,6 +163,7 @@ const Infantry = (() => {
       delete u.hero.handover
     }
     size(u)
+    if(u.standardSlot!=null && !hasStandard(u)) delete u.standardSlot
     if(u.n) Object.assign(u,offset(u,edge-extent(u,a),a))
   }
   function nextDecision(s,e) {
@@ -246,11 +249,11 @@ const Infantry = (() => {
     e.message ||= sides[s.side]+' · '+phases[s.phase]+'.'
   }
   const strength=(s,side)=>own(s,side).reduce((n,u)=>n+(u.routing?0:u.n),0)
-  // No scenery objectives or standards. Include the half-value final turn rally.
+  // The lesson bearer is already in n and costs twice the usual value (p. 83).
   const points=(s,side)=>{
     const lastTurn=limit(s)
     return own(s,side).reduce((n,u)=>{
-      const value=u.points*(u.n-Number(!!u.hero))+(u.hero?.points||0)+artillery.value(u)
+      const value=u.points*(u.n-Number(!!u.hero)+Number(hasStandard(u)))+(u.hero?.points||0)+artillery.value(u)
       return n+(u.routing?0:value*(u.rallied===lastTurn ? scoring.lateRallyFactor : 1))
     },s.slain?.[1-side]?scoring.generalBonus:0)
   }
@@ -328,7 +331,7 @@ const Infantry = (() => {
   // Wire the same rule factories for browser scripts and Node tests through a shared env.
   const env={
     edition,sides,phases,PHASE,SHOOT,MAGIC,turnOrder,width,height,terrain,
-    unit,live,own,enemies,actor,round,fmt,regiment,cavalry,engaged,opponents,connect,
+    unit,hasStandard,live,own,enemies,actor,round,fmt,regiment,cavalry,engaged,opponents,connect,
     disconnect,engagement,upgrade,die,test,reservable,ready,unform,scatter,pool,casualties,
     nextDecision,endPhase,strength,points,finish,play
   }
@@ -352,7 +355,7 @@ const Infantry = (() => {
     freeHack,pursuit,rally,magic,artillery,shots,shotTargets,volley,beginCombat,challenge,
     settleCombat,plan,wrap,proj}=env
 
-  return {edition,scenarios,scenarioFor,artillery,magic,PHASE,MAGIC,heroSlot,heroOrders,joinPath,leadership,led,officer,centre,start,play,plan,SHOOT,turnOrder,shots,shotTargets,fireRestriction,upgrade,engaged,engagement,opponents,allocations,edgeName,faceOf,phases,sides,turns:legacyTurns,actor,unit,own,enemies,ready,live,targets,remaining,
+  return {edition,scenarios,scenarioFor,artillery,magic,PHASE,MAGIC,heroSlot,heroOrders,joinPath,leadership,led,officer,centre,hasStandard,start,play,plan,SHOOT,turnOrder,shots,shotTargets,fireRestriction,upgrade,engaged,engagement,opponents,allocations,edgeName,faceOf,phases,sides,turns:legacyTurns,actor,unit,own,enemies,ready,live,targets,remaining,
     width,height,offset,proj,wrap,gap,extent,terrain,rough,fmt,chargePath,initiative,profile,rankBonus,
     toHit,toDamage,fighters,strength,points,reservable,wheel,travel}
 })()

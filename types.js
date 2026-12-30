@@ -98,6 +98,7 @@
  * @property {number} ld
  * @property {number} cl
  * @property {boolean} leader
+ * @property {number} [standardSlot] Zero-based bearer position in the fixed standard lesson.
  * @property {Object<string, number>} contacts
  * @property {boolean} follow
  * @property {boolean} charged

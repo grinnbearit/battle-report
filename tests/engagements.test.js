@@ -1,6 +1,7 @@
 const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const B=require('../infantry.js')
+const G=require('../field-guide')
 const get=B.unit
 const ones=n=>Array(n).fill(1)
 function step(s,kind,id,target) {
@@ -16,6 +17,100 @@ function held() {
   s.dice=[3,4,...ones(100)]
   return step(step(declare(s),'stand','orc'),'end')
 }
+
+test('pp. 64–65, 77 · a front-rank standard turns a 3–2 push-back into a draw without extra blows',()=>{
+  const cmd={kind:'fight',id:'pike'}
+  const s=G.setup(B,'fight')
+  s.dice=ones(14)
+  const control=B.play(s,cmd)
+  assert.match(control.entry.message,/3–2/)
+  assert.equal(control.state.pending.kind,'expand')
+  const orcs=get(s,'orc')
+  orcs.standardSlot=B.centre(orcs)+1
+  const before=structuredClone(s)
+  const draw=B.play(s,cmd)
+  assert.match(draw.entry.message,/3–3.*Both hold/)
+  assert.equal(draw.entry.notes.filter(note=>note.includes('standard')).length,1)
+  assert.deepEqual(draw.entry.rolls,control.entry.rolls)
+  assert.deepEqual(draw.state.dice,[])
+  assert.equal(draw.state.pending,null)
+  for(const id of ['pike','orc']) {
+    const u=get(draw.state,id),v=get(s,id)
+    assert.equal(u.n,v.n)
+    assert.ok(Math.hypot(u.x-v.x,u.y-v.y)<1e-6)
+    assert.ok(!u.pushed && !u.follow)
+  }
+  assert.deepEqual(s,before)
+  orcs.standardSlot=orcs.files
+  const rear=B.play(s,cmd)
+  assert.deepEqual(rear.entry,control.entry)
+  assert.deepEqual(rear.state.pending,control.state.pending)
+})
+
+test('p. 77 · a bearer killed before resolution contributes no bonus',()=>{
+  const s=G.setup(B,'standard')
+  // Miss the officer, then kill the three ordinary fighters in slots 0, 1 and 3.
+  s.dice=[1,6,6,6,...ones(5),6,6,6,...ones(20)]
+  const r=B.play(s,{kind:'fight',id:'pike'})
+  assert.equal(get(r.state,'orc').standardSlot,undefined)
+  assert.match(r.entry.message,/6–2/)
+  assert.ok(!r.entry.notes.some(note=>note.includes('standard')))
+})
+
+test('pp. 77, 83 · a surviving front-rank bearer stays in front when a single rank thins',()=>{
+  const s=G.setup(B,'standard')
+  Object.assign(get(s,'orc'),{n:5,max:5,files:5,rows:1})
+  // Miss the officer, kill slots 0 and 1; bearer in slot 3 survives and compacts into slot 2.
+  s.dice=[1,6,6,...ones(6),6,6,...ones(5)]
+  const r=B.play(s,{kind:'fight',id:'pike'})
+  const orcs=get(r.state,'orc')
+  assert.deepEqual([orcs.n,orcs.files,orcs.standardSlot],[3,3,2])
+  assert.ok(B.hasStandard(orcs))
+  assert.match(r.entry.message,/5–1/)
+  assert.equal(r.entry.notes.filter(note=>note.includes('standard')).length,1)
+})
+
+test('pp. 77, 83, 148 · combat magic removing the last trooper clears the standard from a lone hero',()=>{
+  const s=G.setup(B,'battle-magic')
+  Object.assign(get(s,'tusk'),{n:2,files:2,rows:1,standardSlot:0})
+  s.dice=ones(30)
+  const pending=B.play(s,{kind:'fight',id:'guard'}).state
+  get(pending,'guard').hero.spells=['leg','aura','hammer']
+  pending.dice=[1,1,6,6]
+  const r=B.play(pending,{kind:'cast',id:'guard',spell:'leg',target:'tusk',character:false})
+  const murg=get(r.state,'tusk')
+  assert.equal(murg.solo,true)
+  assert.equal(murg.standardSlot,undefined)
+  assert.equal(B.hasStandard(murg),false)
+  assert.ok(!r.entry.notes.some(note=>note.includes('standard')))
+  assert.equal(B.points(r.state,1),murg.hero.points)
+})
+
+test('pp. 77, 148 · a saved fight counts the standard once after the magic decision',()=>{
+  const s=G.setup(B,'battle-magic')
+  get(s,'tusk').standardSlot=0
+  const round=B.play(s,{kind:'fight',id:'guard'})
+  assert.equal(round.state.pending.kind,'battleMagic')
+  assert.deepEqual(round.state.pending.result.totals,[2,2])
+  const resumed=B.upgrade(JSON.parse(JSON.stringify(round.state)))
+  const result=B.play(resumed,{kind:'defer',id:'guard'})
+  assert.match(result.entry.message,/2–3/)
+  assert.deepEqual(resumed.pending.result.totals,[2,2])
+})
+
+test('pp. 43, 77, 83 · only the standard lesson replaces one ordinary orc with a bearer',()=>{
+  const s=G.setup(B,'standard'),orcs=get(s,'orc')
+  assert.equal(orcs.standardSlot,B.centre(orcs)+1)
+  assert.deepEqual([orcs.n,orcs.files,orcs.rows],[15,5,3])
+  assert.equal(B.points(s,1)-get(s,'tusk').points*get(s,'tusk').n,136)
+  const lesson=G.chapters.find(c=>c.id==='standard')
+  const restored=B.upgrade(JSON.parse(JSON.stringify(s)))
+  const result=B.play(restored,lesson.steps[0].cmd)
+  assert.match(result.entry.message,/3–3/)
+  assert.deepEqual(result,B.play(s,lesson.steps[0].cmd))
+  for(const scenario of B.scenarios) assert.ok(B.start(33,scenario.id).units.every(u=>u.standardSlot===undefined))
+  for(const c of G.chapters.filter(c=>c!==lesson)) assert.ok(G.setup(B,c.id).units.every(u=>u.standardSlot===undefined))
+})
 
 test('pp. 59, 73 · a pinned target stands, tests Cool on contact and keeps the original engagement',()=>{
   const s=B.start(1,'flank',false)
