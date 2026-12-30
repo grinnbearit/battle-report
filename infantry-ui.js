@@ -62,10 +62,10 @@ function save() {
   if(lesson) return
   try {localStorage.setItem(key,JSON.stringify({records,computer}))} catch {notice('Session only. Local save unavailable.')}
 }
-function reset(ai,books=B.magic.defaults) {
+function reset(ai,books=B.magic.defaults,standards=false) {
   computer=ai
-  const s=B.start(crypto.getRandomValues(new Uint32Array(1))[0],scenario.id,true,true,true,books)
-  records=[{state:s,entry:{kind:'start',message:scenario.deployment}},
+  const s=B.start(crypto.getRandomValues(new Uint32Array(1))[0],scenario.id,true,true,true,books,!!books,standards)
+  records=[{state:s,entry:{kind:'start',message:scenario.deployment+(standards?' Four front-rank standards are in play.':'')}},
     {state:s,entry:{kind:'end',message:scenario.opening}}]
   stopReplay()
   historyIndex=null
@@ -238,7 +238,12 @@ document.addEventListener('click',e=>{
     modal.close()
     return commit({kind:action.slice(8),id:selected})
   }
-  if(action.startsWith('challenge-') || action.startsWith('join-')) {
+  if(action.startsWith('targetFlag-')) return commit({kind:'targetFlag',id:selected,value:Number(action.split('-')[1])})
+  if(action.startsWith('positionFlag-')) {
+    const target=action.slice(13)
+    return commit({kind:'positionFlag',id:selected,target,value:Number($('#flag-'+target).value)})
+  }
+  if(action.startsWith('capture-') || action.startsWith('challenge-') || action.startsWith('join-')) {
     const [kind,target]=action.split('-')
     return commit({kind,id:selected,target})
   }
@@ -279,7 +284,7 @@ document.addEventListener('click',e=>{
       break
     case 'unit':case 'armies':tab=action;panels.renderAside();break
     case 'next':select(firstReady());break
-    case 'pass':case 'accept':case 'defend':case 'refuse':
+    case 'decline':case 'pass':case 'accept':case 'defend':case 'refuse':
     case 'spike':case 'continue':case 'fire':case 'hold':case 'fight':case 'stand':case 'evade':case 'keep':case 'expand':case 'pursue':case 'restrain':
       commit({id:selected,kind:action});break
     case 'undo':{
@@ -302,7 +307,7 @@ document.addEventListener('click',e=>{
         $('.spellbooks [role=alert]').textContent='Choose three different spells for each wizard.'
         return
       }
-      reset(modal.querySelector('input:checked').value==='yes',books)
+      reset(modal.querySelector('[name=ai]:checked').value==='yes',books,$('#standards').checked)
       modal.close()
       break
     }

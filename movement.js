@@ -274,7 +274,7 @@ function createMovement(env) {
       if(v.unformed) return 'An unformed unit must stand.'
       env.artillery.abandon(s,e,v)
       if(test(s,e,v,'evade')) v.evaded=true
-      else {v.routing=true;v.broke=round(s)}
+      else {v.routing=true;v.broke=round(s);env.standards.rout(s,e,v,false)}
       env.flee(s,v,bearing(u,v),e)
     }
     s.pending=null

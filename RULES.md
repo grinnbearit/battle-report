@@ -8,25 +8,26 @@ Page numbers refer to the printed third-edition book. Each topic gives the table
 2. [Across the ford](index.html#lesson=charge) — Declare before measuring and receive a charge.
 3. [A wall of spears](index.html#lesson=fight) — Compare Initiative, spear support and casualties.
 4. [Hold the line](index.html#lesson=standard) — See how a regimental standard can stop a push-back.
-5. [The exposed flank](index.html#lesson=flank) — Join an existing fight and test Cool.
-6. [The line breaks](index.html#lesson=rout) — See how a failed panic test leads to pursuit.
-7. [The first volley](index.html#lesson=shoot) — Trace sight, range, damage and saves.
-8. [Hold until they close](index.html#lesson=reaction) — Fire at chargers before they make contact.
-9. [Men against orcs](index.html#lesson=profiles) — See Initiative and Toughness in the same exchange.
-10. [Lower the lances](index.html#lesson=lances) — Charge with Knights and track the warhorses’ blows.
-11. [Brace for tusks](index.html#lesson=boars) — Use spear support to stop a boar charge.
-12. [Change of guard](index.html#lesson=command) — Leave the Spearmen and join another regiment.
-13. [A clash of generals](index.html#lesson=duel) — Take command and settle a challenge between generals.
-14. [Answer for the officer](index.html#lesson=intervene) — Step in for a leader and see the cost of refusing.
-15. [A first Fire Ball](index.html#lesson=fireball) — Enter Magic and resolve an attack from the ranks.
-16. [A contest of wills](index.html#lesson=resist) — Enhance an attack and answer with a personal save.
-17. [The price of failure](index.html#lesson=recover) — Use Intelligence when magic points run low, then rest.
-18. [Fire in the front rank](index.html#lesson=battle-magic) — Change the result of a melee before the losing side gives ground.
-19. [Through the ranks](index.html#lesson=cannon) — Drag a cannon and send one ball through two formations.
-20. [A hot barrel](index.html#lesson=heat) — See how repeated shots can destroy the gun.
-21. [Under the template](index.html#lesson=stone) — Drop a stone into the middle ranks of the Swordsmen.
-22. [Over friendly heads](index.html#lesson=blind) — Fire at an unseen point and follow the clock-face scatter.
-23. [Spike the gun](index.html#lesson=spike) — Deny a cannon to charging orcs.
+5. [Seize the colours](index.html#lesson=colours) — Bring down the orc flag and fight for possession.
+6. [The exposed flank](index.html#lesson=flank) — Join an existing fight and test Cool.
+7. [The line breaks](index.html#lesson=rout) — See how a failed panic test leads to pursuit.
+8. [The first volley](index.html#lesson=shoot) — Trace sight, range, damage and saves.
+9. [Hold until they close](index.html#lesson=reaction) — Fire at chargers before they make contact.
+10. [Men against orcs](index.html#lesson=profiles) — See Initiative and Toughness in the same exchange.
+11. [Lower the lances](index.html#lesson=lances) — Charge with Knights and track the warhorses’ blows.
+12. [Brace for tusks](index.html#lesson=boars) — Use spear support to stop a boar charge.
+13. [Change of guard](index.html#lesson=command) — Leave the Spearmen and join another regiment.
+14. [A clash of generals](index.html#lesson=duel) — Take command and settle a challenge between generals.
+15. [Answer for the officer](index.html#lesson=intervene) — Step in for a leader and see the cost of refusing.
+16. [A first Fire Ball](index.html#lesson=fireball) — Enter Magic and resolve an attack from the ranks.
+17. [A contest of wills](index.html#lesson=resist) — Enhance an attack and answer with a personal save.
+18. [The price of failure](index.html#lesson=recover) — Use Intelligence when magic points run low, then rest.
+19. [Fire in the front rank](index.html#lesson=battle-magic) — Change the result of a melee before the losing side gives ground.
+20. [Through the ranks](index.html#lesson=cannon) — Drag a cannon and send one ball through two formations.
+21. [A hot barrel](index.html#lesson=heat) — See how repeated shots can destroy the gun.
+22. [Under the template](index.html#lesson=stone) — Drop a stone into the middle ranks of the Swordsmen.
+23. [Over friendly heads](index.html#lesson=blind) — Fire at an unseen point and follow the clock-face scatter.
+24. [Spike the gun](index.html#lesson=spike) — Deny a cannon to charging orcs.
 
 ## The turn & measuring
 
@@ -212,7 +213,7 @@ Spearmen start at I6 against cavalry. Charging Boar Riders strike at I3 S4 and n
 
 **Printed pages 64–65, 70**
 
-All regiments connected by contact fight once for one result. Add wounds, one per eligible charge or follow-up and up to three complete supporting ranks per unit with at least four fighting to its front. Count ranks before losses. A draw holds. The loser normally gives ground 2″.
+All regiments connected by contact share one result per round. A contested standard triggers an immediate extra round. Add wounds, one per eligible charge or follow-up and up to three complete supporting ranks per unit with at least four fighting to its front. Count ranks before losses. A draw holds. The loser normally gives ground 2″.
 
 **In this game**
 
@@ -220,13 +221,13 @@ Choose any active friendly participant. We move the joined group along the main 
 
 ## Regimental standards
 
-**Printed pages 43, 64–65, 77–78, 83**
+**Printed pages 43, 62, 64–66, 77–78, 83, 93–94, 142, 147–148, 186, 294, 296**
 
-A standard flying in the front rank when the fight is decided adds one to the combat result. A bearer in the rear or slain during the round gives no bonus. The bearer fights like an ordinary trooper and costs twice as many points.
+A front-rank standard adds one at resolution. Its bearer fights normally and costs double. Declare attacks on the bearer before rolling. If slain, the flag gives no bonus this round. Winners following up may replace a fallen bearer. An advancing enemy can fight another round to capture the flag. The loser tests for rout even below 25% losses. Losing a flag costs 1 Leadership, or 2 if captured, until recovered.
 
 **In this game**
 
-Only the guided lesson fields a standard. The gold flag marks one of the 15 Orc Warriors. The bearer costs 17 points and the other 14 cost 8½ each, for 136 points in all. The lesson covers a standing bearer. Moving, targeting, capturing and recovering flags are outside this exercise.
+Try Fight for the colours in New battle. Before declaring charges, move a gold flag within an unengaged regiment. Every regiment with its own flag in front earns +1. Choose how many blows to aim at an exposed bearer. If several flags fall, one extra round settles all claims in that fight. Charge and follow-up can both apply. A draw or declined attempt leaves the flag on the ground. A white flag marks a trophy or friendly recovery. Rout in melee hands flags to the enemy. Other drops await the winner.
 
 ## Rout, panic & pursuit
 
@@ -376,4 +377,4 @@ Compare surviving troop points. Routers score nothing and a unit rallied on the 
 
 **In this game**
 
-Alderheim moves first on a 36″ × 24″ table. The turn counter shows the scenario’s limit. Both Thornford deployments last six full turns unless an army breaks earlier. Each survivor scores its profile and equipment cost. Add 50 points for slaying the enemy general. Driving a general off the field earns no kill bonus. Neither deployment uses scenery objectives, trophies or standards. The computer knows distances and chooses its own shots.
+Alderheim moves first on a 36″ × 24″ table. The turn counter shows the scenario’s limit. Both Thornford deployments last six full turns unless an army breaks earlier. Each survivor scores its profile and equipment cost. Add 50 points for slaying the enemy general. Driving a general off the field earns no kill bonus. With Fight for the colours, count 50 per enemy flag held. Determine victory before awarding abandoned flags to the winner. A draw leaves them unclaimed. The computer knows distances and chooses its own shots.

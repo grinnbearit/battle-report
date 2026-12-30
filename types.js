@@ -98,7 +98,8 @@
  * @property {number} ld
  * @property {number} cl
  * @property {boolean} leader
- * @property {number} [standardSlot] Zero-based bearer position in the fixed standard lesson.
+ * @property {number} [standardSlot] Zero-based position of this unit’s own bearer.
+ * @property {1 | 2} [standardLoss] Unit Leadership penalty for loss or capture.
  * @property {Object<string, number>} contacts
  * @property {boolean} follow
  * @property {boolean} charged
@@ -141,8 +142,20 @@
  */
 
 /**
+ * @typedef {Object} RegimentalStandard
+ * @property {string} owner Original regiment ID, even if a surviving character rejoins elsewhere.
+ * @property {string} name Original regiment name.
+ * @property {0 | 1} side Original army.
+ * @property {string | null} holder Current regiment, or null when down.
+ * @property {number} [slot] Trophy or allied carrier position. An owner's flag uses Unit.standardSlot.
+ * @property {0 | 1} [awarded] Army recovering a ground flag after victory.
+ */
+
+/** @typedef {{owner: string, defender: string, claimant: string}} FlagClaim */
+
+/**
  * @typedef {Object} PendingDecision
- * @property {'response' | 'redirect' | 'challenge' | 'answer' | 'battleMagic' | 'augment' | 'pursuit' | 'expand'} kind
+ * @property {'response' | 'redirect' | 'challenge' | 'answer' | 'battleMagic' | 'augment' | 'pursuit' | 'expand' | 'targetFlag' | 'capture' | 'flagFight'} kind
  * @property {string} id
  * @property {0 | 1} side
  * @property {string} [target]
@@ -153,7 +166,14 @@
  * @property {any} [to]
  * @property {boolean} [personal]
  * @property {boolean} [substitute]
- * @property {any} [result]
+ * @property {any} [result] Combat totals, deferred tests, fallen flags, offers and claims.
+ * @property {string} [owner] Flag owner ID.
+ * @property {number} [max] Eligible attacks before rolls.
+ * @property {string} [attacker] Attacking profile name.
+ * @property {string} [selected] Original combat order.
+ * @property {{duels: any[], refused: any[], aims: number[]}} [contest]
+ * @property {FlagClaim[]} [claims]
+ * @property {string[]} [charged]
  */
 
 /**
@@ -184,6 +204,8 @@
  * @property {Array<PendingDecision>} [decisions]
  * @property {Array<{id: string, direction: number, chasing: any[], choices: any[]}>} [routes]
  * @property {any} [contest]
+ * @property {RegimentalStandard[]} [standards] Present only in the optional preset.
+ * @property {{claims: FlagClaim[]}} [flagFight] Persists through challenges, attack declarations and magic.
  * @property {boolean} [characters]
  * @property {boolean} [magic]
  * @property {Array<{engine: string, x: number, y: number, a: number, captured?: boolean}>} [emplacements]
@@ -195,6 +217,8 @@
 
 /**
  * @typedef {Object} Command
+ * positionFlag uses target (flag owner) and value (slot). targetFlag uses value (attack count).
+ * capture uses target (claimant regiment). decline leaves the flag down. fight starts the extra round.
  * @property {string} kind
  * @property {string} [id]
  * @property {string} [target]
@@ -251,5 +275,5 @@
  * @property {(str: number, t: number) => number} toDamage
  * @property {(u: Unit, count: number) => number} rankBonus
  * @property {(u: Unit, name: string) => Array<{mod: number, note: string}>} testModifiers
- * @property {{generalBonus: number, lateRallyFactor: number, drawMargin: number}} scoring
+ * @property {{generalBonus: number, standardBonus: number, lateRallyFactor: number, drawMargin: number}} scoring
  */

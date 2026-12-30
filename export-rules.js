@@ -32,7 +32,7 @@ const coverage={
   lances:['formation.profile','cavalry'],
   boars:['formation.initiative','cavalry'],
   result:['combat.settleCombat','engagements'],
-  standard:['combat.settleCombat','engagements'],
+  standard:['combat.settleCombat','standards'],
   rout:['morale.breakUnits','engagements'],
   reserve:['infantry.reservable','infantry'],
   magic:['magic.cast','magic'],

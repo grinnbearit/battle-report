@@ -11,6 +11,15 @@ function checkPosition(s) {
     const p=B.unit(s,s.pending.id)
     assert.ok(p?.n,'pending references missing or dead unit '+s.pending.id)
   }
+  for(const f of s.standards||[]) {
+    const owner=B.unit(s,f.owner)
+    assert.equal(B.hasStandard(owner),f.holder===f.owner,'inconsistent standard '+f.owner)
+    if(!f.holder) continue
+    const holder=B.unit(s,f.holder),slot=B.standards.slot(f,holder)
+    assert.ok(holder.n && !holder.routing && !holder.solo && slot>=0 && slot<holder.n,'invalid bearer '+f.owner)
+    assert.ok(B.heroSlot(holder)!==slot && !(B.officer(holder) && B.centre(holder)===slot),'command collision')
+    assert.equal(B.standards.carried(s,holder).filter(t=>B.standards.slot(t,holder)===slot).length,1)
+  }
   for(const [i,u] of live.entries()) {
     assert.ok(u.n>0 && u.n<=u.max,u.id+' invalid model count '+u.n+'/'+u.max)
     assert.ok(u.files>=1 && u.files<=u.n,u.id+' invalid frontage '+u.files+'/'+u.n)
@@ -40,8 +49,8 @@ function checkPosition(s) {
   }
 }
 
-function simulate(seed,scenario) {
-  let s=B.start(seed,scenario),steps=0,cmd
+function simulate(seed,scenario,standards=false) {
+  let s=standards?B.start(seed,scenario,true,true,true,B.magic.defaults,true,true):B.start(seed,scenario),steps=0,cmd
   const maxSteps=Math.max(250,s.turnLimit*45)
   try {
     checkPosition(s)
@@ -56,21 +65,22 @@ function simulate(seed,scenario) {
     }
     return steps
   } catch(error) {
-    throw new Error('Run node tools/simulate.js 1 '+seed+' '+scenario+
+    throw new Error('Run node tools/simulate.js 1 '+seed+' '+scenario+(standards?' --standards':'')+
       ' · action '+(steps+1)+' '+JSON.stringify(cmd),{cause:error})
   }
 }
 
 module.exports={simulate}
 if(require.main===module) {
-  const [count='100',first='0',only]=process.argv.slice(2)
+  const standards=process.argv.includes('--standards')
+  const [count='100',first='0',only]=process.argv.slice(2).filter(v=>v!=='--standards')
   const ids=B.scenarios.map(s=>s.id)
   const scenarios=only?[only]:ids
   if(!Number.isSafeInteger(+count) || +count<1 || !Number.isSafeInteger(+first) || +first<0 ||
     !Number.isSafeInteger(+count + +first) || (only && !ids.includes(only))) {
-    throw Error('Usage: node tools/simulate.js [count] [first seed] ['+ids.join('|')+']')
+    throw Error('Usage: node tools/simulate.js [count] [first seed] ['+ids.join('|')+'] [--standards]')
   }
   let actions=0
-  for(const scenario of scenarios) for(let i=0;i<+count;i++) actions+=simulate(+first+i,scenario)
+  for(const scenario of scenarios) for(let i=0;i<+count;i++) actions+=simulate(+first+i,scenario,standards)
   console.log(count*scenarios.length+' battles, '+actions+' actions checked')
 }

@@ -68,7 +68,7 @@ const WFB3 = (() => {
     return mods
   }
 
-  const scoring = Object.freeze({generalBonus:50,lateRallyFactor:.5,drawMargin:.1})
+  const scoring = Object.freeze({generalBonus:50,standardBonus:50,lateRallyFactor:.5,drawMargin:.1})
 
   return {id:'wfb3',name:'Third edition',PHASE,phases,turnOrder,sides,width,height,
     terrain,races,armour,weapons,mounts,generals,hitTable,toHit,toDamage,rankBonus,

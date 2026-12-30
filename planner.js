@@ -3,6 +3,10 @@ function createPlanner({PHASE,eps,wrap,bearing,unit,own,enemies,round,gap,heroOr
   ready,remaining,targets,chargePath,shots,shotTargets,fireRestriction,play,magic,
   artillery}) {
   function plan(s) {
+    const p=s.pending
+    if(p?.kind==='targetFlag') return {kind:'targetFlag',id:p.id,value:p.max}
+    if(p?.kind==='capture') return {kind:'capture',id:p.id,target:p.choices[0]}
+    if(p?.kind==='flagFight') return {kind:'fight',id:p.id}
     if(s.pending?.kind==='augment') return {kind:'augment',id:s.pending.id,value:Math.min(1,unit(s,s.pending.id).hero.mp)}
     if(s.pending?.kind==='battleMagic') return magic.plan(s,unit(s,s.pending.id),s.pending.result)
     if(!s.pending && s.phase===PHASE.MAGIC) {

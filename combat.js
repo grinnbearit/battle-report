@@ -3,7 +3,7 @@ function createCombat(env) {
   const {eps,sides,unit,live,round,fmt,offset,off,overlaps,rough,terrain,size,obstruction,gap,
     centre,heroSlot,officer,led,heroProfile,loseHero,engaged,opponents,disconnect,engagement,
     test,baseAt,toHit,toDamage,profile,rankBonus,allocations,fighters,pool,casualties,
-    nextDecision,closeRanks,magic,artillery,hasStandard}=env
+    nextDecision,closeRanks,magic,artillery,hasStandard,standards}=env
   function strike(s,e,u,v,count,hack=false,assignment=null) {
     if(count<=0) return 0
     const attack=assignment?.attack??profile(u,v,false,hack)
@@ -28,7 +28,7 @@ function createCombat(env) {
     }
     return Math.min(v.n,damage-saved)
   }
-  function push(s,e,group,winner) {
+  function advance(s,group,winner) {
     // Keep the engagement joined. Prefer an existing frontal fight to
     // establish the line of retreat when attacks come from different sides.
     const winners=group.filter(u=>u.side===winner)
@@ -47,6 +47,10 @@ function createCombat(env) {
       if(blocked) break
       d=step
     }
+    return {winners,u,v,a,origin,d}
+  }
+  function push(s,e,group,winner) {
+    const {winners,u,v,a,origin,d}=advance(s,group,winner)
     for(const f of group) {
       if(d && f.side!==winner) artillery.abandon(s,e,f,true)
       if(!f.engine) Object.assign(f,offset(f,d,a))
@@ -141,7 +145,23 @@ function createCombat(env) {
     } else return 'Accept or refuse the challenge.'
     nextChallenge(s,e)
   }
+  // Rebuild the attack plan from the saved declarations. No dice are rolled
+  // until both players have allocated every eligible pool (pp. 77, 294).
+  function targetFlag(s,e,cmd) {
+    const p=s.pending
+    if(cmd.kind!=='targetFlag' || !Number.isInteger(cmd.value) || cmd.value<0 || cmd.value>p.max)
+      return 'Choose how many eligible blows to direct at the bearer.'
+    p.contest.aims.push(cmd.value)
+    s.pending=null
+    e.id=p.selected
+    e.notes.push(p.attacker+' direct '+cmd.value+' of '+p.max+' blows at the '+standards.flag(s,p.owner).name+' standard.')
+    combat(s,e,unit(s,p.selected),p.contest)
+  }
   function combat(s,e,selected,contest={duels:[],refused:[]}) {
+    const noteStart=e.notes.length
+    let aim=0
+    if(s.standards) contest.aims??=[]
+    if(s.flagFight) e.notes.push('Extra round · an eligible charge and follow-up each give +1 to hit and +1 to the result (pp. 62, 64).')
     const group=engagement(s,selected),multiple=group.length>2
     for(const f of group) if(f.hero?.wizard) f.hero.active=round(s)
     const plans=new Map(group.map(u=>[u,allocations(s,u)]))
@@ -180,7 +200,28 @@ function createCombat(env) {
       const touches=i=>exposed && gap(baseAt(u,i),baseAt(v,enemy))<eps
       const leader=officer(v) && defence.leader && !reserved.get(v).has(centre(v))
       const add=(bases,attack,repeat=1)=>{
-        if(!bases.length) return
+        if(!bases.length || s.pending) return
+        for(const flag of standards.carried(s,v)) {
+          const pos=standards.slot(flag,v)
+          if(!defence.exposed.includes(pos)) continue
+          const contact=bases.filter(i=>gap(baseAt(u,i),baseAt(v,pos))<eps)
+          if(!contact.length) continue
+          const max=contact.length*repeat
+          if(aim===contest.aims.length) {
+            s.pending={kind:'targetFlag',id:u.id,side:u.side,target:v.id,owner:flag.owner,
+              attacker:attack.name,max,selected:selected.id,contest}
+            return
+          }
+          const n=contest.aims[aim++]
+          if(!n) continue
+          // Multi-attack characters occupy one base. Other pools roll one die per base.
+          const aimed=contact.slice(0,n)
+          attacks.push({u,v,attack,bases:aimed,repeat:repeat>1?n:1,
+            target:{role:'standard',slot:pos,name:standards.flag(s,flag.owner).name+' standard bearer'}})
+          if(repeat>1) repeat-=n
+          else bases=bases.filter(i=>!aimed.includes(i))
+          if(!repeat || !bases.length) return
+        }
         const directed=exposed?bases.filter(touches).slice(0,troops.length?1:bases.length):[]
         if(directed.length) {
           const aimed=v.mount && !attack.attack && !attack.wizard && repeat===1?profile(u,{...v,mount:null}):attack
@@ -193,6 +234,14 @@ function createCombat(env) {
       add(g.bases.filter(i=>free(i) && i!==slot),profile(u,v))
       if(g.mountBases.length) add(g.mountBases.filter(free),profile(u,v,true))
     }
+    if(s.pending) {
+      e.notes.length=noteStart
+      e.message=s.pending.attacker+' can target the '+standards.flag(s,s.pending.owner).name+' standard.'
+      return
+    }
+    // If an earlier wound broke Hammerhand, split declarations still have
+    // to share the wizard's reduced number of surviving attacks.
+    const spent=new Map()
     function resolve(list) {
       for(const item of list) {
         const {attack,u}=item
@@ -205,7 +254,10 @@ function createCombat(env) {
           // A faster opponent may already have broken Hammerhand.
           if(item.attack.hammer && !item.u.hero?.hammer) {
             item.attack=heroProfile(item.u)
-            item.repeat=item.u.hero.attacks
+            const used=spent.get(item.u)||0
+            item.repeat=Math.min(item.repeat,item.u.hero.attacks-used)
+            spent.set(item.u,used+item.repeat)
+            if(!item.repeat) continue
           }
           const {u,v,bases,attack,target,repeat,leader,g}=item
           const fallen=casualtiesByUnit.get(u)
@@ -237,18 +289,20 @@ function createCombat(env) {
               e.notes.push(target.name+' suffers '+wounds+' wound'+(wounds===1?'':'s')+' · '+v.hero.w+'/2 left.')
               continue
             }
-            v.leader=false
+            if(target.role==='leader') v.leader=false
             dead.add(target.slot)
-            e.notes.push(target.name+' is slain in personal combat.')
+            e.notes.push(target.name+(target.role==='standard'?' falls. No bonus this round.':' is slain in personal combat.'))
           } else {
             const leaderIndex=centre(v)
             const slots=[...defence.bases.slice(0,defence.front),...defence.exposed,
               ...defence.bases,...Array.from({length:v.n},(_,i)=>i)]
             if(leaderSlain) slots.unshift(leaderIndex)
             const ordered=officer(v)?[...slots.filter(i=>i!==leaderIndex),leaderIndex]:slots
+            const protectedSlots=standards.carried(s,v).map(f=>standards.slot(f,v))
+            if(hasStandard(v)) protectedSlots.push(v.standardSlot)
             for(const i of ordered) {
               if(dead.size-before>=loss) break
-              if(i!==heroSlot(v) && !reserved.get(v).has(i)) dead.add(i)
+              if(i!==heroSlot(v) && !reserved.get(v).has(i) && !protectedSlots.includes(i)) dead.add(i)
             }
           }
           kills.set(u,kills.get(u)+dead.size-before)
@@ -267,7 +321,8 @@ function createCombat(env) {
         resolve(attacks.slice(start))
       }
     }
-    const totals=[0,0]
+    const totals=[0,0],fallen=[],charged=[]
+    const before=s.standards?{units:group.map(f=>({id:f.id,files:f.files,standardSlot:f.standardSlot}))}:null
     for(const f of group) {
       const front=plans.get(f).filter(g=>!g.face).reduce((n,g)=>n+g.front,0)
       const gaps=contest.refused.filter(r=>r.to.id===f.id && r.to.slot<f.files).length
@@ -279,22 +334,28 @@ function createCombat(env) {
       f.refusedHack=contest.refused.some(r=>r.to.id===f.id && r.to.role==='hero')?round(s):null
       if(f.hero?.w===0) loseHero(s,f,e)
       const dead=casualtiesByUnit.get(f)
+      if(f.charged) charged.push(f.id)
+      fallen.push(...standards.fallen(s,f,dead))
       const keepStandard=hasStandard(f) && !dead.has(f.standardSlot)
       const frontStandard=keepStandard && f.standardSlot<f.files
       if(dead.has(f.standardSlot)) delete f.standardSlot
       casualties(f,dead.size)
-      if(keepStandard && !hasStandard(f)) {
+      if(!s.standards && keepStandard && !hasStandard(f)) {
         const free=Array.from({length:frontStandard?f.files:f.n},(_,i)=>i).filter(i=>i!==heroSlot(f))
         const slot=free.findLast(i=>!(officer(f) && i===centre(f))) ?? free.at(-1)
         if(slot!=null) f.standardSlot=slot
       }
       f.done=true
       f.pushed=f.charged=f.follow=false
-      f.rounds++
+      f.rounds=(f.rounds??0)+1
       f.stragglers=0
     }
     // p. 148 permits casting into a fight before deciding its result.
     const result={ids:group.map(f=>f.id),totals,test:[]}
+    if(s.standards) {
+      standards.refresh(s,e,before)
+      Object.assign(result,{fallen,charged})
+    }
     const mage=magic.caster(s)
     if(mage && !magic.blocked(s,mage) && mage.hero.mp) {
       for(const f of group.filter(f=>!f.n)) for(const v of opponents(s,f)) disconnect(f,v)
@@ -307,9 +368,11 @@ function createCombat(env) {
     }
     settleCombat(s,e,result)
   }
-  function settleCombat(s,e,{ids,totals,test:checks}) {
+  function settleCombat(s,e,result,before=null) {
+    const {ids,totals}=result
     const group=ids.map(id=>unit(s,id)),multiple=group.length>2
-    // The fixed lesson has one bearer. Count the flag after blows and combat magic (p. 77).
+    // Each regiment contributes its own flag once after blows and magic (pp. 77, 186).
+    standards.refresh(s,e,before)
     for(const f of group) if(hasStandard(f) && f.standardSlot<f.files) {
       totals[f.side]++
       e.notes.push(f.name+' · +1 for the front-rank standard (p. 77).')
@@ -321,18 +384,96 @@ function createCombat(env) {
       for(const v of opponents(s,f)) disconnect(f,v)
     }
     closeRanks(s,group)
-    s.decisions=[]
     const draw=totals[0]===totals[1],winner=Number(totals[1]>totals[0])
-    const broken=[]
-    for(const f of group.filter(f=>f.n && !f.routing)) {
-      const lost=!draw && f.side!==winner && engaged(f)
-      if(lost && f.unformed || (lost && f.max-f.n>=f.max/4 || checks.includes(f.id)) && !test(s,e,f,'rout')) {
-        broken.push(f)
-        e.message+=' '+f.name+' rout!'
-        if(lost && f.unformed) e.notes.push('Unformed troops break automatically on losing the first round.')
+    result.winner=draw?null:winner
+    result.claims=[]
+    result.offers=[]
+    result.replace=[]
+    const extra=s.flagFight
+    delete s.flagFight
+    if(extra) {
+      e.message='Fight for the standard · '+e.message
+      for(const c of extra.claims) {
+        const attacker=unit(s,c.claimant),defender=unit(s,c.defender)
+        const won=winner===attacker.side
+        const flag=standards.flag(s,c.owner)
+        if(draw) standards.ground(s,e,flag)
+        else {
+          standards.give(s,e,flag,won?attacker:defender)
+          const loser=won?defender:attacker
+          if(loser.n && !loser.routing) {
+            if(!result.test.includes(loser.id)) result.test.push(loser.id)
+            e.notes.push(loser.name+' must test for rout even below 25% casualties (p. 296).')
+          }
+        }
+      }
+    } else s.decisions=[]
+    for(const c of result.fallen||[]) {
+      const holder=unit(s,c.defender),flag=standards.flag(s,c.owner)
+      if(!draw && holder.n && engaged(holder) && advance(s,engagement(s,holder),winner).d>eps) {
+        if(holder.side===winner) {
+          result.replace.push(c)
+          continue
+        }
+        const choices=opponents(s,holder).filter(u=>standards.available(s,u).length).map(u=>u.id)
+        if(!extra && choices.length && !holder.unformed) {
+          result.offers.push({...c,choices})
+          continue
+        }
+      }
+      standards.ground(s,e,flag)
+    }
+    offerFlag(s,e,result)
+  }
+  function offerFlag(s,e,result) {
+    if(result.offers.length) {
+      const {choices,owner,defender}=result.offers.shift()
+      s.pending={kind:'capture',side:result.winner,id:choices[0],choices,owner,target:defender,result}
+      e.message+=' Contest the '+standards.flag(s,owner).name+' standard?'
+      return
+    }
+    completeCombat(s,e,result)
+  }
+  function claimFlag(s,e,cmd) {
+    const {choices,owner,target,result}=s.pending
+    if(cmd.kind==='capture' && choices.includes(cmd.target)) {
+      result.claims.push({owner,defender:target,claimant:cmd.target})
+      e.message=unit(s,cmd.target).name+' contest the '+standards.flag(s,owner).name+' standard.'
+    } else if(cmd.kind==='decline') {
+      standards.ground(s,e,standards.flag(s,owner))
+      e.message='The '+standards.flag(s,owner).name+' standard stays on the ground.'
+    } else return 'Choose an advancing regiment or decline the capture.'
+    s.pending=null
+    offerFlag(s,e,result)
+  }
+  function completeCombat(s,e,{ids,winner,claims,replace,charged,test:checks}) {
+    const group=ids.map(id=>unit(s,id)),draw=winner===null
+    const testRout=(list,skip)=>{
+      const out=[]
+      for(const f of list.filter(f=>f.n && !f.routing)) {
+        if(skip.some(c=>c.defender===f.id)) continue
+        const lost=!draw && f.side!==winner && (engaged(f) || claims.some(c=>c.defender===f.id))
+        if(lost && f.unformed || (lost && f.max-f.n>=f.max/4 || checks.includes(f.id)) && !test(s,e,f,'rout')) {
+          out.push(f)
+          e.message+=' '+f.name+' rout!'
+          if(lost && f.unformed) e.notes.push('Unformed troops break automatically on losing the first round.')
+        }
+      }
+      env.breakUnits(s,e,out,true)
+      return out
+    }
+    let broken=testRout(group,claims)
+    // If a claimant broke before the extra round, settle its claim and run any deferred rout test.
+    const activeClaims=[],deferred=new Set()
+    for(const c of claims) {
+      const u=unit(s,c.claimant),v=unit(s,c.defender)
+      if(u.n && !u.routing && v.n && !v.routing && engaged(u) && v.id in u.contacts) activeClaims.push(c)
+      else {
+        standards.give(s,e,standards.flag(s,c.owner),v.routing && u.n && !u.routing?u:null)
+        if(v.n && !v.routing) deferred.add(v)
       }
     }
-    env.breakUnits(s,e,broken)
+    if(deferred.size) broken=broken.concat(testRout([...deferred],activeClaims))
     if(draw) e.message+=broken.length?' Equal scores.':' Both hold.'
     else {
       const moved=new Set()
@@ -344,8 +485,29 @@ function createCombat(env) {
       }
     }
     for(const f of group) f.unformed=false
+    for(const c of replace) {
+      const u=unit(s,c.defender)
+      standards.give(s,e,standards.flag(s,c.owner),u.follow || (!u.routing && !engaged(u))?u:null)
+    }
+    // Resolve simultaneous claims in a single extra round per connected fight.
+    // Expansion and any outstanding pursuit decisions still run first.
+    const rounds=[]
+    for(const c of activeClaims) {
+      const u=unit(s,c.claimant),v=unit(s,c.defender)
+      if(!u.follow || !engaged(u) || !(v.id in u.contacts)) {
+        standards.give(s,e,standards.flag(s,c.owner),v.routing && u.n && !u.routing?u:null)
+        continue
+      }
+      let fight=rounds.find(p=>engagement(s,u).some(t=>t.id===p.id))
+      if(!fight) {
+        fight={kind:'flagFight',side:u.side,id:u.id,claims:[],charged}
+        rounds.push(fight)
+      }
+      fight.claims.push(c)
+    }
+    s.decisions.push(...rounds)
     if(!s.pending) nextDecision(s,e)
   }
-  return {strike,beginCombat,challenge,settleCombat,push}
+  return {strike,beginCombat,challenge,settleCombat,push,targetFlag,claimFlag}
 }
 if(typeof module!=='undefined') module.exports=createCombat

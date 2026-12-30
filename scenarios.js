@@ -1,6 +1,6 @@
 // Both deployments share a roster. Place the regiments before adding heroes,
 // whose extra ranks move their centres while keeping the front edges fixed.
-function createScenarios({PHASE,regiment,cavalry,connect,addHero,general,magic,artillery}) {
+function createScenarios({PHASE,regiment,cavalry,connect,addHero,general,magic,artillery,standards}) {
   // Saves predating scenario limits always ran for six full turns.
   const legacyTurns=6
   /** @type {Scenario[]} */
@@ -41,7 +41,7 @@ function createScenarios({PHASE,regiment,cavalry,connect,addHero,general,magic,a
   const scenarioFor=id=>scenarios.find(s=>s.id===id)||scenarios[0]
 
   /** @returns {BattleState} */
-  function start(seed=1,scenario='field',archers=true,mounted=archers,characters=mounted,books=characters?magic.defaults:null,engines=!!books && characters) {
+  function start(seed=1,scenario='field',archers=true,mounted=archers,characters=mounted,books=characters?magic.defaults:null,engines=!!books && characters,withStandards=false) {
     const layout=scenarioFor(scenario)
     const {turnLimit}=layout
     if(!Number.isSafeInteger(turnLimit) || turnLimit<1) throw new RangeError('Expected a positive whole number of turns.')
@@ -73,6 +73,7 @@ function createScenarios({PHASE,regiment,cavalry,connect,addHero,general,magic,a
       addHero(tusk,magic.wizard(1,books[1]))
     }
     if(engines) artillery.deploy(s)
+    if(withStandards) standards.deploy(s,[pike,guard,orc,tusk])
     return s
   }
   return {scenarios,scenarioFor,start,legacyTurns}

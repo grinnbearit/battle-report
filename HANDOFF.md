@@ -1,7 +1,7 @@
 # Battle Report handoff
 
-**R5 · Guided lesson complete.** [Hold the line](https://grinnbearit.github.io/battle-report/#lesson=standard) shows how an Orc standard turns a 3–2 defeat into a 3–3 draw. Neon reviewed the rules and fixed bearer tracking after casualties, survivor scoring and marker visibility. Both battle deployments remain unchanged. The release includes R1–R4. No unfinished lesson files.
+**R5 · Regimental standards complete.** [Seize the colours](https://grinnbearit.github.io/battle-report/#lesson=colours) teaches a capture in six steps. Both deployments offer **Fight for the colours** under New battle. Default rosters and legacy saves stay unchanged. Neon reviewed the [seven rulings](STANDARDS.md#seven-rulings-for-the-preset) and fixed capture, rout, replacement and positioning issues. No unfinished R5 files.
 
-**Verified before publishing** — 104 Node tests, generated rules check, 600 simulated battles and offline Chrome passed. The browser covered all 23 chapters and 64 steps, replay, independent saves and narrow screens.
+**Verified before publication** — 122 Node tests, generated rules, 600 default and 600 standards simulations, and offline Chrome passed. The browser covered 24 chapters, 70 steps, independent saves, capture, replay and mobile layouts.
 
-**Next** — Review the [open R5 rulings](STANDARDS.md#rulings-still-needed-for-open-play) and decide how many standards count in a shared engagement before extending standards to open play. Use the [local rulebook search](ARCHITECTURE.md#local-rulebook-search) to locate the relevant printed pages.
+**Next** — For [R6](ROADMAP.md#next-design-decision), propose a preset matchup and the specific Third Edition tactic or faction rule it teaches. Leave individual purchasing for later.

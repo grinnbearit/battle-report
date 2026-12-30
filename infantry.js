@@ -83,6 +83,7 @@ const Infantry = (() => {
   }
   function test(s,e,u,name,stat='ld',bonus=0) {
     const base=stat==='ld'?testLeadership(s,u,name):stat==='cl' && u.hero?.leads?u.hero.cl:u[stat]
+    if(stat==='ld' && u.standardLoss && !u.solo) e.notes.push(u.name+' · −'+u.standardLoss+' Leadership for the lost standard (p. 78).')
     if(base>leadership(u) && stat==='ld') e.notes.push('General within 12″ · +1 Leadership (p. 94).')
     const mods=edition.testModifiers(u,name)
     for(const m of mods) e.notes.push(m.note)
@@ -167,7 +168,32 @@ const Infantry = (() => {
     if(u.n) Object.assign(u,offset(u,edge-extent(u,a),a))
   }
   function nextDecision(s,e) {
-    s.pending=s.decisions?.shift()??null
+    s.pending=null
+    while(s.decisions?.length) {
+      const next=s.decisions.shift()
+      if(next.kind==='expand') {
+        const u=unit(s,next.id)
+        if(!u?.n || u.routing || !engaged(u) || !u.follow) continue
+        s.pending=next
+        break
+      }
+      if(next.kind==='flagFight') {
+        const active=[]
+        for(const c of next.claims) {
+          const u=unit(s,c.claimant),v=unit(s,c.defender)
+          if(u?.n && v?.n && !u.routing && !v.routing && u.follow && engaged(u) && v.id in u.contacts) active.push(c)
+          else standards.give(s,e,standards.flag(s,c.owner),v?.routing && u?.n && !u.routing?u:null)
+        }
+        if(!active.length) continue
+        next.claims=active
+        next.id=active[0].claimant
+        next.side=unit(s,next.id).side
+        s.pending=next
+        break
+      }
+      s.pending=next
+      break
+    }
     if(!s.pending && s.phase===PHASE.CHARGE && !s.turnStartPanic) nextDeclaration(s,e)
     if(!s.pending) delete s.turnStartPanic
   }
@@ -230,7 +256,7 @@ const Infantry = (() => {
           e.notes.push('Cannon cools to '+u.heat+' heat.')
         }
       }
-      if(s.turn>=limit(s) && s.side===1) {finish(s,true);e.message='The field falls silent.';return}
+      if(s.turn>=limit(s) && s.side===1) {finish(s,e,true);e.message='The field falls silent.';return}
       s.side=1-s.side
       if(!s.side) s.turn++
       s.phase=PHASE.CHARGE
@@ -249,18 +275,19 @@ const Infantry = (() => {
     e.message ||= sides[s.side]+' · '+phases[s.phase]+'.'
   }
   const strength=(s,side)=>own(s,side).reduce((n,u)=>n+(u.routing?0:u.n),0)
-  // The lesson bearer is already in n and costs twice the usual value (p. 83).
+  // A bearer is included in n. Award the premium before halving and trophies after (pp. 83, 142).
   const points=(s,side)=>{
     const lastTurn=limit(s)
     return own(s,side).reduce((n,u)=>{
       const value=u.points*(u.n-Number(!!u.hero)+Number(hasStandard(u)))+(u.hero?.points||0)+artillery.value(u)
       return n+(u.routing?0:value*(u.rallied===lastTurn ? scoring.lateRallyFactor : 1))
-    },s.slain?.[1-side]?scoring.generalBonus:0)
+    },s.slain?.[1-side]?scoring.generalBonus:0)+scoring.standardBonus*standards.trophyCount(s,side)
   }
-  function finish(s,forced=false) {
+  function finish(s,e,forced=false) {
+    if(s.pending || s.winner!==null || !forced && strength(s,0) && strength(s,1)) return
     const a=points(s,0),b=points(s,1)
-    if(!s.pending && (forced || !strength(s,0) || !strength(s,1)))
-      s.winner=Math.max(a,b)<=Math.min(a,b)*(1+scoring.drawMargin)+1e-9?2:a>b?0:1
+    s.winner=Math.max(a,b)<=Math.min(a,b)*(1+scoring.drawMargin)+1e-9?2:a>b?0:1
+    standards.award(s,e)
   }
 
   /**
@@ -280,14 +307,23 @@ const Infantry = (() => {
       'declare','shoot','rear','front','evade','fire'].includes(kind)) u.hero.active=round(s)
     if(s.pending) {
       if(id!==s.pending.id) return {error:'Resolve the pending decision.'}
-      if(s.pending.kind==='augment') error=magic.augment(s,e,cmd)
+      if(s.pending.kind==='targetFlag') error=env.targetFlag(s,e,cmd)
+      else if(s.pending.kind==='capture') error=env.claimFlag(s,e,cmd)
+      else if(s.pending.kind==='flagFight' && kind==='fight') {
+        const {claims,charged}=s.pending
+        s.flagFight={claims}
+        for(const f of engagement(s,u)) f.charged=charged.includes(f.id)
+        s.pending=null
+        beginCombat(s,e,u)
+      }
+      else if(s.pending.kind==='augment') error=magic.augment(s,e,cmd)
       else if(s.pending.kind==='battleMagic') {
         const {result}=s.pending
         if(kind!=='defer') error=magic.cast(s,e,u,cmd,result)
         if(error) return {error}
         if(e.message) e.notes.push(e.message)
         s.pending=null
-        settleCombat(s,e,result)
+        settleCombat(s,e,result,state)
       }
       else if(['challenge','answer'].includes(s.pending.kind)) error=challenge(s,e,cmd)
       else if(s.pending.kind==='response' && ['stand','evade','fire','spike'].includes(kind)) error=respond(s,cmd,e)
@@ -305,6 +341,7 @@ const Infantry = (() => {
         nextDecision(s,e)
       } else return {error:'Choose a response.'}
     } else if(kind==='end') error=endPhase(s,e)
+    else if(kind==='positionFlag') error=standards.reposition(s,e,u,cmd)
     else if(['lead','leave','handover','rear','front'].includes(kind)) error=command(s,u,kind,e)
     else if(!ready(s,u)) return {error:'That unit cannot act now.'}
     else if(u.engine && s.phase===PHASE.MOVE) error=artillery.move(s,e,u,cmd)
@@ -324,7 +361,8 @@ const Infantry = (() => {
     else error='That order is unavailable.'
     if(error) return {error}
     artillery.update(s,e)
-    finish(s)
+    standards.refresh(s,e,state)
+    finish(s,e)
     return {state:s,entry:e}
   }
 
@@ -338,6 +376,7 @@ const Infantry = (() => {
   const attach=factory=>Object.assign(env,factory(env))
   attach(typeof module!=='undefined'?require('./geometry'):createGeometry)
   attach(typeof module!=='undefined'?require('./characters'):createCharacters)
+  const standards=env.standards=(typeof module!=='undefined'?require('./standards'):createStandards)(env)
   attach(typeof module!=='undefined'?require('./formation'):createFormation)
   attach(typeof module!=='undefined'?require('./movement'):createMovement)
   attach(typeof module!=='undefined'?require('./morale'):createMorale)
@@ -355,7 +394,7 @@ const Infantry = (() => {
     freeHack,pursuit,rally,magic,artillery,shots,shotTargets,volley,beginCombat,challenge,
     settleCombat,plan,wrap,proj}=env
 
-  return {edition,scenarios,scenarioFor,artillery,magic,PHASE,MAGIC,heroSlot,heroOrders,joinPath,leadership,led,officer,centre,hasStandard,start,play,plan,SHOOT,turnOrder,shots,shotTargets,fireRestriction,upgrade,engaged,engagement,opponents,allocations,edgeName,faceOf,phases,sides,turns:legacyTurns,actor,unit,own,enemies,ready,live,targets,remaining,
+  return {edition,scenarios,scenarioFor,standards,artillery,magic,PHASE,MAGIC,heroSlot,heroOrders,joinPath,leadership,led,officer,centre,hasStandard,start,play,plan,SHOOT,turnOrder,shots,shotTargets,fireRestriction,upgrade,engaged,engagement,opponents,allocations,edgeName,faceOf,phases,sides,turns:legacyTurns,actor,unit,own,enemies,ready,live,targets,remaining,
     width,height,offset,proj,wrap,gap,extent,terrain,rough,fmt,chargePath,initiative,profile,rankBonus,
     toHit,toDamage,fighters,strength,points,reservable,wheel,travel}
 })()

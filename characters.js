@@ -12,13 +12,18 @@ function createCharacters(env) {
   const officer=u=>u.leader && !u.solo && !u.hero?.leads
   const led=u=>u.leader || u.hero?.leads || u.solo
   const heroProfile=u=>({...u.hero,bonus:0,pierce:0})
-  const leadership=u=>u.hero && (u.hero.leads || u.solo)?u.hero.ld:
-    Math.min(10,u.ld-Number(!!(u.leader && u.disgraced))+Number(!!u.enthuse)-Number(!!u.dispirit))
+  function leadership(u) {
+    if(u.solo) return u.hero?.ld??u.ld
+    const loss=u.standardLoss||0
+    if(u.hero?.leads) return u.hero.ld-loss
+    return Math.min(10,u.ld-loss-Number(!!(u.leader && u.disgraced))+Number(!!u.enthuse)-Number(!!u.dispirit))
+  }
   function testLeadership(s,u,name) {
     const ld=leadership(u)
     if(!['rout','missile rout','rally'].includes(name)) return ld
     const g=own(s,u.side).find(f=>f.hero && !f.hero.wizard)
     if(!g || g.hero.ld<=ld || g===u && (g.solo || g.hero.leads)) return ld
+    if(u.standardLoss && u.hero?.leads) return ld
     const a=baseAt(g,heroSlot(g)),b=baseAt(u,centre(u))
     return Math.hypot(a.x-b.x,a.y-b.y)<=12+eps?Math.max(ld,Math.min(g.hero.ld,ld+1)):ld
   }
@@ -67,7 +72,7 @@ function createCharacters(env) {
       h.rear=false
       h.leads=true
       h.tookCommand=round(s)
-      e.message=h.name+' takes command of '+u.name+'. Leadership '+h.ld+'.'
+      e.message=h.name+' takes command of '+u.name+'. Leadership '+leadership(u)+'.'
     } else if(kind==='handover') {
       h.handover=s.turn+1
       e.message=h.name+' will relinquish command at the start of the next friendly turn.'

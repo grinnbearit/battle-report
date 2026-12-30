@@ -27,6 +27,7 @@ console.log(B.phases[result.state.phase], result.entry.message)
 | [scenarios.js](scenarios.js) | `start`, shared roster, turn limits, deployment positions and contacts, scenario names, links, opening reports and save keys |
 | [geometry.js](geometry.js) | Rotated footprints, gaps, injected terrain, lines of sight and individual base positions |
 | [characters.js](characters.js) | Foot generals, attached heroes, Leadership range, unit command and joining/leaving ranks |
+| [standards.js](standards.js) | Preset bearers, legal positions, capture and recovery, carrier changes, rout drops and trophy points |
 | [formation.js](formation.js) | Weapon and mount attack profiles, ranks, fighting-edge allocation and rank closure |
 | [movement.js](movement.js) | Wheel and travel costs, manoeuvres, charge paths, declarations and charge reactions |
 | [morale.js](morale.js) | Panic, rout, fleeing, free hacks, pursuit and rallying |
@@ -53,6 +54,12 @@ Keep DOM access in the UI. The [original prototype](prototype.html) has separate
 - `Infantry.scenarioFor(id)` resolves the `battle` query parameter and defaults to Thornford. Keep `Infantry.scenarios` in menu order and store only the ID in `s.scenario`. Place formations before attaching heroes so extra ranks preserve the front edge. [Scenario tests](tests/scenarios.test.js) cover both full and earlier deployments.
 - Replay derives the highlighted unit from the current record. The live selection and aim stay in memory. Entering a lesson pauses the battle, including any replay position, until tutorial exit.
 - Local storage holds `{records, computer}` under `thornford-3e-v1` and `thornford-flank-v1`. Run `upgrade` on every restored snapshot. Preserve the roster of an older battle when adding a unit. `changeLesson` pauses the battle and `save` skips lessons. Only completion IDs go in `thornford-lessons-v1`.
+
+### Regimental standards (R5)
+
+The final optional argument to `start` enables the four preset standards. Leave `s.standards` absent on earlier saves and on ordinary deployments. The fixed lesson needs only `u.standardSlot`. In the preset, each flag records its original regiment name, ID and side even after that regiment disappears. A foreign carrier uses the flag’s `slot`. Only an owner with its own standard earns the bearer premium.
+
+[Combat](combat.js) collects attack counts after challenges and before any dice. A `capture` response records the advancing regiment before rout tests. A queued `flagFight` waits for pursuit and frontage choices. The extra round uses `s.flagFight` to persist its claims through further decisions. See [the seven rulings](STANDARDS.md) and [their tests](tests/standards.test.js).
 
 ## Edition support (R4)
 
@@ -112,6 +119,7 @@ node --test tests/engagements.test.js
 node --test --test-reporter=dot
 node export-rules.js --check
 node tools/simulate.js 300
+node tools/simulate.js 300 --standards
 node tools/simulate.js 1 42 flank
 ```
 

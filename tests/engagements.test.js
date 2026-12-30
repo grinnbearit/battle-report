@@ -47,14 +47,14 @@ test('pp. 64–65, 77 · a front-rank standard turns a 3–2 push-back into a dr
   assert.deepEqual(rear.state.pending,control.state.pending)
 })
 
-test('p. 77 · a bearer killed before resolution contributes no bonus',()=>{
+test('pp. 77, 294 · undeclared blows cannot pick off the bearer',()=>{
   const s=G.setup(B,'standard')
-  // Miss the officer, then kill the three ordinary fighters in slots 0, 1 and 3.
+  // Miss the officer, then kill three ordinary fighters, skipping the flag in slot 3.
   s.dice=[1,6,6,6,...ones(5),6,6,6,...ones(20)]
   const r=B.play(s,{kind:'fight',id:'pike'})
-  assert.equal(get(r.state,'orc').standardSlot,undefined)
-  assert.match(r.entry.message,/6–2/)
-  assert.ok(!r.entry.notes.some(note=>note.includes('standard')))
+  assert.equal(get(r.state,'orc').standardSlot,3)
+  assert.match(r.entry.message,/6–3/)
+  assert.ok(r.entry.notes.some(note=>note.includes('standard')))
 })
 
 test('pp. 77, 83 · a surviving front-rank bearer stays in front when a single rank thins',()=>{
@@ -98,7 +98,7 @@ test('pp. 77, 148 · a saved fight counts the standard once after the magic deci
   assert.deepEqual(resumed.pending.result.totals,[2,2])
 })
 
-test('pp. 43, 77, 83 · only the standard lesson replaces one ordinary orc with a bearer',()=>{
+test('pp. 43, 77, 83 · the standard lesson replaces one ordinary orc with a bearer',()=>{
   const s=G.setup(B,'standard'),orcs=get(s,'orc')
   assert.equal(orcs.standardSlot,B.centre(orcs)+1)
   assert.deepEqual([orcs.n,orcs.files,orcs.rows],[15,5,3])
@@ -109,7 +109,7 @@ test('pp. 43, 77, 83 · only the standard lesson replaces one ordinary orc with 
   assert.match(result.entry.message,/3–3/)
   assert.deepEqual(result,B.play(s,lesson.steps[0].cmd))
   for(const scenario of B.scenarios) assert.ok(B.start(33,scenario.id).units.every(u=>u.standardSlot===undefined))
-  for(const c of G.chapters.filter(c=>c!==lesson)) assert.ok(G.setup(B,c.id).units.every(u=>u.standardSlot===undefined))
+  for(const c of G.chapters.filter(c=>c.topic!=='standard')) assert.ok(G.setup(B,c.id).units.every(u=>u.standardSlot===undefined))
 })
 
 test('pp. 59, 73 · a pinned target stands, tests Cool on contact and keeps the original engagement',()=>{

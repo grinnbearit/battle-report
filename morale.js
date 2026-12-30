@@ -92,7 +92,7 @@ function createMorale(env) {
       !test(s,e,v,'panic','cl'))
     if(broken.length) breakUnits(s,e,broken)
   }
-  function breakUnits(s,e,broken) {
+  function breakUnits(s,e,broken,melee=false) {
     if(!broken.length) return
     // Test nearby troops at the original position, before any flight (p. 73).
     const mark=u=>{env.artillery.abandon(s,e,u);u.routing=true;u.broke=round(s);u.done=true}
@@ -108,6 +108,7 @@ function createMorale(env) {
       }
     }
 
+    if(s.standards) for(const u of broken) env.standards.rout(s,e,u,melee && engaged(u))
     // Snapshot all contacts before removing any. A model may make only one
     // free hack when two neighbours break together.
     const attacks=new Map(live(s).map(u=>[u.id,allocations(s,u)]))

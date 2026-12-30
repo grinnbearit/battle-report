@@ -10,11 +10,22 @@ The [original prototype](prototype.html) and its [notes](PROTOTYPE.md) remain av
 
 ## Learn the rules
 
-Choose **Tutorial** for 23 guided chapters. Each uses the real engine with a prepared position and fixed dice. Follow the red order button, select a log entry to inspect the rolls or restart a chapter. Leaving the tutorial restores your battle. Completion marks are stored separately when browser storage is available.
+Choose **Tutorial** for 24 guided chapters. Each uses the real engine with a prepared position and fixed dice. Follow the red order button, select a log entry to inspect the rolls or restart a chapter. Leaving the tutorial restores your battle. Completion marks are stored separately when browser storage is available.
 
-In [Hold the line](https://grinnbearit.github.io/battle-report/#lesson=standard), find the gold flag beside the orc officer and resolve the fight. Open the battle report to see how the standard offsets the Spearmen’s charge. Only this lesson fields a standard.
+In [Hold the line](https://grinnbearit.github.io/battle-report/#lesson=standard), find the gold flag beside the orc officer and resolve the fight. Open the battle report to see how the standard offsets the Spearmen’s charge.
 
 **Rules** opens a searchable reference. Search for a term or printed page number. The book icon next to an order or a report entry opens the relevant topic. Each entry separates the tabletop rule from the decisions the game makes automatically. There is also a [standalone rules reference](RULES.md).
+
+## Fight for the colours
+
+Play [Seize the colours](https://grinnbearit.github.io/battle-report/#lesson=colours) for a six-step capture drill. In **New battle**, tick **Fight for the colours** to give each army two infantry standards. It starts unchecked. Both deployments use their usual formations and save slots.
+
+Try [Flank Attack](https://grinnbearit.github.io/battle-report/?battle=flank). Send the Swordsmen into the Orc Warriors’ flank. If the orcs hold their nerve, look for the two gold flags on the human side. Can you keep both bonuses while bringing down the orc standard?
+
+- Before declaring charges, select an unengaged regiment to reposition a flag. Front-rank bearers earn +1 at resolution. Moving one back protects it from frontal attacks but costs that bonus.
+- After challenges, choose how many eligible blows to aim at each bearer. A fallen flag contributes nothing this round. The battle report lists each bonus and the dice behind it.
+- If you push back the flag’s defenders, choose who will contest it or decline. A contest means an immediate second fight. Its loser tests for rout even with few casualties.
+- White flags mark captured or recovered standards. Check the scenario panel for possession. Each enemy flag held is worth 50 points. See the [Third Edition rulings](STANDARDS.md).
 
 ## Fire a war machine
 
@@ -104,9 +115,9 @@ Both deployments are original. Page references are the **printed** page numbers 
 | Murg Ashfang | 1 | Level 10 orc wizard, magic level 1, staff | 91 |
 | Stone Thrower | 3 crew | Light stone thrower, unarmoured orc crew | 46.5 |
 
-Alderheim starts with 709 points and the Red Fang Clan with 711. The generals start attached to the Spearmen and Orc Warriors respectively. These sizes and loadouts are scenario choices. Each cavalry base costs twice the equipped rider plus half the mount’s cost.
+Alderheim starts with 709 points and the Red Fang Clan with 711. Fight for the colours raises those totals to 726 and 729 respectively, with no extra models. The generals start attached to the Spearmen and Orc Warriors respectively. These sizes and loadouts are scenario choices. Each cavalry base costs twice the equipped rider plus half the mount’s cost.
 
-The 36″ × 24″ field, deployment and human first turn are scenario choices. Play six full turns or break the entire enemy force. Score surviving troop points, excluding routers and counting units rallied on turn six at half value. Add 50 points for slaying the opposing general. A lead of 10% or less is a draw. There are no scenery or trophy bonuses.
+The 36″ × 24″ field, deployment and human first turn are scenario choices. Play six full turns or break the entire enemy force. Score surviving troop points, excluding routers and counting units rallied on turn six at half value. Add 50 points for slaying the opposing general. A lead of 10% or less is a draw. The optional standards preset adds 50 points per enemy flag held. Neither deployment scores scenery.
 
 | Book pages | Rules used |
 | --- | --- |
@@ -115,7 +126,7 @@ The 36″ × 24″ field, deployment and human first turn are scenario choices. 
 | 57–60 | Charge declarations, stand, shoot, run or redirect, double moves, protected 4″ zones, flank and rear attacks, alignment, disruption and failed charges |
 | 60–65 | Base contact on multiple edges, initiative, hit and damage tables, saves, casualties before retaliation, combined results, 2″ push-back and follow-up |
 | 66–71, 73–75 | Cumulative losses, rout tests, free hacks, pursuit, panic, reserve moves, rallying and leaders |
-| 43, 64–65, 77–78, 83 | Regimental standard in the front rank and bearer cost in the guided lesson |
+| 43, 64–66, 77–78, 83, 142, 186, 294, 296 | Regimental standards, directed attacks, capture, morale and trophies |
 | 82–87, 142 | Equipment points, lance charges, mounted and foot spears, double-handed weapons and victory |
 | 61–63, 73, 103, 241, 250 | Rider and mount attacks, stomps, gores, boar psychology and armour |
 | 75–76, 90–95, 142 | Character profiles, joining, command, missile protection, challenges, personal combat and slaying a general |
@@ -131,13 +142,13 @@ The 36″ × 24″ field, deployment and human first turn are scenario choices. 
 - Each officer or hero may pass or challenge an opposing leader. We offer those calls to the active side first. Remaining hero challenges use Initiative order. Personal fights reserve each combatant’s slot for the round. Facing attacks on heroes outside duels are assigned automatically. The computer takes command, prefers duels with other generals and accepts challenges.
 
 - Charges arrive in declaration order. A flank charge must avoid the 4″ area in front of the target. Rear attacks must also avoid the side zones. We interpret p. 73 to require panic on contact with a flank or rear while the defender is fighting to its front, except for oblique impacts beyond 22½°. Rear attacks bypass shields.
-- Every connected group fights once. Each side sums wounds, charge, follow-up and eligible rank bonuses across its regiments. There is no additional flat flank bonus. Losing units check for rout separately. A winner still fighting another enemy gets a free hack against the fleeing unit and stays in combat (p. 70).
+- Each connected group fights once per round. Contesting a flag triggers an extra round. Each side sums wounds, charge, follow-up and eligible rank bonuses across its regiments. There is no additional flat flank bonus. Losing units check for rout separately. A winner still fighting another enemy gets a free hack against the fleeing unit and stays in combat (p. 70).
 - The game makes two tabletop decisions automatically. Front contact takes priority when one model touches multiple enemies, then flank and rear. Casualties come from the attacked edge first. For a push-back involving several directions the joined formations move together along the main frontal fight, stopping at obstructions and field edges.
 - The game chooses a charge wheel and alignment. It approximates sight using centre lines, restricts attacks from the sides and rear based on starting position, and approximates stragglers. Players cannot chain custom manoeuvres during charges. The computer knows distances, takes defensive shots when eligible, avoids shooting into combat and normally pursues.
 - On this level table each front-rank archer aims at the nearest visible base of the chosen regiment. The game traces centre lines, measures edge-to-edge and uses a 90° forward arc. The tower blocks sight entirely. No partial hard cover, individual leader shots or elevated firing. Archers may attempt one reaction volley per enemy turn. Friendly fire uses whole-number weights relative to the smallest regiment.
 - Cavalry uses 25 × 50 mm bases. In a shared corner the rider strikes forward and a warhorse can stomp to the side or rear. Boars gore forward only. We apply their −1 to Leadership on rout tests and Cool on panic tests. Mounts attack separately and never take separate wounds.
 - Each regiment moves as a rectangular footprint with a centred partial rear rank. Terrain and collision sampling use the footprint. Woods slow movement and the tower blocks it. No linear obstacles or flexible single-file movement. Changing frontage preserves the centre of the front edge. Complex moves end that unit’s movement. An expansion takes up to four extra files at once.
-- On equal initiative, charge and previous victory take priority, then attacks are simultaneous. One opposing attack is automatically allocated to an exposed leader. Spear support comes from models still available behind each fighting edge. Standards, animosity and advanced formations are outside this scenario.
+- On equal initiative, charge and previous victory take priority, then attacks are simultaneous. One opposing attack is automatically allocated to an exposed leader. Spear support comes from models still available behind each fighting edge. Animosity and advanced formations are outside this scenario.
 - Routing and pursuit use simplified straight paths, nearest edges and immediate removal at the edge. No weaving between friends, redirects into fresh combats, interrupting a pursuit already underway or choosing a new formation when rallying. The engine automatically attempts eligible rallies.
 
 ## Development

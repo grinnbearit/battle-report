@@ -2,7 +2,7 @@
 function createPanelsUI(ui) {
   const {B,P,$,modal,scenario,battleName,chapters,rules,home,linkFor,badge,button,tool}=ui
   const phaseIcons=['charge','steps','fight','army','hold','shoot','magic']
-  const orderIcons={bombard:'shoot',spike:'sword',cast:'magic',augment:'shield',rest:'hold',shoot:'shoot',fire:'shoot',move:'steps',turn:'turn',charge:'charge',hold:'hold',declare:'charge',stand:'shield',evade:'steps',wheel:'turn',pursue:'charge',expand:'army',keep:'hold',fight:'fight',end:'army',start:'log'}
+  const orderIcons={positionFlag:'army',targetFlag:'fight',capture:'army',decline:'hold',bombard:'shoot',spike:'sword',cast:'magic',augment:'shield',rest:'hold',shoot:'shoot',fire:'shoot',move:'steps',turn:'turn',charge:'charge',hold:'hold',declare:'charge',stand:'shield',evade:'steps',wheel:'turn',pursue:'charge',expand:'army',keep:'hold',fight:'fight',end:'army',start:'log'}
   const statNames={m:'Movement in inches',ws:'Weapon skill',bs:'Ballistic skill',i:'Initiative',str:'Strength',t:'Toughness',save:'Armour save',ld:'Leadership',cl:'Cool'}
   const number=n=>String(n).padStart(2,'0')
 
@@ -147,6 +147,29 @@ function createPanelsUI(ui) {
     const s=ui.state()
     return (s.winner===2?'Draw':B.sides[s.winner]+' victory')+' · '+[B.points(s,0),B.points(s,1)].join(' – ')+' pts'
   }
+  function flagSummary(s) {
+    if(!s.standards) return ''
+    return '<h3>Regimental standards</h3><p>Gold flags add +1 in front. A white flag marks a recovered or captured standard. Each enemy flag held is worth 50 points.</p>'+
+      s.standards.map(f=>{
+        const holder=B.unit(s,f.holder)
+        const status=holder?(holder.id===f.owner?(f.slot??holder.standardSlot)<holder.files?'Front rank · +1':'Rear rank':holder.name+(holder.side===f.side?' · recovered':' · trophy')):
+          f.awarded!=null?'Recovered by '+B.sides[f.awarded]:s.pending && s.phase===P.COMBAT?'Down':'On the ground'
+        return '<p><strong>'+f.name+'</strong> · '+status+'</p>'
+      }).join('')
+  }
+  function flagDetails(s,u) {
+    let html=u.standardLoss && !u.solo?'<p class="hint">Lost standard · −'+u.standardLoss+' Leadership</p>':''
+    if(B.hasStandard(u)) html+='<div class="hint">Regimental standard · '+(u.standardSlot<u.files?'front rank, +1 to combat result':'rear rank, no bonus')+'</div>'
+    for(const f of B.standards.carried(s,u)) {
+      if(f.owner!==u.id) html+='<p class="hint">'+f.name+' standard · '+(u.side===f.side?'recovered':'50 points if held')+'</p>'
+      const slots=B.standards.positions(s,u,f)
+      if(!slots.length || ui.busy() || ui.lesson()) continue
+      html+='<div class="flag-order"><select id="flag-'+f.owner+'" aria-label="Position for '+f.name+' standard">'+
+        slots.map(i=>'<option value="'+i+'">Rank '+(1+Math.floor(i/u.files))+' · File '+(i%u.files+1)+'</option>').join('')+
+        '</select>'+button('positionFlag-'+f.owner,'Move flag','paperbtn')+'</div>'
+    }
+    return html
+  }
   function orders(u) {
     const s=ui.state(),p=s.pending
     let title='Orders',actions='',hint=''
@@ -158,6 +181,23 @@ function createPanelsUI(ui) {
     else if(u.engine && s.phase===P.SHOOT && ui.eligible(u) && !p) return gunOrders(s,u)
     else if(['augment','battleMagic'].includes(p?.kind) || !p && s.phase===P.MAGIC) return magicOrders(s,u)
     else if(p) {
+      if(p.kind==='targetFlag') {
+        title='Target the bearer?'
+        const flag=B.standards.flag(s,p.owner)
+        hint=p.attacker+' can direct up to '+p.max+' blows at the '+flag.name+' standard. A slain bearer gives no bonus. Remaining blows follow the usual allocation.'
+        actions=order('targetFlag-0','Spare bearer','hold')+Array.from({length:p.max},(_,i)=>
+          order('targetFlag-'+(i+1),(i+1)+(i?' blows':' blow'),'fight',i===0)).join('')
+      }
+      if(p.kind==='capture') {
+        title='Contest the '+B.standards.flag(s,p.owner).name+' flag?'
+        hint='Choose who advances. Fight again immediately. The loser must test for rout, even below 25% losses. Decline to leave the flag on the ground.'
+        actions=p.choices.map(id=>order('capture-'+id,B.unit(s,id).name,'army',true)).join('')+order('decline','Decline','hold')
+      }
+      if(p.kind==='flagFight') {
+        title='Fight for the standard'
+        hint=p.claims.map(c=>B.standards.flag(s,c.owner).name).join(' and ')+' · The flag is down. Follow-up and eligible charge bonuses count. A draw leaves it on the ground.'
+        actions=order('fight','Fight again','fight',true)
+      }
       if(p.kind==='challenge') {
         title=p.personal?'Hero challenge':'Challenge a leader'
         actions=p.choices.map(v=>order('challenge-'+v.id,'Challenge '+v.name,'fight',true)).join('')+order('pass','Pass','next')
@@ -316,7 +356,8 @@ function createPanelsUI(ui) {
     const spellTopic={leg:'leg',fireball:'fireball',enthuse:'enchantment',dispirit:'enchantment',cure:'personal',hammer:'personal',aura:'personal'}
     const weapon=entry?.kind==='spike'?'spike':entry?.engine ||
       (!entry && act?.engine && (s.pending?.kind==='response'?'spike':s.phase===P.SHOOT?act.engine:'engines'))
-    const topic=les?.topic||weapon||spellTopic[entry?.spell]||
+    const flagOrder=['positionFlag','targetFlag','capture','decline','flagFight']
+    const topic=les?.topic||(flagOrder.includes(entry?.kind)||flagOrder.includes(s.pending?.kind)?'standard':null)||weapon||spellTopic[entry?.spell]||
       (s.pending?.kind==='augment' || ['augment','rest'].includes(entry?.kind)?'resistance':null)||
       (s.pending?.kind==='battleMagic' || entry?.kind==='defer'?'fireball':null)||
       (['challenge','answer'].includes(s.pending?.kind) ||
@@ -409,7 +450,7 @@ function createPanelsUI(ui) {
         <h2>${u.name}</h2><div class="subtitle">${u.engine?u.n+'/3 crew':u.files+' × '+u.rows+' &nbsp;·&nbsp; '+u.n+'/'+u.max+' models'}</div></div></div>
       <div class="stats">${stats}</div>
       <div class="gear">${icon(u.range?'shoot':'sword',17)}${u.gear}</div>
-      ${B.hasStandard(u)?'<div class="hint">Regimental standard · '+(u.standardSlot<u.files?'front rank, +1 to combat result':'rear rank, no bonus')+'</div>':''}
+      ${flagDetails(ui.state(),u)}
       ${!u.solo && (u.enthuse||u.dispirit)?'<div class="hint">'+[u.enthuse?'Enthuse +1 Ld':'',u.dispirit?'Dispirit −1 Ld':''].filter(Boolean).join(' · ')+'</div>':''}
       ${mountDetails(u)}
       ${characterPanel(u)}
@@ -473,17 +514,19 @@ function createPanelsUI(ui) {
       scenario:`<h2>${battleName}</h2><p>Alderheim guards the road against the Red Fang Clan. ${s.characters?'Konrad Vale joins the Spearmen and Gruk Ironjaw joins the Orc Warriors. Each crown marks a general.':'This earlier deployment has no generals. Choose New battle to include them.'} ${s.magic?'Stars mark the wizards in the Swordsmen and Black Tusks.':'Choose New battle to add wizards.'} ${s.emplacements?'The Cannon and Stone Thrower fire during Shooting.':'Choose New battle to include war machines.'} A gold weapon marks the ordinary officer.</p>
         <p>Score surviving troops after both armies finish turn ${s.turnLimit??B.turns}. Each slain enemy general earns 50 points. A lead of more than 10% wins, otherwise the game is drawn (p. 142). Routers score nothing. Troops rallied on turn ${s.turnLimit??B.turns} count half. Break or destroy the entire opposing force to win early.</p>
         ${B.sides.map((name,i)=>'<h3>'+name+'</h3><p>'+B.strength(s,i)+' troops standing · '+B.points(s,i)+' points</p>').join('')}
+        ${flagSummary(s)}
         <p>36″ × 24″ table. Woods slow movement. The ruined tower is impassable. The cart track and rocks are decorative.</p>
         <p><a href="prototype.html">Open the original prototype</a> · separate save</p>`,
       new:`<h2>New battle</h2>
         ${B.scenarios.filter(other=>other.id!==scenario.id).map(other=>
           `<a class="scenario-link" href="${other.href}">${icon('charge',23)}<span><strong>${other.name}</strong><small>${other.description} · separate save</small></span>${icon('next')}</a>`).join('')}
         <p>Restart ${battleName} with generals, wizards and war machines? This replaces the current report.</p>
+        <label class="flag-preset"><input type="checkbox" id="standards"><span><strong>Fight for the colours</strong><small>Give each side two infantry standards. Hold the front rank for +1 or risk a fight over a fallen flag worth 50 points.</small></span></label>
         ${prepareBooks()}
         <label><input type="radio" name="ai" value="yes" ${ai?'checked':''}>Command Alderheim against the computer</label>
         <label><input type="radio" name="ai" value="no" ${!ai?'checked':''}>Two players on this device</label>
         ${button('start','Start battle '+icon('next'),'gold')}`,
-      result:`<h2>${resultText()}</h2><p>Survivor points and bonuses for slain enemy generals. A lead of 10% or less is a draw.</p>${button('report','Review battle '+icon('log'),'gold')}`
+      result:`<h2>${resultText()}</h2><p>Survivor points and bonuses for slain enemy generals. A lead of 10% or less is a draw.</p>${flagSummary(s)}${button('report','Review battle '+icon('log'),'gold')}`
     }
     modal.innerHTML=tool('close','Close','close','close')+'<div class="eyebrow">Third edition · '+(content[which]?battleName:u.name)+'</div>'+
       (content[which] || (which==='options'?optionsPanel(u):actionPanel(which,u)))

@@ -2,9 +2,12 @@
 
 [HANDOFF.md](HANDOFF.md) tracks work in progress. The items below are proposals in suggested order. Use an ID to assign one task to either model.
 
-## Next design decisions
+## Direction
 
-- **R5 · Standards in open play.** The [guided lesson](index.html#lesson=standard) is complete. Resolve the [open questions about loss and capture](STANDARDS.md#rulings-still-needed-for-open-play) before introducing standards in either deployment.
-- **R6 · Army selection.** Decide whether to start with preset rosters or configurable units. Define how points, deployment legality and older saves should work.
+Use short preset scenarios to explore how older editions play. Introduce factions through distinctive matchups. Keep the rule, the dice and the outcome visible in each battle report.
+
+## Next design decision
+
+- **R6 · Army selection.** Choose a preset matchup that teaches a specific tactic or faction rule. Define the forces, points, deployment and save behaviour. Leave individual unit purchasing for a later decision.
 
 Move selected work into the handoff by ID. Remove completed items here and keep remaining IDs stable.

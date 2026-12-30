@@ -62,6 +62,7 @@ function createBoardUI(ui) {
     for(const g of B.allocations(s,u)) {
       if(g.face) for(const i of g.bases) facing.set(i,g.face)
     }
+    const trophies=B.standards.carried(s,u).filter(f=>f.owner!==u.id)
     let counters=''
     for(let i=0;i<u.max;i++) {
       const row=Math.floor(i/u.files),n=Math.min(u.files,u.n-row*u.files)
@@ -70,7 +71,7 @@ function createBoardUI(ui) {
       const face=facing.get(i)||0
       const hero=B.heroSlot(u)===i
       const ink=hero?'#ffde78':B.officer(u) && i===B.centre(u)?'#ffce4f':'#fff4d4'
-      const device=B.hasStandard(u) && u.standardSlot===i?devices.standard:
+      const device=B.hasStandard(u) && u.standardSlot===i?devices.standard:trophies.some(f=>f.slot===i)?devices.trophy:
         hero?'<title>'+u.hero.name+' · '+u.hero.w+'/2 wounds</title><circle r="11" fill="#242019" stroke="#ffdb76" stroke-width="1.35"/>'+(u.hero.wizard?sigil:crown):u.mount?mountedDevice(u,face):devices[u.weapon==='great'?'axe':u.weapon]
       counters+=`<g transform="translate(${cx} ${cy})">
         <rect x="${-sw/2+1}" y="${-sh/2+1}" width="${sw-2}" height="${sh-2}" fill="url(#${u.side?'red':'blue'})" stroke="${u.side?'#efaa78':'#9ac4e3'}" stroke-opacity=".48" stroke-width=".95"/>
@@ -79,7 +80,7 @@ function createBoardUI(ui) {
     if(u.engine) counters=engineCounter(u,w,h)
     const outline=sel?'#ffda6f':'#ffefe4'
     const rect=d=>`x="${-w/2-d}" y="${-h/2-d}" width="${w+2*d}" height="${h+2*d}"`
-    return `<g data-id="${u.id}" tabindex="0" class="piece" role="button" aria-label="${u.name}, ${u.n} models${B.hasStandard(u)?', regimental standard':''}" transform="translate(${x} ${y})">
+    return `<g data-id="${u.id}" tabindex="0" class="piece" role="button" aria-label="${u.name}, ${u.n} models${B.hasStandard(u)?', regimental standard':''}${trophies.map(t=>', carrying '+t.name+' standard').join('')}" transform="translate(${x} ${y})">
       <g transform="rotate(${u.a})">
         <rect ${rect(3)} transform="translate(2 4)" fill="#271806" opacity=".52" filter="url(#shadow)"/>
         ${sel||marked?`<rect ${rect(9)} fill="none" stroke="${marked?'#982211':'#583615'}" stroke-width="5"/>
