@@ -6,7 +6,19 @@ const FieldGuide=(()=>{
       'Charges have their own step at the start of movement. Empty shooting phases and magic are skipped. A dashed target outline indicates sight only. Click a battle log entry to inspect rolls and the board at that moment. The ruler unlocks in the finished report.'],
     ['profiles','Humans & orcs','37, 40, 55, 82–83, 223, 229',
       'Movement (M) is in inches. Weapon Skill (WS) and Ballistic Skill (BS) govern attacks. Strength (S) is compared with Toughness (T). Initiative (I) sets attack order. Sv is the armour roll. Leadership (Ld) and Cool (Cl) are tested on 2D6.',
-      'Human infantry use 20 mm bases, T3 and I3. Orc infantry use 25 mm bases, T4 and I2. Both have one wound, one attack, WS3, BS3, Ld7 and Cl7. Light armour saves on 6+. A shield improves that to 5+ and the combination reduces M4 to 3½″. These are ordinary troops without heroes or animosity.'],
+      'Human infantry use 20 mm bases, T3 and I3. Orc infantry use 25 mm bases, T4 and I2. Both have one wound, one attack, WS3, BS3, Ld7 and Cl7. Light armour saves on 6+. A shield improves that to 5+ and the combination reduces M4 to 3½″. These are the ordinary troop profiles. A crown marks a general with a separate profile. Animosity is omitted.'],
+    ['heroes','Heroes & generals','66, 71, 75, 90–94, 142, 223, 229',
+      'A hero has a separate profile and can act alone. A general within 12″ can lend a Leadership bonus to rout and rally tests. A unit led directly by a character also uses the leader’s bonuses on other tests. The unit cannot exceed its leader’s score.',
+      'Both generals are level 10 foot heroes with light armour, shield and a hand weapon. Konrad Vale costs 55 + 6 points and has T4 I4. Gruk Ironjaw costs 61 + 6 and has T5 I3. Each has M3½″, WS5, BS4, S4, two wounds, three attacks, Ld8, Cl7 and a 5+ save. The +1 Leadership bonus does not improve Cool. We use base centres for the 12″ check and automatically take a better bonus. A wounded survivor still scores full points. Each slain general awards the enemy 50 points.'],
+    ['command','Joining, command & leaving','71, 74–76, 92–94',
+      'A hero in contact can join one friendly unit, share its movement and psychology, and fight from the ranks. Higher Leadership permits taking command. A leader who hands back command must stay until the next friendly movement phase. A fighting or compulsorily moving hero cannot simply leave.',
+      'Before declaring charges, select the regiment and open Hero orders. The crown starts next to the officer. Take command, move to the rear or leave. An unengaged independent hero turns freely, ignores the woods movement penalty and may charge alone. Select Join during movement or reserves to walk to a free friendly unit in reach. We keep the front in place, move one soldier back and use the slower pace and greater distance spent. The formation needs room. With cavalry a foot hero uses a full cavalry slot for clearance, slows the unit and gains no mount. Joining ongoing fights and breaking away from a rout are omitted.'],
+    ['protection','Targeting a hero','55–56, 75, 92–93',
+      'Five ordinary troops in the same formation protect a hero from aimed bow fire. With fewer troops, or within 5″ of a friendly unit of at least five, the hero can be singled out only within half range. A lone hero farther away is exposed. Aiming at a hero under ten feet tall gives −1 to hit.',
+      'Aim at the named hero or shoot at the regiment. Range is checked per file after committing. Ordinary volleys do not transfer excess hits to attached heroes. The generals have no bows. In melee, we automatically assign a facing attacker to an exposed hero and let the rest strike the troops. We keep hero saves and wounds separate.'],
+    ['challenges','Challenges & personal combat','61–64, 75–76, 93–95',
+      'Challenge leaders first. A free associated hero can answer for a leader, who remains free to fight. Uncommitted heroes then challenge one another in Initiative order, active side first on a tie. A refusal leaves a gap for this round. A refusing leader loses face and uses the troops’ Leadership minus one for the rest of the battle.',
+      'Choose Begin combat and issue a challenge or pass for each eligible fighter. The other player accepts, refuses or steps in. We offer leader challenges to the active side first and pair opponents across touching units. The pair fight only each other this round. Count actual wounds, even nonfatal ones, in the shared result. No excess damage spills onto troops. A leader left exposed when the rest of the front rank falls fights the challenger immediately. We keep counters in place and reserve the slots of duellists and refusers.'],
     ['move','Moving in ranks','39–40, 43–49',
       'Move straight ahead up to M. A wheel pivots on the inside front corner and costs the distance travelled by the outside corner. Ordinary movement must stay 1″ away from enemies. Rough ground halves movement, rounded up to the next half inch.',
       'Advance by typing a distance or dragging the selected regiment. Wheel left or right by degrees. The engine samples each move with a rectangular footprint, including gaps in a partial rear rank. Woods slow the unit. The tower blocks it. The road is decorative. Show terrain bounds with the grid button.'],
@@ -54,7 +66,7 @@ const FieldGuide=(()=>{
       'Reserves get a fresh movement budget. The engine tries to rally automatically on a later turn with at least a quarter remaining, no pursuers and a friendly unit of five or more closer than the nearest enemy. A successful rally turns the formation about.'],
     ['victory','Scoring the battle','82–83, 142',
       'Compare surviving troop points. Routers score nothing and a unit rallied on the last turn counts half. A lead of 10% or less is a draw.',
-      'Alderheim moves first on a 36″ × 24″ table. Play six full turns or break the opposing army. Each survivor scores its profile and equipment cost. No scenery objectives, trophies, standards, challenges, spellcasting or character bonuses. The computer knows distances and chooses its own shots.']
+      'Alderheim moves first on a 36″ × 24″ table. Play six full turns or break the opposing army. Each survivor scores its profile and equipment cost. Add 50 points for slaying the enemy general. Driving a general off the field earns no kill bonus. No scenery objectives, trophies, standards or spellcasting. The computer knows distances and chooses its own shots.']
   ].map(([id,title,pages,rule,game])=>({id,title,pages,rule,game}))
   // A step is a real command. The same command boundary and dice log serve lessons and battles.
   const step=(text,label,kind,id,target,value)=>({text,label,cmd:{kind,id,target,value}})
@@ -105,13 +117,48 @@ const FieldGuide=(()=>{
       step('Six Boar Riders are charging the Spearmen. Stand and let the extra reach of the foot spears work for you.','Stand with the Spearmen','stand','pike'),
       step('Foot spears add 1 Initiative in the first round and 2 more against cavalry. The second bonus lasts until the Spearmen give ground.','End movement','end'),
       step('Nine spear attacks strike at I6. The surviving riders charge at I3 S4 with +1 to hit for charging and another +1 against foot. Their boars gore at I3 S3.','Resolve combat','fight','boars')],
-      'The spears killed one pair before it attacked. Five riders needed 3+ to hit and five boars needed 4+. Two supporting ranks helped the Spearmen push back the charge.']
+      'The spears killed one pair before it attacked. Five riders needed 3+ to hit and five boars needed 4+. Two supporting ranks helped the Spearmen push back the charge.'],
+    ['command','Change of guard','command','army','Leave the Spearmen and join another regiment.',[
+      step('The crown beside the gold spear is Konrad Vale. He is attached, while the officer still commands. Leave before making any declarations.','Leave the Spearmen','leave','pike'),
+      step('Konrad now stands alone. Finish declarations without charging. He can turn freely and move up to 3½″.','Finish declarations','end'),
+      step('The Swordsmen are in reach. Join them and watch the crown take a front position as one soldier moves back.','Join the Swordsmen','join','konrad','guard')],
+      'The Swordsmen now include Konrad. They share movement, panic and rout. Their officer still commands. Open Hero orders before declarations next turn to change that.'],
+    ['duel','A clash of generals','challenges','fight','Take command and settle a challenge between generals.',[
+      step('Gruk already commands the orcs. Take command of the Spearmen to raise their Leadership from 7 to 8. Watch the crown move to the centre.','Take command','lead','pike'),
+      step('The two generals now lead their regiments. Charge the Orc Warriors.','Declare charge','declare','pike','orc'),
+      step('Finish declaring to let Gruk respond.','Finish declarations','end'),
+      step('Stand with Gruk and receive the charge.','Stand','stand','orc'),
+      step('Both units are engaged. End movement to reach combat.','End movement','end'),
+      step('Begin the fight. Challenges against leaders are offered before any dice are rolled.','Begin combat','fight','pike'),
+      step('Konrad may call out Gruk because Gruk commands the opposing regiment. Neither will be able to strike ordinary troops if Gruk accepts.','Challenge Gruk','challenge','pike','orc'),
+      step('Accept for Gruk. Konrad has three attacks at I4. Gruk is tougher but strikes later at I3.','Accept the challenge','accept','orc')],
+      'Konrad wounded Gruk once. Gruk still struck back with all three attacks. His lost wound counted towards the combat result even though he survived. Inspect the combat log for their separate rolls.'],
+    ['intervene','Answer for the officer','heroes','shield','Step in for a leader and see the cost of refusing.',[
+      step('Both heroes are attached without commanding. The Spearmen’s officer may challenge the Orc Warriors’ officer.','Challenge the orc leader','challenge','pike','orc'),
+      step('Gruk can step in for the officer. The challenger must fight Gruk instead.','Gruk steps in','defend','orc'),
+      step('The orc officer is still free. Issue a second challenge with Konrad.','Call out the officer','challenge','pike','orc'),
+      step('Gruk is already fighting. Refuse for the officer and watch the orcs’ Leadership fall to 6.','Refuse the challenge','refuse','orc')],
+      'The officer lost face and missed his attacks. Gruk fought the first challenger. Konrad was free to attack the ordinary orcs. Only the officer’s Leadership penalty persists.']
   ].map(([id,title,topic,glyph,summary,steps,result])=>({id,title,topic,glyph,summary,steps,result}))
   function setup(B,id) {
-    const s=B.start(33,['flank','rout'].includes(id)?'flank':'field',['shoot','reaction'].includes(id),['lances','boars'].includes(id))
+    const s=B.start(33,['flank','rout'].includes(id)?'flank':'field',['shoot','reaction'].includes(id),['lances','boars'].includes(id),['command','duel','intervene'].includes(id))
     const roll=Array(140).fill(1)
     s.dice=roll
     const play=(kind,id,target)=>B.play(s,{kind,id,target}).state
+    if(s.characters) {
+      s.units=s.units.filter(u=>['pike','orc'].includes(u.id) || id==='command' && u.id==='guard')
+      for(const u of s.units) u.x=id==='command'?(u.id==='guard'?20:14):18
+      if(id==='duel') {
+        B.unit(s,'orc').hero.leads=true
+        s.dice=[6,1,1,5,2,...roll]
+      }
+      if(id==='intervene') {
+        s.declarations=[{id:'pike',target:'orc'}]
+        const contact=B.play(play('end'),{kind:'stand',id:'orc'}).state
+        const combat=B.play(contact,{kind:'end'}).state
+        return B.play(combat,{kind:'fight',id:'pike'}).state
+      }
+    }
     if(id==='lances' || id==='boars') {
       const human=id==='lances'?'knights':'pike'
       s.units=s.units.filter(u=>[human,'boars'].includes(u.id))
