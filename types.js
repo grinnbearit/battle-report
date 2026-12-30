@@ -1,0 +1,239 @@
+// Zero-build JSDoc type contracts for Battle Report's state, commands, engine env and editions.
+// Not loaded at runtime; referenced by editors, agents and optional `tsc --noEmit` checks.
+
+/**
+ * @typedef {{x: number, y: number}} Point
+ */
+
+/**
+ * @typedef {{x: number, y: number, w: number, h: number, a: number}} Box
+ */
+
+/**
+ * @typedef {Box & {type: 'wood' | 'ruin'}} TerrainFeature
+ */
+
+/**
+ * @typedef {Object} MountProfile
+ * @property {string} id
+ * @property {string} name
+ * @property {'stomp' | 'gore'} attack
+ * @property {number} m
+ * @property {number} i
+ * @property {number} ws
+ * @property {number} str
+ * @property {number} [speedPenalty]
+ * @property {number} [saveBonus]
+ * @property {boolean} [unruly]
+ * @property {boolean} [defendsFlank]
+ */
+
+/**
+ * @typedef {Object} Hero
+ * @property {string} id
+ * @property {string} name
+ * @property {0 | 1} side
+ * @property {number} m
+ * @property {number} ws
+ * @property {number} bs
+ * @property {number} str
+ * @property {number} t
+ * @property {number} w
+ * @property {number} i
+ * @property {number} attacks
+ * @property {number} ld
+ * @property {number} cl
+ * @property {number} save
+ * @property {boolean} shield
+ * @property {number} points
+ * @property {string} weapon
+ * @property {boolean} [leads]
+ * @property {boolean} [rear]
+ * @property {number} [tookCommand]
+ * @property {number} [handover]
+ * @property {boolean} [wizard]
+ * @property {number} [level]
+ * @property {number} [power]
+ * @property {number} [mp]
+ * @property {number} [int]
+ * @property {number} [wp]
+ * @property {string[]} [spells]
+ * @property {number} [active]
+ * @property {number} [used]
+ * @property {number} [wounded]
+ * @property {boolean} [hammer]
+ * @property {boolean} [aura]
+ * @property {number} [injured]
+ */
+
+/**
+ * @typedef {Object} Unit
+ * @property {string} id
+ * @property {string} name
+ * @property {0 | 1} side
+ * @property {number} portrait
+ * @property {string} weapon
+ * @property {string} gear
+ * @property {number} x
+ * @property {number} y
+ * @property {number} a
+ * @property {number} w
+ * @property {number} h
+ * @property {number} files
+ * @property {number} rows
+ * @property {number} n
+ * @property {number} max
+ * @property {number} base
+ * @property {number} [depth]
+ * @property {number} m
+ * @property {number} [pace]
+ * @property {number} points
+ * @property {number} save
+ * @property {boolean} shield
+ * @property {number} ws
+ * @property {number} bs
+ * @property {number} str
+ * @property {number} t
+ * @property {number} i
+ * @property {number} ld
+ * @property {number} cl
+ * @property {boolean} leader
+ * @property {Object<string, number>} contacts
+ * @property {boolean} follow
+ * @property {boolean} charged
+ * @property {boolean} unformed
+ * @property {boolean} routing
+ * @property {number} spent
+ * @property {number} man
+ * @property {boolean} done
+ * @property {number} [rounds]
+ * @property {number} [stragglers]
+ * @property {boolean} [pushed]
+ * @property {boolean} [yielded]
+ * @property {boolean} [evaded]
+ * @property {boolean} [noReserve]
+ * @property {boolean} [reserve]
+ * @property {number} [reserveTravel]
+ * @property {number} [rapidTurn]
+ * @property {number} [recover]
+ * @property {number} [broke]
+ * @property {number} [rallied]
+ * @property {string | null} [pursuing]
+ * @property {number} [range]
+ * @property {number} [reacted]
+ * @property {number} [chargedTurn]
+ * @property {number} [firedAtCharge]
+ * @property {number} [missileTurn]
+ * @property {number} [beforeMissiles]
+ * @property {boolean} [disgraced]
+ * @property {boolean} [enthuse]
+ * @property {boolean} [dispirit]
+ * @property {number | null} [refusedHack]
+ * @property {MountProfile} [mount]
+ * @property {Hero} [hero]
+ * @property {boolean} [solo]
+ * @property {'cannon' | 'stone'} [engine]
+ * @property {number} [heat]
+ * @property {string} [disabled]
+ * @property {number} [lastShot]
+ * @property {number} [shifted]
+ */
+
+/**
+ * @typedef {Object} PendingDecision
+ * @property {'response' | 'redirect' | 'challenge' | 'answer' | 'battleMagic' | 'augment' | 'pursuit' | 'expand'} kind
+ * @property {string} id
+ * @property {0 | 1} side
+ * @property {string} [target]
+ * @property {any[]} [choices]
+ * @property {any} [from]
+ * @property {any} [to]
+ * @property {boolean} [personal]
+ * @property {boolean} [substitute]
+ * @property {any} [result]
+ */
+
+/**
+ * @typedef {Object} BattleState
+ * @property {string} [edition]
+ * @property {'field' | 'flank'} scenario
+ * @property {number} seed
+ * @property {number[]} [dice]
+ * @property {number} turn
+ * @property {0 | 1} side
+ * @property {number} phase
+ * @property {PendingDecision | null} pending
+ * @property {Array<{id: string, target: string, redirected?: boolean}>} declarations
+ * @property {Array<PendingDecision>} [decisions]
+ * @property {Array<{id: string, direction: number, chasing: any[], choices: any[]}>} [routes]
+ * @property {any} [contest]
+ * @property {boolean} [characters]
+ * @property {boolean} [magic]
+ * @property {Array<{engine: string, x: number, y: number, a: number, captured?: boolean}>} [emplacements]
+ * @property {[boolean, boolean]} [slain]
+ * @property {boolean} [turnStartPanic]
+ * @property {0 | 1 | 2 | null} winner
+ * @property {Unit[]} units
+ */
+
+/**
+ * @typedef {Object} Command
+ * @property {string} kind
+ * @property {string} [id]
+ * @property {string} [target]
+ * @property {number} [value]
+ * @property {number} [x]
+ * @property {number} [y]
+ * @property {boolean} [risk]
+ * @property {boolean} [aimHero]
+ * @property {string} [spell]
+ * @property {boolean} [character]
+ * @property {number} [boost]
+ */
+
+/**
+ * @typedef {{name: string, rolls: number[], threshold?: number, pass?: boolean, marked?: boolean}} RollRecord
+ */
+
+/**
+ * @typedef {Object} LogEntry
+ * @property {string} kind
+ * @property {string} [id]
+ * @property {string} [target]
+ * @property {string} message
+ * @property {string[]} notes
+ * @property {RollRecord[]} rolls
+ * @property {0 | 1} side
+ * @property {[number, number, number, number]} [arrow]
+ * @property {any} [shot]
+ * @property {string} [spell]
+ * @property {string} [engine]
+ */
+
+/**
+ * @typedef {{state: BattleState, entry: LogEntry} | {error: string}} PlayResult
+ */
+
+/**
+ * @typedef {Object} EditionConfig
+ * @property {string} id
+ * @property {string} name
+ * @property {[string, string]} sides
+ * @property {string[]} phases
+ * @property {Readonly<{CHARGE: number, MOVE: number, COMBAT: number, RESERVE: number, RALLY: number, SHOOT: number, MAGIC: number}>} PHASE
+ * @property {number[]} turnOrder
+ * @property {number} width
+ * @property {number} height
+ * @property {number} turns
+ * @property {TerrainFeature[]} terrain
+ * @property {Object<string, any>} races
+ * @property {Object<string, any>} weapons
+ * @property {Object<string, MountProfile>} mounts
+ * @property {Object<string, any>} generals
+ * @property {number[][]} hitTable
+ * @property {(ws: number, def: number, bonus?: number) => number} toHit
+ * @property {(str: number, t: number) => number} toDamage
+ * @property {(u: Unit, count: number) => number} rankBonus
+ * @property {(u: Unit, name: string) => Array<{mod: number, note: string}>} testModifiers
+ * @property {{generalBonus: number, lateRallyFactor: number, drawMargin: number}} scoring
+ */

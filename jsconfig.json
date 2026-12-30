@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true
+  },
+  "include": [
+    "*.js",
+    "editions/*.js",
+    "tests/*.js",
+    "tools/*.js",
+    "tools/*.cjs"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}
