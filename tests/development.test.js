@@ -20,6 +20,12 @@ test('published reference and coverage index match the field guide',()=>{
   }
 })
 
+test('phase names retain their saved IDs and side-turn order',()=>{
+  const {PHASE,turnOrder}=require('../infantry')
+  assert.deepEqual(PHASE,{CHARGE:0,MOVE:1,COMBAT:2,RESERVE:3,RALLY:4,SHOOT:5,MAGIC:6})
+  assert.deepEqual(turnOrder,[0,1,5,2,3,6,4])
+})
+
 test('offline page loads all rule factories before the engine and UI',()=>{
   const scripts=Array.from(source('index.html').matchAll(/<script src="([^"]+)" defer>/g),m=>m[1])
   const engine=scripts.indexOf('infantry.js')
@@ -32,8 +38,9 @@ test('offline page loads all rule factories before the engine and UI',()=>{
 test('tracked and staged files exclude local reference material',{skip:!existsSync(join(root,'.git'))},()=>{
   const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'})
   const paths=git('ls-files','-z').split('\0')
-  const local=/(^|\/)(?:\.local|\.?rulebook|ocr|transcript)\/|\.(?:pdf|sqlite[^/]*|db(?:-\w+)?|jsonl)$|(^|\/)(?:book|Search\.command|scan|recognize\.swift|layout\.py)$/i
+  const local=/(^|\/)(?:\.local|\.?rulebook|ocr|transcript)\/|\.(?:pdf|sqlite[^/]*|db(?:-\w+)?|jsonl)$|(^|\/)(?:book|Search\.command|scan|recognize\.swift|layout\.py|transcript\.md|pdf-\d{3}\.md)$/i
   assert.deepEqual(paths.filter(file=>local.test(file)),[])
-  const examples=['scan.pdf','scan.PDF','ocr/page.txt','transcript/INDEX.md','rulebook.sqlite3','rulebook.sqlite3-wal','pages.jsonl']
+  const examples=['scan.pdf','scan.PDF','ocr/page.txt','transcript/INDEX.md','transcript.md','pdf-111.md',
+    'Search.command','recognize.swift','layout.py','book','scan','rulebook.sqlite3','rulebook.sqlite3-wal','pages.jsonl']
   assert.deepEqual(git('check-ignore','--no-index',...examples).trim().split('\n'),examples)
 })

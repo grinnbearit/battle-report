@@ -85,7 +85,7 @@ async function exercise(page) {
   await page.locator('#lookup').fill('stone thrower')
   await page.waitForSelector('#article-stone summary')
   assert.equal(await page.locator('#article-move').count(),0)
-  await page.keyboard.press('Escape')
+  await click('close')
 
   await click('tutorial')
   const links=page.locator('.chapters a')

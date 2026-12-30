@@ -16,4 +16,11 @@ test-results/
 rulebook/
 ocr/
 transcript/
+transcript.md
+pdf-???.md
+Search.command
+recognize.swift
+layout.py
+book
+scan
 __pycache__/

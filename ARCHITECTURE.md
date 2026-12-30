@@ -21,9 +21,9 @@ console.log(B.phases[result.state.phase], result.entry.message)
 
 | File | Responsibility |
 | --- | --- |
-| [infantry.js](infantry.js) | Core kernel: scenario rosters, `PHASE` constants, turn transitions, `play` command boundary, shared dice and casualties, scoring, save upgrades and `env` module wiring |
+| [infantry.js](infantry.js) | Scenario rosters, `PHASE` constants, turn transitions, `play` command boundary, shared dice and casualties, scoring, save upgrades and `env` module wiring |
 | [geometry.js](geometry.js) | Rotated footprints, gaps, injected terrain, lines of sight and individual base positions |
-| [characters.js](characters.js) | Foot generals, attached heroes, leadership bubbles, unit command and joining/leaving ranks |
+| [characters.js](characters.js) | Foot generals, attached heroes, Leadership range, unit command and joining/leaving ranks |
 | [formation.js](formation.js) | Combat tables, weapon and mount profiles, ranks, fighting-edge allocation and rank closure |
 | [movement.js](movement.js) | Wheel and travel costs, manoeuvres, charge paths, declarations and charge reactions |
 | [morale.js](morale.js) | Panic, rout, fleeing, free hacks, pursuit and rallying |
@@ -33,7 +33,11 @@ console.log(B.phases[result.state.phase], result.entry.message)
 | [artillery.js](artillery.js) | Machine movement, trajectories, templates, heat, crew status and aiming orders |
 | [planner.js](planner.js) | Computer orders, including responses and the specialist planners |
 
-The page works over `file://`. Each rules file defines a factory accepting the shared `env` context and exports it through CommonJS when available. Add its deferred script before `infantry.js` in [index.html](index.html). `infantry.js` wires the same factories in the browser and Node. Keep DOM access in the UI. The [original prototype](prototype.html) has separate scripts, `engine.js` and `app.js`. It shares artwork and base styling.
+The page works over `file://`. Each rules file defines a factory accepting the shared `env` context and exports it through CommonJS when available. Add its deferred script before `infantry.js` in [index.html](index.html). `infantry.js` wires the same factories in the browser and Node.
+
+Factory order matters. Destructure helpers that already exist when the factory runs. For a dependency registered later, look it up on `env` inside the order handler. For example, `movement.respond` calls `env.volley` because shooting is attached after movement.
+
+Keep DOM access in the UI. The [original prototype](prototype.html) has separate scripts, `engine.js` and `app.js`. It shares artwork and base styling.
 
 ## State conventions
 
