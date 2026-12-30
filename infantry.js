@@ -36,62 +36,6 @@ const Infantry = (() => {
     u.save-=mount.saveBonus
     return size(u)
   }
-  /** @returns {BattleState} */
-  function start(seed=1,scenario="field",archers=true,mounted=archers,characters=mounted,books=characters?magic.defaults:null,engines=!!books && characters) {
-    const s={scenario,seed,turn:1,side:0,phase:PHASE.CHARGE,pending:null,declarations:[],winner:null,units:[
-      regiment('pike','Spearmen',0,'spear',12.25,16.9,6,3,1,true),
-      regiment('guard','Swordsmen',1,'sword',23.65,18.2,6,3,1,true),
-      regiment('orc','Orc Warriors',4,'axe',12.25,7.6,5,3,1,true),
-      regiment('tusk','Black Tusks',5,'great',23.4,5.9,6,3,1,false)
-    ]}
-    if(scenario==='flank') {
-      const [pike,guard,orc,tusk]=s.units
-      Object.assign(orc,{x:14,y:11,rounds:1})
-      Object.assign(pike,{x:14,y:orc.y+(orc.h+pike.h)/2,rounds:1})
-      Object.assign(guard,{x:22.5,y:10.03,a:-90})
-      Object.assign(tusk,{x:26.5,y:5.6})
-      connect(pike,orc,0)
-    }
-    if(archers) {
-      const bow=regiment('bow','Archers',2,'bow',18.2,20.6,8,1,1,false)
-      const red=regiment('redbow','Orc Bowmen',6,'bow',18.2,3.1,8,1,1,false)
-      if(scenario==='flank') {
-        Object.assign(bow,{x:22,y:18})
-        Object.assign(red,{x:9,y:3})
-      }
-      for(const u of [bow,red]) {
-        u.range=24
-        u.gear='Bows · 24″, S3 · Light armour'
-        u.points+=2
-        s.units.push(u)
-      }
-    }
-    if(mounted) {
-      const [pike,guard,orc,tusk]=s.units
-      // Leave a clear lane between the west wood and the foot regiments.
-      pike.x=orc.x=14.5
-      if(scenario==='flank') {
-        guard.x+=.5
-        if(archers) unit(s,'redbow').x=18.5
-      } else tusk.x=24.65 // keep a shooting lane between the two orc regiments
-      s.units.push(cavalry(false,8.85,18.8),cavalry(true,8.85,6.25))
-    }
-    if(characters) {
-      s.characters=true
-      addHero(unit(s,'pike'),general(0))
-      addHero(unit(s,'orc'),general(1))
-    }
-    if(books) {
-      s.magic=true
-      // Leave room for the Black Tusks’ partial fourth rank.
-      if(archers && scenario!=='flank') unit(s,'redbow').y=1.95
-      addHero(unit(s,'guard'),magic.wizard(0,books[0]))
-      addHero(unit(s,'tusk'),magic.wizard(1,books[1]))
-    }
-    if(engines) artillery.deploy(s)
-    return s
-  }
-
   // A contact stores each regiment's own engaged edge. A whole connected
   // component fights once, whichever participant the player selects (p. 64).
   const engaged=u=>Object.keys(u.contacts).length>0
@@ -379,7 +323,7 @@ const Infantry = (() => {
   // Wire the same rule factories for browser scripts and Node tests through a shared env.
   const env={
     edition,sides,phases,PHASE,SHOOT,MAGIC,turnOrder,width,height,turns,terrain,
-    unit,live,own,enemies,actor,round,fmt,regiment,cavalry,start,engaged,opponents,connect,
+    unit,live,own,enemies,actor,round,fmt,regiment,cavalry,engaged,opponents,connect,
     disconnect,engagement,upgrade,die,test,reservable,ready,unform,scatter,pool,casualties,
     nextDecision,endPhase,strength,points,finish,play
   }
@@ -391,18 +335,19 @@ const Infantry = (() => {
   attach(typeof module!=='undefined'?require('./morale'):createMorale)
   env.magic=(typeof module!=='undefined'?require('./magic'):createMagic)(env)
   env.artillery=(typeof module!=='undefined'?require('./artillery'):createArtillery)(env)
+  attach(typeof module!=='undefined'?require('./scenarios'):createScenarios)
   attach(typeof module!=='undefined'?require('./shooting'):createShooting)
   attach(typeof module!=='undefined'?require('./combat'):createCombat)
   attach(typeof module!=='undefined'?require('./planner'):createPlanner)
 
-  const {eps,offset,extent,gap,rough,obstruction,size,general,centre,heroSlot,officer,led,
-    leadership,testLeadership,addHero,single,heroOrders,command,joinPath,join,toHit,toDamage,
+  const {eps,offset,extent,gap,rough,obstruction,size,scenarios,scenarioFor,start,centre,heroSlot,officer,led,
+    leadership,testLeadership,single,heroOrders,command,joinPath,join,toHit,toDamage,
     initiative,profile,rankBonus,allocations,fighters,remaining,wheel,travel,manoeuvre,targets,
     edgeName,faceOf,chargePath,nextDeclaration,respond,redirect,fireRestriction,nearbyPanic,
     freeHack,pursuit,rally,magic,artillery,shots,shotTargets,volley,beginCombat,challenge,
     settleCombat,plan,wrap,proj}=env
 
-  return {edition,artillery,magic,PHASE,MAGIC,heroSlot,heroOrders,joinPath,leadership,led,officer,centre,start,play,plan,SHOOT,turnOrder,shots,shotTargets,fireRestriction,upgrade,engaged,engagement,opponents,allocations,edgeName,faceOf,phases,sides,turns,actor,unit,own,enemies,ready,live,targets,remaining,
+  return {edition,scenarios,scenarioFor,artillery,magic,PHASE,MAGIC,heroSlot,heroOrders,joinPath,leadership,led,officer,centre,start,play,plan,SHOOT,turnOrder,shots,shotTargets,fireRestriction,upgrade,engaged,engagement,opponents,allocations,edgeName,faceOf,phases,sides,turns,actor,unit,own,enemies,ready,live,targets,remaining,
     width,height,offset,proj,wrap,gap,extent,terrain,rough,fmt,chargePath,initiative,profile,rankBonus,
     toHit,toDamage,fighters,strength,points,reservable,wheel,travel}
 })()

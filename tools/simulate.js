@@ -61,10 +61,11 @@ function simulate(seed,scenario) {
 module.exports={simulate}
 if(require.main===module) {
   const [count='100',first='0',only]=process.argv.slice(2)
-  const scenarios=only?[only]:['field','flank']
+  const ids=B.scenarios.map(s=>s.id)
+  const scenarios=only?[only]:ids
   if(!Number.isSafeInteger(+count) || +count<1 || !Number.isSafeInteger(+first) || +first<0 ||
-    !Number.isSafeInteger(+count + +first) || scenarios.some(s=>!['field','flank'].includes(s))) {
-    throw Error('Usage: node tools/simulate.js [count] [first seed] [field|flank]')
+    !Number.isSafeInteger(+count + +first) || (only && !ids.includes(only))) {
+    throw Error('Usage: node tools/simulate.js [count] [first seed] ['+ids.join('|')+']')
   }
   let actions=0
   for(const scenario of scenarios) for(let i=0;i<+count;i++) actions+=simulate(+first+i,scenario)

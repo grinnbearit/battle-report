@@ -2,7 +2,7 @@
 const B=Infantry, P=B.PHASE
 const $=selector=>document.querySelector(selector)
 const table=$('#table'),world=$('#world'),field=$('#field'),modal=$('#modal')
-const flank=new URLSearchParams(location.search).get('battle')==='flank'
+const scenario=B.scenarioFor(new URLSearchParams(location.search).get('battle'))
 const {chapters,rules}=FieldGuide
 let lesson,pausedBattle,aimPoint
 const home='#battle'
@@ -10,8 +10,7 @@ const linkFor=id=>'#lesson='+id
 const progressKey='thornford-lessons-v1'
 let completed=[]
 try {completed=chapters.filter(c=>JSON.parse(localStorage.getItem(progressKey)||'[]').includes(c.id)).map(c=>c.id)} catch {}
-const key=flank?'thornford-flank-v1':'thornford-3e-v1'
-const battleName=flank?'Flank attack':'Thornford'
+const {saveKey:key,name:battleName}=scenario
 const crown='<path d="M-10-6-5-2 0-9 5-2 10-6 7 5H-7ZM-7 7H7V9H-7Z"/>'
 const insignia='<svg viewBox="-12 -12 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">'+crown+'</svg>'
 const sigil='<polygon points="'+star(8,4,10)+'"/>'
@@ -25,19 +24,21 @@ const reviewing=()=>historyIndex!==null
 const last=()=>records.length-1
 const current=()=>records[historyIndex??last()]
 const state=()=>current().state
-const active=()=>B.unit(state(),selected)
+// Replay highlights the recorded order without changing the live selection.
+const displayedUnit=()=>reviewing()?current().entry.id||firstReady():selected
+const active=()=>B.unit(state(),displayedUnit())
 const busy=()=>!reviewing() && computer && B.actor(state())===1 && state().winner===null
 const eligible=u=>!busy() && !reviewing() && B.ready(state(),u)
 const button=(action,label,cls='',extra='')=>`<button data-do="${action}" class="${cls}" ${extra}>${label}</button>`
 const tool=(action,title,glyph,cls='',extra='')=>button(action,icon(glyph),cls,`aria-label="${title}" title="${title}" ${extra}`)
 
 const ui={
-  B,P,$,table,world,field,modal,flank,battleName,chapters,rules,home,linkFor,
+  B,P,$,table,world,field,modal,scenario,battleName,chapters,rules,home,linkFor,
   crown,insignia,sigil,badge,col,px,coord,button,tool,
   state,current,last,active,reviewing,busy,eligible,
   records:()=>records,
   historyIndex:()=>historyIndex,
-  selected:()=>selected,
+  selected:displayedUnit,
   mode:()=>mode,
   tab:()=>tab,
   computer:()=>computer,
@@ -63,9 +64,9 @@ function save() {
 }
 function reset(ai,books=B.magic.defaults) {
   computer=ai
-  const s=B.start(crypto.getRandomValues(new Uint32Array(1))[0],flank?'flank':'field',true,true,true,books)
-  records=[{state:s,entry:{kind:'start',message:flank?'The Spearmen pin the Orc Warriors to their front.':'The armies deploy at Thornford.'}},
-    {state:s,entry:{kind:'end',message:flank?'The Swordsmen have a clear flank.':'Alderheim declares charges first.'}}]
+  const s=B.start(crypto.getRandomValues(new Uint32Array(1))[0],scenario.id,true,true,true,books)
+  records=[{state:s,entry:{kind:'start',message:scenario.deployment}},
+    {state:s,entry:{kind:'end',message:scenario.opening}}]
   stopReplay()
   historyIndex=null
   tab='unit'
@@ -80,6 +81,9 @@ function select(id) {
   aimPoint=null
   mode=['declare','move','fight','move',null,'shoot'][state().phase]
   tab='unit'
+  refreshSelection()
+}
+function refreshSelection() {
   measure=false
   points=[]
   notice('')
@@ -115,7 +119,6 @@ function review(i,auto=false) {
   if(!reviewing()) board.fit()
   if(!auto) stopReplay()
   historyIndex=Math.max(0,Math.min(last(),i))
-  selected=current().entry.id||firstReady()
   measure=false
   notice('')
   render()
@@ -184,20 +187,16 @@ document.addEventListener('input',e=>{
   if(e.target.id==='scrub') {
     stopReplay()
     historyIndex=Number(e.target.value)
-    selected=current().entry.id||firstReady()
     panels.renderAside()
     board.renderField()
-    const footer=$('footer')
-    footer.querySelector('[data-do=backEvent]').disabled=!historyIndex
-    footer.querySelector('[data-do=forward]').disabled=historyIndex===last()
-    footer.querySelector('[data-do=play]').innerHTML=icon('play')
+    panels.updatePlayback()
   }
 })
 document.addEventListener('keydown',e=>{
   if(modal.open) return
   if(e.key==='Escape'){
     if(reviewing() && !measure) $('button[data-do=return]').click()
-    else if(reviewing()) {measure=false;render()}
+    else if(reviewing()) refreshSelection()
     else select(selected)
   }
   if((e.key==='Enter'||e.key===' ') && e.target.dataset.id) {
@@ -311,7 +310,12 @@ document.addEventListener('click',e=>{
     case 'report':modal.close();review(last());break
     case 'forward':review(historyIndex+1);break
     case 'backEvent':review(historyIndex-1);break
-    case 'return':stopReplay();historyIndex=null;select(firstReady());scheduleAI();break
+    case 'return':
+      stopReplay()
+      historyIndex=null
+      refreshSelection()
+      scheduleAI()
+      break
     case 'play':
       if(playing) {stopReplay();panels.renderFooter();break}
       playing=true
@@ -341,7 +345,7 @@ function changeLesson() {
   if(modal.open) modal.close()
   clearTimeout(autoTimer)
   stopReplay()
-  if(!lesson) pausedBattle={records,computer,selected,historyIndex,grid:board.getGrid(),
+  if(!lesson) pausedBattle={records,computer,selected,mode,tab,aimPoint,historyIndex,grid:board.getGrid(),
     button:$('#new').outerHTML,scenario:$('#scenario').innerHTML}
   lesson=chapter
   document.body.classList.toggle('learning',!!lesson)
@@ -356,14 +360,11 @@ function changeLesson() {
     records=[{state:s,entry:{kind:'start',message:lesson.summary}}]
     select(lesson.steps[0].cmd.id??firstReady())
   } else {
-    records=pausedBattle.records
-    computer=pausedBattle.computer
-    selected=pausedBattle.selected
-    historyIndex=pausedBattle.historyIndex
+    ({records,computer,selected,mode,tab,aimPoint,historyIndex}=pausedBattle)
     board.setGrid(pausedBattle.grid)
     $('#new').outerHTML=pausedBattle.button
     $('#scenario').innerHTML=pausedBattle.scenario
-    select(pausedBattle.selected)
+    refreshSelection()
     pausedBattle=null
     scheduleAI()
   }

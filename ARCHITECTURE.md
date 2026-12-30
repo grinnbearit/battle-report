@@ -23,7 +23,8 @@ console.log(B.phases[result.state.phase], result.entry.message)
 | --- | --- |
 | [types.js](types.js) | Zero-build JSDoc `@typedef` contracts for `BattleState`, `Unit`, `Hero`, `PendingDecision`, `Command`, `LogEntry` and `EditionConfig` (paired with [jsconfig.json](jsconfig.json)) |
 | [editions/wfb3.js](editions/wfb3.js) | Data-driven Third Edition tables (`PHASE`, terrain, races, armour, weapons, mounts, generals, combat charts, psychology modifiers and victory scoring) |
-| [infantry.js](infantry.js) | Scenario rosters, turn transitions, `play` command boundary, shared dice and casualties, scoring, save upgrades and `env` module wiring |
+| [infantry.js](infantry.js) | Regiment and cavalry construction, turn transitions, `play` command boundary, shared dice and casualties, scoring, save upgrades and `env` module wiring |
+| [scenarios.js](scenarios.js) | `start`, shared roster, deployment positions and contacts, scenario names, links, opening reports and save keys |
 | [geometry.js](geometry.js) | Rotated footprints, gaps, injected terrain, lines of sight and individual base positions |
 | [characters.js](characters.js) | Foot generals, attached heroes, Leadership range, unit command and joining/leaving ranks |
 | [formation.js](formation.js) | Weapon and mount attack profiles, ranks, fighting-edge allocation and rank closure |
@@ -49,6 +50,8 @@ Keep DOM access in the UI. The [original prototype](prototype.html) has separate
 - Phase IDs are stored in saves and named in `PHASE` (`CHARGE: 0`, `MOVE: 1`, `COMBAT: 2`, `RESERVE: 3`, `RALLY: 4`, `SHOOT: 5`, `MAGIC: 6`). Follow `turnOrder` and `endPhase`. Empty phases can be skipped. `round(s)` counts individual side turns from zero.
 - Positions are in inches from the top left of a 36 × 24 table. A formation rotates around its centre. Facing 0° points up and 90° points right. Use `gap` for edge distances and `baseAt` for individual models. A contact maps an opponent ID to the edge on this unit. Update both directions using `connect` and `disconnect`.
 - Use `die` for rolls. Tests and lessons can supply `s.dice` in consumption order. The seeded generator takes over once that queue empties. Keep previews free of changes to the live position.
+- `Infantry.scenarioFor(id)` resolves the `battle` query parameter and defaults to Thornford. Keep `Infantry.scenarios` in menu order and store only the ID in `s.scenario`. Place formations before attaching heroes so extra ranks preserve the front edge. [Scenario tests](tests/scenarios.test.js) cover both full and earlier deployments.
+- Replay derives the highlighted unit from the current record. The live selection and aim stay in memory. Entering a lesson pauses the battle, including any replay position, until tutorial exit.
 - Local storage holds `{records, computer}` under `thornford-3e-v1` and `thornford-flank-v1`. Run `upgrade` on every restored snapshot. Preserve the roster of an older battle when adding a unit. `changeLesson` pauses the battle and `save` skips lessons. Only completion IDs go in `thornford-lessons-v1`.
 
 ## Add or change a rule
@@ -82,6 +85,8 @@ npx playwright install chromium
 node tools/browser.cjs
 ```
 
-With Chrome installed, skip the Chromium download and run `BROWSER_CHANNEL=chrome node tools/browser.cjs`. Use `VERBOSE=1` for progress. The browser runs in a fresh profile. It checks both deployments, artillery, a saved charge reaction, rules search, tutorial commands against the Node engine, lesson progress, battle restoration and narrow screens.
+With Chrome installed, skip the Chromium download and run `BROWSER_CHANNEL=chrome node tools/browser.cjs`. Use `VERBOSE=1` for progress. On slow machines, `NAVIGATION_TIMEOUT_MS=90000` extends the default 30-second navigation timeout without changing control timeouts.
+
+The browser runs in a fresh profile. It checks deployment links and independent saves, replay pauses for dialogs, an aimed shot across replay and tutorial exit, artillery, a saved charge reaction, rules search, tutorial commands against the Node engine, lesson progress, battle restoration and narrow screens.
 
 After Pages finishes publishing, run `node tools/browser.cjs https://grinnbearit.github.io/battle-report/`. The trailing slash selects the project directory. This also compares the deployed game scripts, styles, board artwork and reference documents with the checkout.

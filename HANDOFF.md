@@ -1,9 +1,7 @@
 # Battle Report handoff
 
-**Status** — Shared workflow set up. No gameplay work in progress. No feature selected.
+**R1–R3 complete and reviewed.** Wizard defence survives reload. Replay preserves live selection, aim and pending responses. Dialogs pause replay and Escape clears the ruler. [scenarios.js](scenarios.js) shares deployment definitions between browser and Node. No unfinished gameplay changes.
 
-**Checkpoint** — Game code at `70ee294` on `main`. Recent changes added JSDoc contracts, extracted Third Edition tables and split the UI into board, panels and session code. This setup adds AGENTS.md, ROADMAP.md and HANDOFF.md only.
+**Verified** — 93 Node tests, generated rules, 600 simulated battles and offline Chrome passed. Against the previous engine, 320 starting states and 1,126 orders, reports and resulting states matched. Chrome covered 22 chapters, 63 steps, replay dialogs, independent saves and narrow layouts. A reload timed out at 30 seconds. The complete run passed with `NAVIGATION_TIMEOUT_MS=90000 BROWSER_CHANNEL=chrome node tools/browser.cjs`. Published site unchecked.
 
-**Verified at `70ee294`** — 90 Node tests, generated rules check, 600 simulated battles and Chrome checks passed. Browser coverage included 22 chapters, 63 steps, saves, artillery and narrow screens. Playwright was available outside the project.
-
-**Next** — If asked to continue without another priority, start [R1](ROADMAP.md#next-candidates). Find `pending.kind` in `tests/magic.test.js`, compare uninterrupted and restored wizard responses, then run `node --test tests/magic.test.js`. No known blocker.
+**Next** — R4. Compare [editions/wfb3.js](editions/wfb3.js) with `endPhase` and `points` in [infantry.js](infantry.js) to document which settings belong to the scenario, army or edition.

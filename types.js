@@ -145,6 +145,8 @@
  * @property {string} id
  * @property {0 | 1} side
  * @property {string} [target]
+ * @property {string} [source]
+ * @property {number} [boost]
  * @property {any[]} [choices]
  * @property {any} [from]
  * @property {any} [to]
@@ -154,9 +156,21 @@
  */
 
 /**
+ * @typedef {Object} Scenario
+ * @property {'field' | 'flank'} id
+ * @property {string} name
+ * @property {string} saveKey
+ * @property {string} href
+ * @property {string} description
+ * @property {string} deployment
+ * @property {string} opening
+ * @property {(units: {pike: Unit, guard: Unit, orc: Unit, tusk: Unit, bow: Unit | false, redbow: Unit | false}, mounted: boolean, books: string[][] | null) => void} place
+ */
+
+/**
  * @typedef {Object} BattleState
  * @property {string} [edition]
- * @property {'field' | 'flank'} scenario
+ * @property {Scenario['id']} scenario
  * @property {number} seed
  * @property {number[]} [dice]
  * @property {number} turn

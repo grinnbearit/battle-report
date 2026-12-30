@@ -1,0 +1,76 @@
+// Both deployments share a roster. Place the regiments before adding heroes,
+// whose extra ranks move their centres while keeping the front edges fixed.
+function createScenarios({PHASE,regiment,cavalry,connect,addHero,general,magic,artillery}) {
+  /** @type {Scenario[]} */
+  const scenarios=[
+    {
+      id:'field',name:'Thornford',saveKey:'thornford-3e-v1',
+      href:'index.html',description:'Open the original deployment',
+      deployment:'The armies deploy at Thornford.',
+      opening:'Alderheim declares charges first.',
+      place({pike,guard,orc,tusk,bow,redbow},mounted,books) {
+        // Keep a shooting lane between the orcs and room for the wizard's extra rank.
+        const x=mounted?14.5:12.25
+        Object.assign(pike,{x,y:16.9})
+        Object.assign(guard,{x:23.65,y:18.2})
+        Object.assign(orc,{x,y:7.6})
+        Object.assign(tusk,{x:mounted?24.65:23.4,y:5.9})
+        if(bow) Object.assign(bow,{x:18.2,y:20.6})
+        if(redbow) Object.assign(redbow,{x:18.2,y:books?1.95:3.1})
+      }
+    },
+    {
+      id:'flank',name:'Flank attack',saveKey:'thornford-flank-v1',
+      href:'index.html?battle=flank',description:'Join a fight on the orcs’ flank',
+      deployment:'The Spearmen pin the Orc Warriors to their front.',
+      opening:'The Swordsmen have a clear flank.',
+      place({pike,guard,orc,tusk,bow,redbow},mounted) {
+        const x=mounted?14.5:14
+        Object.assign(orc,{x,y:11,rounds:1})
+        Object.assign(pike,{x,y:orc.y+(orc.h+pike.h)/2,rounds:1})
+        Object.assign(guard,{x:mounted?23:22.5,y:10.03,a:-90})
+        Object.assign(tusk,{x:26.5,y:5.6})
+        if(bow) Object.assign(bow,{x:22,y:18})
+        if(redbow) Object.assign(redbow,{x:mounted?18.5:9,y:3})
+        connect(pike,orc,0)
+      }
+    }
+  ]
+  const scenarioFor=id=>scenarios.find(s=>s.id===id)||scenarios[0]
+
+  /** @returns {BattleState} */
+  function start(seed=1,scenario='field',archers=true,mounted=archers,characters=mounted,books=characters?magic.defaults:null,engines=!!books && characters) {
+    const layout=scenarioFor(scenario)
+    const pike=regiment('pike','Spearmen',0,'spear',0,0,6,3,1,true)
+    const guard=regiment('guard','Swordsmen',1,'sword',0,0,6,3,1,true)
+    const orc=regiment('orc','Orc Warriors',4,'axe',0,0,5,3,1,true)
+    const tusk=regiment('tusk','Black Tusks',5,'great',0,0,6,3,1,false)
+    const s={scenario:layout.id,seed,turn:1,side:0,phase:PHASE.CHARGE,pending:null,declarations:[],winner:null,units:[pike,guard,orc,tusk]}
+    const bow=archers && regiment('bow','Archers',2,'bow',0,0,8,1,1,false)
+    const redbow=archers && regiment('redbow','Orc Bowmen',6,'bow',0,0,8,1,1,false)
+    layout.place({pike,guard,orc,tusk,bow,redbow},mounted,books)
+    if(archers) {
+      for(const u of [bow,redbow]) {
+        u.range=24
+        u.gear='Bows · 24″, S3 · Light armour'
+        u.points+=2
+        s.units.push(u)
+      }
+    }
+    if(mounted) s.units.push(cavalry(false,8.85,18.8),cavalry(true,8.85,6.25))
+    if(characters) {
+      s.characters=true
+      addHero(pike,general(0))
+      addHero(orc,general(1))
+    }
+    if(books) {
+      s.magic=true
+      addHero(guard,magic.wizard(0,books[0]))
+      addHero(tusk,magic.wizard(1,books[1]))
+    }
+    if(engines) artillery.deploy(s)
+    return s
+  }
+  return {scenarios,scenarioFor,start}
+}
+if(typeof module!=='undefined') module.exports=createScenarios

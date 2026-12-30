@@ -1,6 +1,6 @@
 // Inspector sidebar, order controls, modals, battle report, rules reference and field school views.
 function createPanelsUI(ui) {
-  const {B,P,$,modal,flank,battleName,chapters,rules,home,linkFor,badge,button,tool}=ui
+  const {B,P,$,modal,scenario,battleName,chapters,rules,home,linkFor,badge,button,tool}=ui
   const phaseIcons=['charge','steps','fight','army','hold','shoot','magic']
   const orderIcons={bombard:'shoot',spike:'sword',cast:'magic',augment:'shield',rest:'hold',shoot:'shoot',fire:'shoot',move:'steps',turn:'turn',charge:'charge',hold:'hold',declare:'charge',stand:'shield',evade:'steps',wheel:'turn',pursue:'charge',expand:'army',keep:'hold',fight:'fight',end:'army',start:'log'}
   const statNames={m:'Movement in inches',ws:'Weapon skill',bs:'Ballistic skill',i:'Initiative',str:'Strength',t:'Toughness',save:'Armour save',ld:'Leadership',cl:'Cool'}
@@ -329,9 +329,14 @@ function createPanelsUI(ui) {
     const page=B.magic.spells[entry?.spell]?.page||({cannon:110,stone:108,spike:110,magic:147,fireball:153,leg:155,enchantment:153,personal:153,resistance:148,charge:57,shoot:50,reaction:59,rout:66,lances:86,boars:87,heroes:90,command:93,challenges:94})[topic]||r.pages.split(/[–,]/)[0]
     return button('rule-'+topic,icon('book',14)+' p. '+page,'cite','title="'+r.title+'"')
   }
-  function openBook(title,body) {
+  function pausePlayback() {
+    const wasPlaying=ui.playing()
     ui.stopReplay()
     ui.clearAuto()
+    if(wasPlaying && ui.reviewing()) updatePlayback()
+  }
+  function openBook(title,body) {
+    pausePlayback()
     modal.className='book'
     modal.innerHTML=tool('close','Close','close','close')+
       '<div class="eyebrow">Battle Report &nbsp; / &nbsp; Third edition</div><h2>'+title+'</h2>'+body
@@ -414,12 +419,22 @@ function createPanelsUI(ui) {
     $('#log').innerHTML=`<h3>${icon('log',22)} Battle log<span class="spacer"></span>${tool('report','Open battle report','expand')}</h3>
       <div class="entries">${ui.records().map(logLine).reverse().join('')}</div>`
   }
+  function playbackButton() {
+    return ui.playing()?tool('play','Pause','pause','replay-btn'):tool('play','Play','play','replay-btn')
+  }
+  // Keep the range input under the pointer while scrubbing.
+  function updatePlayback() {
+    const footer=$('footer')
+    footer.querySelector('[data-do=backEvent]').disabled=!ui.historyIndex()
+    footer.querySelector('[data-do=forward]').disabled=ui.historyIndex()===ui.last()
+    footer.querySelector('[data-do=play]').outerHTML=playbackButton()
+  }
   function renderFooter() {
     const s=ui.state()
     if(ui.reviewing()) {
-      const idx=ui.historyIndex(),isPlaying=ui.playing()
+      const idx=ui.historyIndex()
       $('footer').innerHTML=`${tool('backEvent','Previous event','prev','replay-btn',idx?'':'disabled')}
-        ${tool('play',isPlaying?'Pause':'Play',isPlaying?'pause':'play','replay-btn')}
+        ${playbackButton()}
         ${tool('forward','Next event','next','replay-btn',idx<ui.last()?'':'disabled')}
         <input type="range" min="0" max="${ui.last()}" value="${idx}" id="scrub" aria-label="Battle timeline">
         ${button('return','Return to battle','gold')}`
@@ -447,6 +462,7 @@ function createPanelsUI(ui) {
     if(which==='tutorial') return showChapters()
     if(which==='guide') return showReference()
     if(ui.lesson() && which==='new') return showChapters()
+    pausePlayback()
 
     const u=ui.active(),s=ui.state(),ai=ui.computer()
     if(which==='command') return openBook(u.hero.wizard?'Wizard orders':'Hero orders',commandPanel(s,u))
@@ -459,7 +475,8 @@ function createPanelsUI(ui) {
         <p>36″ × 24″ table. Woods slow movement. The ruined tower is impassable. The cart track and rocks are decorative.</p>
         <p><a href="prototype.html">Open the original prototype</a> · separate save</p>`,
       new:`<h2>New battle</h2>
-        <a class="scenario-link" href="${flank?'index.html':'index.html?battle=flank'}">${icon('charge',23)}<span><strong>${flank?'Thornford':'Flank attack'}</strong><small>${flank?'Open the original deployment':'Join a fight on the orcs’ flank'} · separate save</small></span>${icon('next')}</a>
+        ${B.scenarios.filter(other=>other.id!==scenario.id).map(other=>
+          `<a class="scenario-link" href="${other.href}">${icon('charge',23)}<span><strong>${other.name}</strong><small>${other.description} · separate save</small></span>${icon('next')}</a>`).join('')}
         <p>Restart ${battleName} with generals, wizards and war machines? This replaces the current report.</p>
         ${prepareBooks()}
         <label><input type="radio" name="ai" value="yes" ${ai?'checked':''}>Command Alderheim against the computer</label>
@@ -473,6 +490,6 @@ function createPanelsUI(ui) {
     modal.scrollTop=0
   }
 
-  return {renderAside,renderFooter,renderLesson,showDialog,showReference,showChapters,chooseSpell,
+  return {renderAside,renderFooter,updatePlayback,renderLesson,showDialog,showReference,showChapters,chooseSpell,
     openBook,aim,resultText}
 }

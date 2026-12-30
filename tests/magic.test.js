@@ -110,21 +110,38 @@ test('pp. 148, 153 · one enhanced unit save, leadership penalties and no second
   for(const boost of [9,-1,.5]) assert.ok(B.play(s,{...cmd,boost}).error)
   assert.ok(B.play(s,{...fire,boost:1}).error)
 })
-test('pp. 148, 155 · opposing wizard may secretly augment, then resolve both commitments',()=>{
+test('pp. 148, 155 · a wizard’s secret augmentation resolves identically after reloading',()=>{
   const s=G.setup(B,'resist')
   const attack={...cast('leg','guard',{character:true,boost:2}),id:'tusk'}
   const p=play(s,attack)
   assert.equal(B.actor(p),0)
   assert.equal(mage(p).mp,9)
   assert.equal(p.pending.kind,'augment')
+  const restored=B.upgrade(JSON.parse(JSON.stringify(p)))
+  assert.equal(B.actor(restored),B.actor(p))
+  assert.deepEqual(restored.pending,p.pending)
   assert.ok(B.play(p,{kind:'end'}).error)
+  assert.ok(B.play(restored,{kind:'end'}).error)
+  assert.deepEqual(B.plan(restored),B.plan(p))
   const defend=value=>({kind:'augment',value,id:'guard'})
   assert.ok(B.play(p,defend(11)).error)
-  const saved=play(p,defend(2))
+  assert.ok(B.play(restored,defend(11)).error)
+  function resolve(value) {
+    const direct=B.play(p,defend(value))
+    const resumed=B.play(restored,defend(value))
+    assert.ifError(direct.error)
+    assert.ifError(resumed.error)
+    assert.deepEqual(resumed.entry,direct.entry)
+    assert.deepEqual(resumed.state,direct.state)
+    assert.equal(resumed.state.pending,null)
+    assert.deepEqual(resumed.entry.rolls[0].rolls,[4,5])
+    assert.equal(mage(resumed.state).mp,7)
+    assert.equal(unit(resumed.state,'guard').hero.mp,10-value)
+    return resumed.state
+  }
+  const saved=resolve(2)
   assert.equal(unit(saved,'guard').hero.m,4)
-  const injured=play(p,defend(1))
-  assert.equal(mage(injured).mp,7)
-  assert.equal(unit(injured,'guard').hero.mp,9)
+  const injured=resolve(1)
   assert.equal(unit(injured,'guard').m,2)
   injured.turn++
   injured.dice=[2,3,6,6]
