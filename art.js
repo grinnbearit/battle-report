@@ -1,5 +1,6 @@
 // Small line icons for the controls and solid device silhouettes for the counters.
 const icons = {
+  magic:'<path d="M12 1l2.3 7.6L22 12l-7.7 2.4L12 23l-2.4-8.6L2 12l7.6-3.4ZM4 3v4M2 5h4m13 12v4m-2-2h4"/>',
   book:'<path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15M5 9l4 .5M5 13l4 .5M19 9l-4 .5M19 13l-4 .5"/>',
   reset:'<path d="M3 4v6h6M3.6 10a8.5 8.5 0 1 1 .8 6"/>',
   shield:'<path d="M12 2q4 3 9 3c0 9-2 13-9 17C5 18 3 14 3 5q5 0 9-3Z"/><path d="M12 6v12"/>',

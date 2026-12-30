@@ -13,8 +13,10 @@ const key=flank?'thornford-flank-v1':'thornford-3e-v1'
 const battleName=flank?'Flank attack':'Thornford'
 const crown='<path d="M-10-6-5-2 0-9 5-2 10-6 7 5H-7ZM-7 7H7V9H-7Z"/>'
 const insignia='<svg viewBox="-12 -12 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">'+crown+'</svg>'
-const phaseIcons=['charge','steps','fight','army','hold','shoot']
-const orderIcons={shoot:'shoot',fire:'shoot',move:'steps',turn:'turn',charge:'charge',hold:'hold',declare:'charge',stand:'shield',evade:'steps',wheel:'turn',pursue:'charge',expand:'army',keep:'hold',fight:'fight',end:'army',start:'log'}
+const sigil='<polygon points="'+star(8,4,10)+'"/>'
+const badge=h=>h.wizard?insignia.replace(crown,sigil):insignia
+const phaseIcons=['charge','steps','fight','army','hold','shoot','magic']
+const orderIcons={cast:'magic',augment:'shield',rest:'hold',shoot:'shoot',fire:'shoot',move:'steps',turn:'turn',charge:'charge',hold:'hold',declare:'charge',stand:'shield',evade:'steps',wheel:'turn',pursue:'charge',expand:'army',keep:'hold',fight:'fight',end:'army',start:'log'}
 const col=side=>side?'#8e3026':'#204e7b'
 const px=1200/B.width
 const coord=u=>[u.x*px,u.y*px]
@@ -34,9 +36,9 @@ function save() {
   if(lesson) return
   try {localStorage.setItem(key,JSON.stringify({records,computer}))} catch {notice('Session only. Local save unavailable.')}
 }
-function reset(ai) {
+function reset(ai,books=B.magic.defaults) {
   computer=ai
-  const state=B.start(crypto.getRandomValues(new Uint32Array(1))[0],flank?'flank':'field')
+  const state=B.start(crypto.getRandomValues(new Uint32Array(1))[0],flank?'flank':'field',true,true,true,books)
   records=[{state,entry:{kind:'start',message:flank?'The Spearmen pin the Orc Warriors to their front.':'The armies deploy at Thornford.'}},
     {state,entry:{kind:'end',message:flank?'The Swordsmen have a clear flank.':'Alderheim declares charges first.'}}]
   stopReplay()
@@ -59,6 +61,7 @@ function select(id) {
 }
 function firstReady() {
   if(state().pending) return state().pending.id
+  if(state().phase===B.MAGIC && B.magic.caster(state())) return B.magic.caster(state()).id
   const own=B.own(state())
   return (own.find(u=>B.ready(state(),u))||own[0]||B.live(state())[0]||state().units[0])?.id
 }
@@ -127,7 +130,7 @@ function piece(u,{dx,dy}) {
     const face=facing.get(i)||0
     const hero=B.heroSlot(u)===i
     const ink=hero?'#ffde78':B.officer(u) && i===B.centre(u)?'#ffce4f':'#fff4d4'
-    const device=hero?'<title>'+u.hero.name+' · '+u.hero.w+'/2 wounds</title><circle r="11" fill="#242019" stroke="#ffdb76" stroke-width="1.35"/>'+crown:u.mount?mountedDevice(u,face):devices[u.weapon==='great'?'axe':u.weapon]
+    const device=hero?'<title>'+u.hero.name+' · '+u.hero.w+'/2 wounds</title><circle r="11" fill="#242019" stroke="#ffdb76" stroke-width="1.35"/>'+(u.hero.wizard?sigil:crown):u.mount?mountedDevice(u,face):devices[u.weapon==='great'?'axe':u.weapon]
     counters+=`<g transform="translate(${cx} ${cy})">
       <rect x="${-sw/2+1}" y="${-sh/2+1}" width="${sw-2}" height="${sh-2}" fill="url(#${u.side?'red':'blue'})" stroke="${u.side?'#efaa78':'#9ac4e3'}" stroke-opacity=".48" stroke-width=".95"/>
       <g transform="rotate(${(u.side?180:0)+(u.mount?0:face)}) scale(${sw/24})" color="${ink}" fill="${ink}">${device}</g></g>`
@@ -182,7 +185,7 @@ function roster() {
   const s=state()
   return B.sides.map((name,i)=>`<div class="roster">${faction(i)}
     ${s.units.filter(u=>u.side===i).map(u=>button('pick-'+u.id,
-      portrait(u)+(u.hero?insignia:'')+(s.units.indexOf(u)+1)+' · '+u.name+`<span class="spacer">${u.routing?'Routing':u.unformed?'Unformed':B.engaged(u)?'Melee':B.ready(s,u)?'Ready':''}</span><small>${u.n}/${u.max}</small>`,'row',u.n?'':'disabled')).join('')}</div>`).join('')
+      portrait(u)+(u.hero?badge(u.hero):'')+(s.units.indexOf(u)+1)+' · '+u.name+`<span class="spacer">${u.routing?'Routing':u.unformed?'Unformed':B.engaged(u)?'Melee':B.ready(s,u)?'Ready':''}</span><small>${u.n}/${u.max}</small>`,'row',u.n?'':'disabled')).join('')}</div>`).join('')
 }
 function entryTitle(s) { return 'Turn '+s.turn+' · '+B.phases[s.phase] }
 function logLine(record,i) {
@@ -216,16 +219,19 @@ function characterPanel(u) {
   const status=u.solo?'Independent':h.handover?'Handing over':h.leads?'Commanding':h.rear?'Rear rank':'Attached'
   const orders=!lesson && !busy() && B.heroOrders(state(),u).length
   return `<section class="general">
-    <div>${insignia}<strong>${h.name}</strong><span>${h.w}/2 W</span>
-      ${button('rule-heroes',icon('book',15),'cite','aria-label="Hero rules"')}</div>
-    <div>WS${h.ws} · S${h.str} · T${h.t} · I${h.i} · A${h.attacks} · Ld${h.ld} · Sv ${h.save}+</div>
-    <div>General · ${status}${orders?button('command','Hero orders '+icon('next',13),'cite'):''}</div>
+    <div>${badge(h)}<strong>${h.name}</strong><span>${h.w}/2 W</span>
+      ${button(h.wizard?'rule-magic':'rule-heroes',icon('book',15),'cite','aria-label="Character rules"')}</div>
+    <div>WS${h.ws} · S${h.str} · T${h.t} · I${h.i} · A${h.attacks} · Ld${h.ld} · Sv ${h.save>6?'–':h.save+'+'}</div>
+    ${h.wizard?`<div><b>${h.mp}/${h.power} MP</b><meter min="0" max="${h.power}" value="${h.mp}"></meter>Int ${h.int} · WP ${h.wp}</div>`:''}
+    ${h.hammer||h.aura?'<div>'+[h.hammer?'Hammerhand':'',h.aura?'Aura of Resistance':''].filter(Boolean).join(' · ')+'</div>':''}
+    ${h.injured?'<div>Broken leg · M '+h.m+'″</div>':''}
+    <div>${h.wizard?'Wizard · Magic '+h.level:'General'} · ${status}${orders?button('command',(h.wizard?'Orders ':'Hero orders ')+icon('next',13),'cite'):''}</div>
   </section>`
 }
 function commandPanel(s,u) {
   const names={lead:'Take command',leave:'Leave unit',handover:'Hand over command',rear:'Move to rear',front:'Move to front'}
   const actions=B.heroOrders(s,u).map(k=>button('command-'+k,names[k],'paperbtn')).join('')
-  return `<h2>${u.hero.name}</h2><p>Level 10 general · ${u.hero.points} points · Hand weapon, light armour and shield.</p>
+  return `<h2>${u.hero.name}</h2><p>Level 10 ${u.hero.wizard?'wizard':'general'} · ${u.hero.points} points · ${u.hero.wizard?'Staff, unarmoured. Prepared spells include '+u.hero.spells.map(k=>B.magic.spells[k].name).join(', '):'Hand weapon, light armour and shield'}.</p>
     <p>Taking command gives ${u.name} Leadership ${u.hero.ld}. Handing command back takes until the start of your next turn.</p>
     <p>A hero in the rear can still answer challenges. Leave before declaring charges, then select an eligible foot regiment during movement to join its ranks.</p>
     <div class="buttons">${actions}</div>${button('rule-command',icon('book',14)+' Joining and command','cite')}`
@@ -242,13 +248,16 @@ function renderAside() {
     t.scrollTop=t.querySelector('.now').offsetTop-t.firstElementChild.offsetTop-t.clientHeight/2
     return
   }
+  const values={...u,ld:B.leadership(u),cl:u.hero?.leads?u.hero.cl:u.cl,
+    m:u.m+'″',save:u.save>6?'–':u.save+'+'}
   const stats=Object.keys(statNames).map((k,i)=>`<div class="stat" title="${statNames[k]}">
-    <span>${['M','WS','BS','I','S','T','Sv','Ld','Cl'][i]}</span>${(k==='ld'?B.leadership(u):u[k])||'–'}${k==='save'?'+':k==='m'?'″':''}</div>`).join('')
+    <span>${['M','WS','BS','I','S','T','Sv','Ld','Cl'][i]}</span>${values[k]}</div>`).join('')
   $('#inspector').innerHTML=tab==='armies'?roster():`
     <div class="identity">${portrait(u)}<div>${faction(u.side)}
       <h2>${u.name}</h2><div class="subtitle">${u.files} × ${u.rows} &nbsp;·&nbsp; ${u.n}/${u.max} models</div></div></div>
     <div class="stats">${stats}</div>
     <div class="gear">${icon(u.range?'shoot':'sword',17)}${u.gear}</div>
+    ${!u.solo && (u.enthuse||u.dispirit)?'<div class="hint">'+[u.enthuse?'Enthuse +1 Ld':'',u.dispirit?'Dispirit −1 Ld':''].filter(Boolean).join(' · ')+'</div>':''}
     ${mountDetails(u)}
     ${characterPanel(u)}
     ${!B.led(u)?'<p class="hint">Leader slain · one simple manoeuvre only.</p>':''}
@@ -271,7 +280,7 @@ function renderFooter() {
       ${button('return','Return to battle','gold')}`
     return
   }
-  const sequence=B.turnOrder.filter(i=>i!==B.SHOOT || s.units.some(u=>u.range))
+  const sequence=B.turnOrder.filter(i=>(i!==B.MAGIC || s.magic) && (i!==B.SHOOT || s.units.some(u=>u.range)))
   $('footer').innerHTML=`<div class="turn" >${banner(B.actor(s))}<div><div class="eyebrow">Turn ${s.turn} / 6</div>
     <h2>${B.sides[B.actor(s)]}</h2></div></div>
     <div class="phases">${s.winner!==null?'<h2>'+resultText()+'</h2>':sequence.map(i=>`<div class="phase ${s.phase===i?'current':''}">
@@ -403,6 +412,53 @@ function contactList(u) {
   return '<div class="contacts">'+B.allocations(state(),u).map(g=>
     '<div><strong>'+B.edgeName(g.face)+'</strong> '+B.unit(state(),g.id).name+'<span>'+g.total+' attack'+(g.total===1?'':'s')+'</span></div>').join('')+'</div>'
 }
+function prepareBooks() {
+  return `<details class="spellbooks"><summary>Prepare spells · 3 per wizard</summary>
+    <p>Choose three different spells for each wizard. Each starts with 10 magic points.</p>
+    ${B.magic.defaults.map((book,i)=>`<h3>${B.magic.wizard(i).name}</h3>
+      ${book.map((key,j)=>`<select class="book-${i}" aria-label="${B.magic.wizard(i).name} spell ${j+1}">
+        ${Object.entries(B.magic.spells).map(([k,a])=>`<option value="${k}" ${key===k?'selected':''}>${a.name} · ${a.cost} MP</option>`).join('')}
+      </select>`).join('')}`).join('')}<p role="alert"></p>
+    <details><summary>Spell effects</summary>${Object.values(B.magic.spells).map(a=>
+      `<p><strong>${a.name}</strong> · ${a.cost} MP${a.range?' · '+a.range+'″':''}<br>${a.text}</p>`).join('')}</details>
+    </details>`
+}
+function pointsMenu(max,id,label) {
+  return `<label class="magicpoints">${label}<select id="${id}">${Array.from({length:max+1},(_,i)=>`<option value="${i}">${i} MP</option>`).join('')}</select></label>`
+}
+function magicOrders(s,u) {
+  const p=s.pending,h=u.hero,combat=p?.result
+  const panel=(title,body,hint)=>`<div class="orders"><div class="label">${title}${ruleButton(s)}</div>${body}<p class="hint">${hint}</p></div>`
+  if(p?.kind==='augment') return panel('Resist Leg Breaking',
+    pointsMenu(h.mp,'defence','Augment your save')+button('augment',icon('shield')+' Roll magic save','paperbtn active'),
+    'Roll 2D6 against WP '+h.wp+'. Each point adds 1. The attacker’s commitment stays hidden until you roll.')
+  const reason=B.magic.blocked(s,u)
+  if(reason) {
+    const mage=B.magic.caster(s)
+    return panel('Magic',mage && mage!==u?button('pick-'+mage.id,icon('magic')+mage.hero.name,'paperbtn'):'',reason)
+  }
+  const spells=h.spells.map(k=>{
+    const a=B.magic.spells[k],noTarget=!B.magic.targets(s,u,k,combat?.ids).length
+    if(combat && noTarget) return ''
+    const label=h.mp<a.cost?'Low MP':noTarget?'No target':a.cost+' MP'
+    return button('spell-'+k,icon('magic',16)+a.name+'<span>'+label+'</span>','paperbtn spell',noTarget||h.mp<a.cost?'disabled':'')
+  }).join('')
+  const rest=combat?button('defer','Keep spell for later','paperbtn'):
+    B.magic.canRest(s,u)?button('rest',icon('hold',16)+' Rest · +1 MP','paperbtn'):''
+  return panel((combat?'Combat magic':'Cast once')+' · 2D6 ≤ '+B.magic.threshold(h),spells+rest,
+    combat?'Wounds count towards the combat result. Casting uses your attempt for this turn.':'Choose a spell to see its targets. You pay the cost even if the roll fails.')
+}
+function chooseSpell(key) {
+  const s=state(),u=active(),a=B.magic.spells[key]
+  const list=B.magic.targets(s,u,key,s.pending?.result?.ids)
+  const boost=a.save?pointsMenu(u.hero.mp-a.cost,'attack','Enhance attack · −1 WP per point'):''
+  openBook(a.name,`<p><strong>${u.hero.name} · ${a.cost} MP${a.range?' · '+a.range+'″':''} · p. ${a.page}</strong></p>
+    <p>${a.text}</p>${boost}
+    ${list.some(t=>t.risk)?'<p><strong>Friendly fire.</strong> Each hit could land on your own troops. Choose a marked target to accept the risk.</p>':''}
+    <h3>Choose a target</h3><p>Roll 2D6 ≤ ${B.magic.threshold(u.hero)}.${a.range?' Measure after casting.':''}</p>
+    <div class="buttons">${list.map(t=>button('cast-'+key+'-'+t.id+'-'+Number(t.character),
+      icon('magic',16)+(t.risk?'Risk fire · ':'Cast · ')+t.name+(t.sheltered?' · half range':''),'paperbtn')).join('')}</div>`)
+}
 function orders(u) {
   const s=state(),p=s.pending
   let title='Orders',actions='',hint=''
@@ -411,6 +467,7 @@ function orders(u) {
     hint=resultText()
     actions=order('report','Report','log')+order('new','New battle','reset')
   } else if(busy()) hint='The Red Fang Clan is giving orders.'
+  else if(['augment','battleMagic'].includes(p?.kind) || !p && s.phase===B.MAGIC) return magicOrders(s,u)
   else if(p) {
     if(p.kind==='challenge') {
       title=p.personal?'Hero challenge':'Challenge a leader'
@@ -523,7 +580,7 @@ function phaseButton(s) {
   if(lesson) return lessonAction()
   const fighting=s.phase===2 && B.own(s).some(f=>B.ready(s,f))
   const title=busy()?'Enemy orders':s.pending?'Choose response':fighting?(s.characters?'Begin combat':'Resolve combat'):
-    ['Finish declarations','End movement','End combat','End reserves','End turn','End shooting'][s.phase]
+    ['Finish declarations','End movement','End combat','End reserves','End turn','End shooting','End magic'][s.phase]
   return button('end',title+icon('next',19),'gold',busy()||s.pending?'disabled':'')
 }
 function commit(cmd) {
@@ -622,14 +679,18 @@ function optionsPanel(u) {
 function ruleButton(s,entry) {
   const fighter=entry?.kind==='fight'?B.unit(s,entry.id):!entry && !s.pending && s.phase===2?active():null
   const mounted=fighter && B.engagement(s,fighter).find(u=>u.mount)
-  const topic=lesson?.topic||(['challenge','answer'].includes(s.pending?.kind) ||
+  const spellTopic={leg:'leg',fireball:'fireball',enthuse:'enchantment',dispirit:'enchantment',cure:'personal',hammer:'personal',aura:'personal'}
+  const topic=lesson?.topic||spellTopic[entry?.spell]||
+    (s.pending?.kind==='augment' || ['augment','rest'].includes(entry?.kind)?'resistance':null)||
+    (s.pending?.kind==='battleMagic' || entry?.kind==='defer'?'fireball':null)||
+    (['challenge','answer'].includes(s.pending?.kind) ||
     ['challenge','accept','defend','pass','refuse'].includes(entry?.kind)?'challenges':null)||
     (['join','lead','leave','handover','front','rear'].includes(entry?.kind)?'command':null)||(mounted && (mounted.weapon==='lance'?'lances':'boars'))||({fire:'reaction',shoot:'shoot',fight:'result',evade:'reaction',
     stand:'charge',pursue:'rout',restrain:'rout',wheel:'move',turn:'form',reform:'form'})[entry?.kind]||
     ({response:'reaction',redirect:'reaction',pursuit:'rout',expand:'result'})[s.pending?.kind]||
-    ['charge','move','fight','reserve','reserve','shoot'][s.phase]
+    ['charge','move','fight','reserve','reserve','shoot','magic'][s.phase]
   const r=rules.find(r=>r.id===topic)
-  const page=({charge:57,shoot:50,reaction:59,rout:66,lances:86,boars:87,heroes:90,command:93,challenges:94})[topic]||r.pages.split(/[–,]/)[0]
+  const page=B.magic.spells[entry?.spell]?.page||({magic:147,fireball:153,leg:155,enchantment:153,personal:153,resistance:148,charge:57,shoot:50,reaction:59,rout:66,lances:86,boars:87,heroes:90,command:93,challenges:94})[topic]||r.pages.split(/[–,]/)[0]
   return button('rule-'+topic,icon('book',14)+' p. '+page,'cite','title="'+r.title+'"')
 }
 function openBook(title,body) {
@@ -694,18 +755,19 @@ function showDialog(which) {
   if(lesson && which==='new') return showChapters()
 
   const u=active(),s=state()
-  if(which==='command') return openBook('Hero orders',commandPanel(s,u))
+  if(which==='command') return openBook(u.hero.wizard?'Wizard orders':'Hero orders',commandPanel(s,u))
   const content={
     face:`<h2>Turn freely</h2><label>Degrees<input id="amount" type="number" min="0" max="180" value="90" required></label>
       <div class="buttons">${button('left-turn','Left','paperbtn')}${button('issue-turn','Right','paperbtn active')}</div>`,
-    scenario:`<h2>${battleName}</h2><p>Alderheim guards the road against the Red Fang Clan. ${s.characters?'Konrad Vale joins the Spearmen and Gruk Ironjaw joins the Orc Warriors. Each crown marks a general.':'This earlier deployment has no generals. Choose New battle to include them.'} A gold weapon marks the ordinary officer.</p>
+    scenario:`<h2>${battleName}</h2><p>Alderheim guards the road against the Red Fang Clan. ${s.characters?'Konrad Vale joins the Spearmen and Gruk Ironjaw joins the Orc Warriors. Each crown marks a general.':'This earlier deployment has no generals. Choose New battle to include them.'} ${s.magic?'Stars mark the wizards in the Swordsmen and Black Tusks.':'Choose New battle to add wizards.'} A gold weapon marks the ordinary officer.</p>
       <p>Score surviving troops after six turns. Each slain enemy general earns 50 points. A lead of more than 10% wins, otherwise the game is drawn (p. 142). Routers score nothing. Troops rallied on turn six count half. Break or destroy the entire opposing force to win early.</p>
       ${B.sides.map((name,i)=>'<h3>'+name+'</h3><p>'+B.strength(s,i)+' troops standing · '+B.points(s,i)+' points</p>').join('')}
       <p>36″ × 24″ table. Woods slow movement. The ruined tower is impassable. The cart track and rocks are decorative.</p>
       <p><a href="prototype.html">Open the original prototype</a> · separate save</p>`,
     new:`<h2>New battle</h2>
       <a class="scenario-link" href="${flank?'index.html':'index.html?battle=flank'}">${icon('charge',23)}<span><strong>${flank?'Thornford':'Flank attack'}</strong><small>${flank?'Open the original deployment':'Join a fight on the orcs’ flank'} · separate save</small></span>${icon('next')}</a>
-      <p>Restart ${battleName} with both generals and replace its current report?</p>
+      <p>Restart ${battleName} with generals and wizards? This replaces the current report.</p>
+      ${prepareBooks()}
       <label><input type="radio" name="ai" value="yes" ${computer?'checked':''}>Command Alderheim against the computer</label>
       <label><input type="radio" name="ai" value="no" ${!computer?'checked':''}>Two players on this device</label>
       ${button('start','Start battle '+icon('next'),'gold')}`,
@@ -725,6 +787,15 @@ document.addEventListener('click',e=>{
   }
   const action=e.target.closest('[data-do]')?.dataset.do
   if(!action) return
+  if(action.startsWith('spell-')) return chooseSpell(action.slice(6))
+  if(action.startsWith('cast-')) {
+    const [,spell,target,character]=action.split('-')
+    const boost=Number($('#attack')?.value||0)
+    modal.close()
+    return commit({kind:'cast',id:selected,spell,target,character:character==='1',boost,risk:true})
+  }
+  if(action==='rest' || action==='defer') return commit({kind:action,id:selected})
+  if(action==='augment') return commit({kind:action,id:selected,value:Number($('#defence').value)})
   if(action==='lesson-step') return commit(lesson.steps[last()].cmd)
   if(action==='tutorial') return showChapters()
   if(action.startsWith('rule-')) return showReference(action.slice(5))
@@ -794,10 +865,17 @@ document.addEventListener('click',e=>{
     }
     case 'move':case 'wheel':case 'options':case 'back':case 'backWheel':case 'pivot':
     case 'command':case 'face':case 'new':case 'scenario':case 'guide':showDialog(action);break
-    case 'start':
-      reset(modal.querySelector('input:checked').value==='yes')
+    case 'start': {
+      const books=B.magic.defaults.map((_,i)=>Array.from(modal.querySelectorAll('.book-'+i),f=>f.value))
+      if(!books.every(B.magic.valid)) {
+        $('.spellbooks').open=true
+        $('.spellbooks [role=alert]').textContent='Choose three different spells for each wizard.'
+        return
+      }
+      reset(modal.querySelector('input:checked').value==='yes',books)
       modal.close()
       break
+    }
     case 'close':modal.close();break
     case 'report':modal.close();review(last());break
     case 'forward':review(historyIndex+1);break

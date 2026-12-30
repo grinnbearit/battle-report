@@ -2,9 +2,9 @@
 // Distances in tabletop inches. The position is the centre of the ranked bases.
 const Infantry = (() => {
   const sides = ['Alderheim','Red Fang Clan']
-  const phases = ['Charges','Movement','Combat','Reserves','Rallying','Shooting']
+  const phases = ['Charges','Movement','Combat','Reserves','Rallying','Shooting','Magic']
   // Phase IDs remain stable for existing saves and battle reports.
-  const SHOOT=5,turnOrder=[0,1,SHOOT,2,3,4]
+  const SHOOT=5,MAGIC=6,turnOrder=[0,1,SHOOT,2,3,MAGIC,4]
   const width=36, height=24, turns=6
   const rad=Math.PI/180, eps=1e-6
   const sin=a=>Math.sin(a*rad),cos=a=>Math.cos(a*rad)
@@ -103,11 +103,12 @@ const Infantry = (() => {
   const officer=u=>u.leader && !u.solo && !u.hero?.leads
   const led=u=>u.leader || u.hero?.leads || u.solo
   const heroProfile=u=>({...u.hero,bonus:0,pierce:0})
-  const leadership=u=>u.hero && (u.hero.leads || u.solo)?u.hero.ld:u.ld-Number(!!(u.leader && u.disgraced))
+  const leadership=u=>u.hero && (u.hero.leads || u.solo)?u.hero.ld:
+    Math.min(10,u.ld-Number(!!(u.leader && u.disgraced))+Number(!!u.enthuse)-Number(!!u.dispirit))
   function testLeadership(s,u,name) {
     const ld=leadership(u)
     if(!['rout','missile rout','rally'].includes(name)) return ld
-    const g=own(s,u.side).find(f=>f.hero)
+    const g=own(s,u.side).find(f=>f.hero && !f.hero.wizard)
     if(!g || g.hero.ld<=ld || g===u && (g.solo || g.hero.leads)) return ld
     const a=baseAt(g,heroSlot(g)),b=baseAt(u,centre(u))
     return Math.hypot(a.x-b.x,a.y-b.y)<=12+eps?Math.max(ld,Math.min(g.hero.ld,ld+1)):ld
@@ -127,12 +128,17 @@ const Infantry = (() => {
   }
   function single(h) {
     const f=regiment(h.id,h.name,h.side?4:1,h.weapon,0,0,1,1,1,true)
-    return {...f,...h,w:f.w,hero:h,solo:true,gear:'Hand weapon, light armour, shield'}
+    const {m,ws,bs,str,t,i,ld,cl,save,shield,points}=h
+    return {...f,m,ws,bs,str,t,i,ld,cl,save,shield,points,hero:h,solo:true,
+      gear:h.wizard?'Staff · Unarmoured':'Hand weapon, light armour, shield'}
   }
   function loseHero(s,u,e) {
-    e.notes.push(u.hero.name+' is slain. The enemy earns 50 points (p. 142).')
-    s.slain??=[false,false]
-    s.slain[u.side]=true
+    if(u.hero.wizard) e.notes.push(u.hero.name+' is slain.')
+    else {
+      e.notes.push(u.hero.name+' is slain. The enemy earns 50 points (p. 142).')
+      s.slain??=[false,false]
+      s.slain[u.side]=true
+    }
     if(!u.solo) u.m=u.pace
     delete u.hero
   }
@@ -209,7 +215,7 @@ const Infantry = (() => {
     e.arrow=[u.x,u.y,v.x,v.y]
   }
 
-  function start(seed=1,scenario="field",archers=true,mounted=archers,characters=mounted) {
+  function start(seed=1,scenario="field",archers=true,mounted=archers,characters=mounted,books=characters?magic.defaults:null) {
     const s={scenario,seed,turn:1,side:0,phase:0,pending:null,declarations:[],winner:null,units:[
       regiment('pike','Spearmen',0,'spear',12.25,16.9,6,3,1,true),
       regiment('guard','Swordsmen',1,'sword',23.65,18.2,6,3,1,true),
@@ -252,6 +258,13 @@ const Infantry = (() => {
       s.characters=true
       addHero(unit(s,'pike'),general(0))
       addHero(unit(s,'orc'),general(1))
+    }
+    if(books) {
+      s.magic=true
+      // Leave room for the Black Tusks’ partial fourth rank.
+      if(archers && scenario!=='flank') unit(s,'redbow').y=1.95
+      addHero(unit(s,'guard'),magic.wizard(0,books[0]))
+      addHero(unit(s,'tusk'),magic.wizard(1,books[1]))
     }
     return s
   }
@@ -299,7 +312,7 @@ const Infantry = (() => {
   }
   function test(s,e,u,name,stat='ld',bonus=0) {
     const nervous=u.mount?.attack==='gore' && ['rout','missile rout','panic'].includes(name)
-    const base=stat==='ld'?testLeadership(s,u,name):u[stat]
+    const base=stat==='ld'?testLeadership(s,u,name):stat==='cl' && u.hero?.leads?u.hero.cl:u[stat]
     if(base>leadership(u) && stat==='ld') e.notes.push('General within 12″ · +1 Leadership (p. 94).')
     const target=base+bonus-Number(!!u.unformed)-Number(nervous)
     if(nervous) e.notes.push('Boar Riders · −1 to '+name+' for an unruly mount (p. 241).')
@@ -315,10 +328,12 @@ const Infantry = (() => {
   function ready(s,u) {
     if(!u?.n || s.winner!==null) return false
     if(s.pending) return u.id===s.pending.id
+    if(s.phase===MAGIC) return !magic.blocked(s,u)
     if(u.side!==s.side || u.done) return false
     if(s.phase===2) return engaged(u)
     if(engaged(u) || u.routing || u.pursuing || u.unformed) return false
     if(s.phase===SHOOT) return !!u.range && u.chargedTurn!==round(s)
+    if(!u.m) return false
     if(s.phase===0) return !u.evaded && (u.files>1 || u.solo) && !s.declarations.some(d=>d.id===u.id)
     if(s.phase===3) return u.reserve
     return s.phase===1
@@ -467,6 +482,7 @@ const Infantry = (() => {
     return wrap(90*Math.round(wrap(bearing(v,u)-v.a)/90))
   }
   function chargePath(u,v,s) {
+    if(!u.m) return null
     if(v.solo && !engaged(v)) v={...v,a:bearing(v,u)}
     const face=v.solo && !engaged(v)?0:faceOf(u,v),normal=v.a+face,attack=wrap(normal+180)
     const sideWidth=extent(v,normal+90)*2,halfDepth=extent(v,normal)
@@ -699,7 +715,7 @@ const Infantry = (() => {
     const bases=character?[baseAt(v,heroSlot(v))]:Array.from({length:v.n},(_,i)=>baseAt(v,i))
     const eligible=[]
     for(let i=0;i<u.files;i++) {
-      if(heroSlot(u)===i) continue // Both generals carry hand weapons only.
+      if(heroSlot(u)===i) continue // Characters carry no bows.
       const p=baseAt(u,i)
       const candidates=bases.filter(q=>proj(p,q,u.a)+eps>=Math.abs(proj(p,q,u.a+90)))
         .map(q=>({q,d:gap(p,q)})).sort((a,b)=>a.d-b.d)
@@ -748,7 +764,7 @@ const Infantry = (() => {
     const moved=!reaction && (u.spent>eps || u.man>0)
     const shotsByType=new Map(),hitsByUnit=new Map()
     const inRange=lines.filter(l=>l.sheltered?l.d<=u.range/2+eps:reaction || l.d<=u.range+eps)
-    if(lines.some(l=>l.sheltered)) e.notes.push('Troops shelter the general. Only shots within half range count (p. 92).')
+    if(lines.some(l=>l.sheltered)) e.notes.push('Troops shelter the character. Only shots within half range count (p. 92).')
     e.arrow=[u.x,u.y,v.x,v.y]
     e.notes.push(u.name+' · BS'+u.bs+' · '+lines.length+' with sight, '+inRange.length+' firing. Bow '+fmt(u.range)+', S3.')
     if(lines.length) e.notes.push('Ranges by file · '+lines.map(l=>fmt(reaction?Math.min(l.d,u.range):l.d)).join(', ')+'.')
@@ -795,6 +811,7 @@ const Infantry = (() => {
         f.beforeMissiles=f.n
       }
       if(f.solo || f===v && aimHero) {
+        if(loss) magic.wounded(s,f)
         f.hero.w=Math.max(0,f.hero.w-loss)
         results.push(f.hero.name+' · '+f.hero.w+'/2 wounds left')
         if(f.hero.w) continue
@@ -815,13 +832,7 @@ const Infantry = (() => {
       }
     }
     closeRanks(s,group)
-    for(const f of live(s)) if(f.pursuing) {
-      const target=unit(s,f.pursuing)
-      if(broken.includes(f) || !target.n || gap(f,target)>.001) {
-        f.pursuing=null
-        if(!broken.includes(f)) unform(s,f)
-      }
-    }
+    clearPursuit(s,broken)
     e.message=u.name+' fire at '+v.name+'. '+(!inRange.length?'Out of range.':
       results.length?results.join(', ')+'.':'No casualties.')
     if(broken.length) {
@@ -829,6 +840,15 @@ const Infantry = (() => {
       breakUnits(s,e,broken)
     }
     e.notes.push(e.message)
+  }
+  function clearPursuit(s,broken) {
+    for(const f of live(s)) if(f.pursuing) {
+      const target=unit(s,f.pursuing)
+      if(broken.includes(f) || !target.n || gap(f,target)>.001) {
+        f.pursuing=null
+        if(!broken.includes(f)) unform(s,f)
+      }
+    }
   }
 
   // Charts on pp. 62–63. 7, 8 and 9 denote a six followed by 4+, 5+ or 6+.
@@ -1103,6 +1123,7 @@ const Infantry = (() => {
     advanceRoutes(s,e)
   }
   function freeHack(s,e,u,v,count,mounts=0,second=false,inContact=!u.hero?.rear) {
+    if(u.hero?.wizard) u.hero.active=round(s)
     const hero=u.hero && count && inContact && u.refusedHack!==round(s)
     const defender=v.solo?{...v,n:v.hero.w}:v
     const extra=hero?strike(s,e,u,defender,u.hero.attacks,true,{attack:heroProfile(u)}):0
@@ -1111,11 +1132,12 @@ const Infantry = (() => {
     const loss=riders+animals+extra
     let slain=Math.min(v.n-Number(!!v.hero),loss)
     if(v.solo) {
+      if(loss) magic.wounded(s,v,true)
       v.hero.w=Math.max(0,v.hero.w-loss)
       if(!v.hero.w) {loseHero(s,v,e);slain=1}
     }
     casualties(v,slain)
-    e.notes.push(u.name+' · '+(second?'second ':'')+'free hack against '+v.name+', '+(count+mounts+(hero?2:0))+' automatic hits, '+slain+' slain.')
+    e.notes.push(u.name+' · '+(second?'second ':'')+'free hack against '+v.name+', '+(count+mounts+(hero?u.hero.attacks-1:0))+' automatic hits, '+slain+' slain.')
   }
   function advanceRoutes(s,e) {
     while(s.routes.length) {
@@ -1171,6 +1193,13 @@ const Infantry = (() => {
         // If the closing regiment would collide with a third unit, remove
         // casualties from the opposite end of the thinning line instead.
         if(obstruction(s,{...v,...p})) {
+          // A narrow corner contact may already be legal. Do not widen
+          // it through a neighbouring regiment when nobody needs to move.
+          if(Math.abs(dist)<eps && !obstruction(s,v) && edgeBases(u,v).length && edgeBases(v,u).length) {
+            fixed.add(v)
+            queue.push(v)
+            continue
+          }
           const other={...u,x:u.x+v.x-p.x,y:u.y+v.y-p.y}
           if(!obstruction(s,other) && opponents(s,u).every(f=>
             gap(other,f)<eps && edgeBases(other,f).length && edgeBases(f,other).length)) {
@@ -1302,6 +1331,7 @@ const Infantry = (() => {
   }
   function combat(s,e,selected,contest={duels:[],refused:[]}) {
     const group=engagement(s,selected),multiple=group.length>2
+    for(const f of group) if(f.hero?.wizard) f.hero.active=round(s)
     const plans=new Map(group.map(u=>[u,allocations(s,u)]))
     const casualtiesByUnit=new Map(group.map(u=>[u,new Set()]))
     const kills=new Map(group.map(u=>[u,0]))
@@ -1341,7 +1371,7 @@ const Infantry = (() => {
         if(!bases.length) return
         const directed=exposed?bases.filter(touches).slice(0,troops.length?1:bases.length):[]
         if(directed.length) {
-          const aimed=v.mount && !attack.attack && repeat===1?profile(u,{...v,mount:null}):attack
+          const aimed=v.mount && !attack.attack && !attack.wizard && repeat===1?profile(u,{...v,mount:null}):attack
           attacks.push({u,v,attack:aimed,bases:directed,repeat,target:model(v,'hero')})
         }
         const rest=bases.filter(i=>!directed.includes(i))
@@ -1360,6 +1390,11 @@ const Infantry = (() => {
       for(const speed of new Set(list.map(a=>a.priority))) {
         const band=list.filter(a=>a.priority===speed),blows=[]
         for(const item of band) {
+          // A faster opponent may already have broken Hammerhand.
+          if(item.attack.hammer && !item.u.hero?.hammer) {
+            item.attack=heroProfile(item.u)
+            item.repeat=item.u.hero.attacks
+          }
           const {u,v,bases,attack,target,repeat,leader,g}=item
           const fallen=casualtiesByUnit.get(u)
           const count=bases.filter(i=>!fallen.has(i)).length*repeat
@@ -1383,6 +1418,7 @@ const Infantry = (() => {
             if(dead.has(target.slot)) continue
             if(target.role==='hero') {
               const wounds=Math.min(loss,v.hero.w)
+              if(wounds) magic.wounded(s,v,true)
               v.hero.w-=wounds
               if(!v.hero.w) dead.add(target.slot)
               kills.set(u,kills.get(u)+wounds)
@@ -1436,6 +1472,22 @@ const Infantry = (() => {
       f.rounds++
       f.stragglers=0
     }
+    // p. 148 permits casting into a fight before deciding its result.
+    const result={ids:group.map(f=>f.id),totals,test:[]}
+    const mage=magic.caster(s)
+    if(mage && !magic.blocked(s,mage) && mage.hero.mp) {
+      for(const f of group.filter(f=>!f.n)) for(const v of opponents(s,f)) disconnect(f,v)
+      closeRanks(s,group)
+      if(group.some(engaged) && mage.hero.spells.some(k=>magic.targets(s,mage,k,result.ids).length)) {
+        s.pending={kind:'battleMagic',id:mage.id,side:s.side,result}
+        e.message='Blows struck · '+totals.join('–')+'. Resolve magic before deciding the fight.'
+        return
+      }
+    }
+    settleCombat(s,e,result)
+  }
+  function settleCombat(s,e,{ids,totals,test:checks}) {
+    const group=ids.map(id=>unit(s,id)),multiple=group.length>2
     const names=side=>multiple?sides[side]:group.find(f=>f.side===side).name
     e.message=names(0)+' '+totals[0]+'–'+totals[1]+' '+names(1)+'.'
     for(const f of group.filter(f=>!f.n)) {
@@ -1444,18 +1496,19 @@ const Infantry = (() => {
     }
     closeRanks(s,group)
     s.decisions=[]
-    if(totals[0]===totals[1]) e.message+=' Both hold.'
-    else {
-      const winner=Number(totals[1]>totals[0])
-      const broken=[]
-      for(const f of group.filter(f=>f.side!==winner && engaged(f))) {
-        if(f.unformed || (f.max-f.n>=f.max/4 && !test(s,e,f,'rout'))) {
-          broken.push(f)
-          e.message+=' '+f.name+' rout!'
-          if(f.unformed) e.notes.push('Unformed troops break automatically on losing the first round.')
-        }
+    const draw=totals[0]===totals[1],winner=Number(totals[1]>totals[0])
+    const broken=[]
+    for(const f of group.filter(f=>f.n && !f.routing)) {
+      const lost=!draw && f.side!==winner && engaged(f)
+      if(lost && f.unformed || (lost && f.max-f.n>=f.max/4 || checks.includes(f.id)) && !test(s,e,f,'rout')) {
+        broken.push(f)
+        e.message+=' '+f.name+' rout!'
+        if(lost && f.unformed) e.notes.push('Unformed troops break automatically on losing the first round.')
       }
-      breakUnits(s,e,broken)
+    }
+    breakUnits(s,e,broken)
+    if(draw) e.message+=broken.length?' Equal scores.':' Both hold.'
+    else {
       const moved=new Set()
       for(const f of group) {
         if(!engaged(f) || moved.has(f)) continue
@@ -1519,8 +1572,16 @@ const Infantry = (() => {
         u.spent=u.man=0
         u.done=false
       }
-    } else if(s.phase===3) {
-      for(const u of own(s)) if(u.reserveTravel>6+eps) u.rapidTurn=round(s)+1
+    } else if(s.phase===3 || s.phase===MAGIC) {
+      if(s.phase===3) {
+        for(const u of own(s)) if(u.reserveTravel>6+eps) u.rapidTurn=round(s)+1
+        const mage=magic.caster(s)
+        if(mage && !mage.routing) {
+          s.phase=MAGIC
+          e.message=magic.blocked(s,mage) || mage.hero.name+' · choose a spell.'
+          return
+        }
+      }
       s.phase=4
       rally(s,e)
       e.message=e.notes.join(' ') || 'No units to rally.'
@@ -1562,9 +1623,21 @@ const Infantry = (() => {
     const e={kind,id,target,message:'',notes:[],rolls:[],side:actor(s)}
     let error
     if(s.winner!==null) return {error:'Battle complete.'}
+    // Mark activity before an order can transfer the character to another host.
+    if(u?.hero?.wizard && ['move','turn','reform','wheel','back','backWheel','pivot','join','leave',
+      'declare','shoot','rear','front','evade','fire'].includes(kind)) u.hero.active=round(s)
     if(s.pending) {
       if(id!==s.pending.id) return {error:'Resolve the pending decision.'}
-      if(['challenge','answer'].includes(s.pending.kind)) error=challenge(s,e,cmd)
+      if(s.pending.kind==='augment') error=magic.augment(s,e,cmd)
+      else if(s.pending.kind==='battleMagic') {
+        const {result}=s.pending
+        if(kind!=='defer') error=magic.cast(s,e,u,cmd,result)
+        if(error) return {error}
+        if(e.message) e.notes.push(e.message)
+        s.pending=null
+        settleCombat(s,e,result)
+      }
+      else if(['challenge','answer'].includes(s.pending.kind)) error=challenge(s,e,cmd)
       else if(s.pending.kind==='response' && ['stand','evade','fire'].includes(kind)) error=respond(s,cmd,e)
       else if(s.pending.kind==='redirect' && ['redirect','continue'].includes(kind)) error=redirect(s,e,cmd)
       else if(s.pending.kind==='pursuit' && ['pursue','restrain'].includes(kind)) pursuit(s,e,kind)
@@ -1582,6 +1655,7 @@ const Infantry = (() => {
     } else if(kind==='end') error=endPhase(s,e)
     else if(['lead','leave','handover','rear','front'].includes(kind)) error=command(s,u,kind,e)
     else if(!ready(s,u)) return {error:'That unit cannot act now.'}
+    else if(s.phase===MAGIC) error=magic.cast(s,e,u,cmd)
     else if(s.phase===0 && kind==='declare' && targets(s,u).includes(v)) {
       s.declarations.push({id,target})
       e.message=u.name+' declare a charge on the '+edgeName(faceOf(u,v))+' of '+v.name+'.'
@@ -1599,6 +1673,12 @@ const Infantry = (() => {
     return {state:s,entry:e}
   }
   function plan(s) {
+    if(s.pending?.kind==='augment') return {kind:'augment',id:s.pending.id,value:Math.min(1,unit(s,s.pending.id).hero.mp)}
+    if(s.pending?.kind==='battleMagic') return magic.plan(s,unit(s,s.pending.id),s.pending.result)
+    if(!s.pending && s.phase===MAGIC) {
+      const u=magic.caster(s)
+      return u?magic.plan(s,u):{kind:'end'}
+    }
     if(s.pending?.kind==='challenge') {
       const {id,from,personal,choices}=s.pending
       const v=choices[0]
@@ -1658,7 +1738,10 @@ const Infantry = (() => {
     }
     return {kind:'move',id,value:remaining(u)}
   }
-  return {heroSlot,heroOrders,joinPath,leadership,led,officer,centre,start,play,plan,SHOOT,turnOrder,shots,shotTargets,fireRestriction,upgrade,engaged,engagement,opponents,allocations,edgeName,faceOf,phases,sides,turns,actor,unit,own,enemies,ready,live,targets,remaining,
+  const magic=(typeof module!=='undefined'?require('./magic'):createMagic)({
+    round,die,live,own,unit,gap,baseAt,heroSlot,engaged,engagement,opponents,lane,terrain,proj,scatter,
+    pool,toDamage,casualties,loseHero,disconnect,closeRanks,breakUnits,test,clearPursuit})
+  return {magic,MAGIC,heroSlot,heroOrders,joinPath,leadership,led,officer,centre,start,play,plan,SHOOT,turnOrder,shots,shotTargets,fireRestriction,upgrade,engaged,engagement,opponents,allocations,edgeName,faceOf,phases,sides,turns,actor,unit,own,enemies,ready,live,targets,remaining,
     width,height,offset,proj,wrap,gap,extent,terrain,rough,fmt,chargePath,initiative,profile,rankBonus,
     toHit,toDamage,fighters,strength,points,reservable,wheel,travel}
 })()

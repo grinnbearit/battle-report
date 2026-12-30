@@ -17,16 +17,20 @@ Page numbers refer to the printed third-edition book. Each topic gives the table
 11. [Change of guard](index.html#lesson=command) — Leave the Spearmen and join another regiment.
 12. [A clash of generals](index.html#lesson=duel) — Take command and settle a challenge between generals.
 13. [Answer for the officer](index.html#lesson=intervene) — Step in for a leader and see the cost of refusing.
+14. [A first Fire Ball](index.html#lesson=fireball) — Enter Magic and resolve an attack from the ranks.
+15. [A contest of wills](index.html#lesson=resist) — Enhance an attack and answer with a personal save.
+16. [The price of failure](index.html#lesson=recover) — Use Intelligence when magic points run low, then rest.
+17. [Fire in the front rank](index.html#lesson=battle-magic) — Change the result of a melee before the losing side gives ground.
 
 ## The turn & measuring
 
 **Printed pages 37–38**
 
-One army moves, shoots, fights, uses reserves and rallies. Both armies fight in every combat phase. A full game turn ends after both sides have played. Commit to a charge or shot before measuring it.
+One army moves, shoots, fights, uses reserves, casts spells and rallies. Both armies fight in every combat phase. A full game turn ends after both sides have played. Commit to a charge or shot before measuring it.
 
 **In this game**
 
-Charges have their own step at the start of movement. Empty shooting phases and magic are skipped. A dashed target outline indicates sight only. Click a battle log entry to inspect rolls and the board at that moment. The ruler unlocks in the finished report.
+Charges have their own step at the start of movement. Magic comes after Reserves and before Rallying. Skip Magic if the active army has no surviving non-routing wizard. A dashed target outline indicates sight only. Click a battle log entry to inspect rolls and the board at that moment. The ruler unlocks in the finished report.
 
 ## Humans & orcs
 
@@ -56,7 +60,7 @@ A hero in contact can join one friendly unit, share its movement and psychology,
 
 **In this game**
 
-Before declaring charges, select the regiment and open Hero orders. The crown starts next to the officer. Take command, move to the rear or leave. An unengaged independent hero turns freely, ignores the woods movement penalty and may charge alone. Select Join during movement or reserves to walk to a free friendly unit in reach. We keep the front in place, move one soldier back and use the slower pace and greater distance spent. The formation needs room. With cavalry a foot hero uses a full cavalry slot for clearance, slows the unit and gains no mount. Joining ongoing fights and breaking away from a rout are omitted.
+Before declaring charges, select the regiment and open Hero orders. The crown starts next to the officer. Take command, move to the rear or leave. An unengaged independent hero turns freely, ignores the woods movement penalty and may charge alone. Select Join during movement or reserves to walk to a free friendly unit in reach. We keep the front in place, move one soldier back and use the slower pace and greater distance spent. The formation needs room. We allow one character per formation, including wizards. With cavalry a foot hero uses a full cavalry slot for clearance, slows the unit and gains no mount. Joining ongoing fights and breaking away from a rout are omitted.
 
 ## Targeting a hero
 
@@ -66,7 +70,7 @@ Five ordinary troops in the same formation protect a hero from aimed bow fire. W
 
 **In this game**
 
-Aim at the named hero or shoot at the regiment. Range is checked per file after committing. Ordinary volleys do not transfer excess hits to attached heroes. The generals have no bows. In melee, we automatically assign a facing attacker to an exposed hero and let the rest strike the troops. We keep hero saves and wounds separate.
+Aim at the named hero or shoot at the regiment. Range is checked per file after committing. Ordinary volleys do not transfer excess hits to attached heroes. Generals and wizards carry no bows. In melee, we automatically assign a facing attacker to an exposed hero and let the rest strike the troops. We keep hero saves and wounds separate.
 
 ## Challenges & personal combat
 
@@ -228,6 +232,66 @@ A free regiment can move again if it stays at least 4″ from enemies and router
 
 Reserves get a fresh movement budget. The engine tries to rally automatically on a later turn with at least a quarter remaining, no pursuers and a friendly unit of five or more closer than the nearest enemy. A successful rally turns the formation about.
 
+## Wizards & casting
+
+**Printed pages 37, 145–149, 223, 229**
+
+Choose spells before deployment. Each wizard gets one attempt per friendly turn. With at least 12 current magic points (MP) the cast succeeds automatically. Otherwise roll 2D6 at or below the higher of Intelligence and current MP before paying. The wizard must afford the spell and loses its cost even on a failed roll. A wizard who routes or takes a hand-to-hand wound this turn cannot cast.
+
+**In this game**
+
+Stars mark Elsa Stern (Swordsmen, 85 points, T3 I4 Int9) and Murg Ashfang (Black Tusks, 91 points, T4 I3 Int7). Both are unarmoured level 10 characters with magic level 1, M4 WS4 BS3 S4 W2 A1 Ld8 Cl8 WP9. We use fixed power 10 and 10 starting MP. Open Prepare spells in New battle to choose three different spells each from seven level 1 Battle Magic spells. They may be reused on later turns. No pre-battle casting, specialist schools, magic items or armour penalties. The generals retain command of their armies.
+
+## Magic saves & resting
+
+**Printed pages 147–148**
+
+When a spell permits resistance, roll 2D6 at or below Will Power (WP). A unit rolls once for its ordinary members. A targeted character uses a personal save. The caster can spend extra points to lower the save by one per point. A wizard under attack may pay to raise their own save at the same rate. Both commitments are secret until the roll.
+
+**In this game**
+
+Choose enhancement when selecting a target. Extra points are spent only if the spell reaches the saving throw. The defender sees the base WP and can augment without seeing the bid. The report reveals both amounts. Ordinary troops use WP7 and a wizard in command supplies WP9. Rest recovers one point up to power 10. Keep the wizard and host stationary and out of fighting, shooting and spellcasting for the entire turn, then choose Rest in Magic.
+
+## Fire Ball & combat magic
+
+**Printed pages 51–56, 66, 92, 148, 153**
+
+Spend 1 MP per ball up to magic level. Each inflicts D3 automatic S3 hits within 24″. Roll to damage. No magic or normal armour saves apply. A riding animal grants 6+. Missile targeting applies. In combat a front-rank wizard may single out an enemy character only in base contact. Rear ranks risk friendly fire. Magic wounds count towards the result.
+
+**In this game**
+
+One ball per cast. We check sight from the wizard’s base, with a forward arc in formation, and measure after commitment. Five troops protect an attached character. A sheltered character needs half range. We use the early casting option after blows and before deciding the fight. Cast now or keep the attempt for another fight or Magic. Rear-rank hits have equal odds of hitting either unit. Outside fire uses the shooting allocation dice. A quarter lost to missiles and magic triggers a rout test, combined with any combat rout test. No flammable troops here.
+
+## Enthuse & Dispirit
+
+**Printed pages 148, 153**
+
+Each costs 2 MP and reaches 24″. Enthuse gives a friendly unit +1 Leadership to a maximum of 10. Dispirit gives an enemy unit −1 unless it passes a magic save. Each can be cast on a given unit only once. Both last for the battle and exclude associated characters.
+
+**In this game**
+
+Select the unit, including your own regiment for Enthuse. Both effects can coexist. A successful in-range cast uses up that spell for this target even when resisted. A character in command uses their own Leadership. Taking command can mask a penalty until command passes back.
+
+## Aura, Hammerhand & healing
+
+**Printed pages 148, 153–154**
+
+Aura of Resistance (1 MP) gives an unarmoured wizard a 5+ save. Hammerhand (2 MP) doubles the wizard’s attacks at Strength 5 until wounded. Cure Light Injury (1 MP) restores one wound to the caster or a model in contact with exactly one wound missing. A failed cure wounds the caster without a save. A target fighting in melee cannot receive the cure.
+
+**In this game**
+
+The aura lasts through the battle. There are no dispelling effects in this selection. Hammerhand changes the wizard’s own profile, including challenges. Healing targets living friendly characters because all ordinary models here have only one wound. Touch uses the occupied bases.
+
+## Leg Breaking
+
+**Printed pages 148, 155**
+
+For 1 MP, pick an individual of Toughness 4 or less within 24″ regardless of normal missile protection. A successful magic save prevents injury. A failed save removes an ordinary soldier. A character moves at half speed after one break and cannot move after a second.
+
+**In this game**
+
+Select the regiment for an ordinary casualty or the named character to injure them. T5 protects Gruk. A slower character limits the pace of the whole formation until they leave. Cavalry uses the rider as the target. Target a fighting trooper during the combat decision so a casualty counts towards the score. Character injuries cause no wounds and resolve in Magic.
+
 ## Scoring the battle
 
 **Printed pages 82–83, 142**
@@ -236,4 +300,4 @@ Compare surviving troop points. Routers score nothing and a unit rallied on the 
 
 **In this game**
 
-Alderheim moves first on a 36″ × 24″ table. Play six full turns or break the opposing army. Each survivor scores its profile and equipment cost. Add 50 points for slaying the enemy general. Driving a general off the field earns no kill bonus. No scenery objectives, trophies, standards or spellcasting. The computer knows distances and chooses its own shots.
+Alderheim moves first on a 36″ × 24″ table. Play six full turns or break the opposing army. Each survivor scores its profile and equipment cost. Add 50 points for slaying the enemy general. Driving a general off the field earns no kill bonus. No scenery objectives, trophies or standards. The computer knows distances and chooses its own shots.

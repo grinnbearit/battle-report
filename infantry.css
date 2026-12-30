@@ -187,3 +187,14 @@
 .third .buttons :is([data-do^="challenge-"],[data-do^="join-"],[data-do="defend"],[data-do^="single-"]){grid-column:1/-1}
 .third .buttons:has([data-do^="challenge-"]) {grid-template-columns:1fr}
 .third .row>svg{color:#886621;flex-shrink:0}
+.third .general meter{flex:1;min-width:40px;height:12px}
+.third .general meter::-webkit-meter-optimum-value{background:#826121}
+.third .spell{width:100%;justify-content:flex-start;margin:0 0 4px;min-height:32px}
+.third .spell span{margin-left:auto;font:600 12px var(--ui)}
+.third .spellbooks{margin:14px 0;border-block:1px solid #a78d58;padding:12px 0}
+.third .spellbooks summary{font:bold 17px Georgia;color:var(--red);cursor:pointer}
+.third .spellbooks [role=alert]{color:var(--red)}
+.third .spellbooks select,.third .magicpoints select{color:var(--ink);background:#fff8e5;border:1px solid #ad986f;padding:6px;font:14px var(--ui)}
+.third .spellbooks select{width:100%;margin-bottom:4px}
+.third .magicpoints{display:flex;gap:8px;align-items:center;justify-content:space-between;font:600 14px var(--ui);margin-bottom:8px}
+@media(min-width:1050px) and (max-width:1350px){.third .phases i{display:none}}

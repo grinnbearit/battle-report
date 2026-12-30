@@ -22,7 +22,7 @@ test('pp. 90–94, 223, 229 · standard level 10 generals occupy real bases and 
     const s=B.start(1,scenario)
     const p=get(s,'pike'),o=get(s,'orc')
     assert.deepEqual([p.n,o.n],[19,16])
-    assert.deepEqual([B.points(s,0),B.points(s,1)],[564,573.5])
+    assert.deepEqual([B.points(s,0),B.points(s,1)],[649,664.5])
     for(const [u,t,i,cost] of [[p,4,4,61],[o,5,3,67]]) {
       const h=u.hero
       assert.deepEqual([h.ws,h.bs,h.str,h.t,h.w,h.i,h.attacks,h.ld,h.save,h.points],[5,4,4,t,2,i,3,8,5,cost])
@@ -155,7 +155,7 @@ test('pp. 92–93 · joining cavalry slows the regiment without manufacturing an
   const group=B.fighters(k,v)
   assert.equal(group.mountBases.length,5)
   assert.equal(group.total,13)
-  assert.equal(B.points(joined,0),564)
+  assert.equal(B.points(joined,0),649)
 })
 test('p. 92 · the 5″ shelter limit and half range both apply to a lone character',()=>{
   const s=run(B.start(),'leave','pike')

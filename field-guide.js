@@ -2,8 +2,8 @@
 const FieldGuide=(()=>{
   const rules=[
     ['turn','The turn & measuring','37–38',
-      'One army moves, shoots, fights, uses reserves and rallies. Both armies fight in every combat phase. A full game turn ends after both sides have played. Commit to a charge or shot before measuring it.',
-      'Charges have their own step at the start of movement. Empty shooting phases and magic are skipped. A dashed target outline indicates sight only. Click a battle log entry to inspect rolls and the board at that moment. The ruler unlocks in the finished report.'],
+      'One army moves, shoots, fights, uses reserves, casts spells and rallies. Both armies fight in every combat phase. A full game turn ends after both sides have played. Commit to a charge or shot before measuring it.',
+      'Charges have their own step at the start of movement. Magic comes after Reserves and before Rallying. Skip Magic if the active army has no surviving non-routing wizard. A dashed target outline indicates sight only. Click a battle log entry to inspect rolls and the board at that moment. The ruler unlocks in the finished report.'],
     ['profiles','Humans & orcs','37, 40, 55, 82–83, 223, 229',
       'Movement (M) is in inches. Weapon Skill (WS) and Ballistic Skill (BS) govern attacks. Strength (S) is compared with Toughness (T). Initiative (I) sets attack order. Sv is the armour roll. Leadership (Ld) and Cool (Cl) are tested on 2D6.',
       'Human infantry use 20 mm bases, T3 and I3. Orc infantry use 25 mm bases, T4 and I2. Both have one wound, one attack, WS3, BS3, Ld7 and Cl7. Light armour saves on 6+. A shield improves that to 5+ and the combination reduces M4 to 3½″. These are the ordinary troop profiles. A crown marks a general with a separate profile. Animosity is omitted.'],
@@ -12,10 +12,10 @@ const FieldGuide=(()=>{
       'Both generals are level 10 foot heroes with light armour, shield and a hand weapon. Konrad Vale costs 55 + 6 points and has T4 I4. Gruk Ironjaw costs 61 + 6 and has T5 I3. Each has M3½″, WS5, BS4, S4, two wounds, three attacks, Ld8, Cl7 and a 5+ save. The +1 Leadership bonus does not improve Cool. We use base centres for the 12″ check and automatically take a better bonus. A wounded survivor still scores full points. Each slain general awards the enemy 50 points.'],
     ['command','Joining, command & leaving','71, 74–76, 92–94',
       'A hero in contact can join one friendly unit, share its movement and psychology, and fight from the ranks. Higher Leadership permits taking command. A leader who hands back command must stay until the next friendly movement phase. A fighting or compulsorily moving hero cannot simply leave.',
-      'Before declaring charges, select the regiment and open Hero orders. The crown starts next to the officer. Take command, move to the rear or leave. An unengaged independent hero turns freely, ignores the woods movement penalty and may charge alone. Select Join during movement or reserves to walk to a free friendly unit in reach. We keep the front in place, move one soldier back and use the slower pace and greater distance spent. The formation needs room. With cavalry a foot hero uses a full cavalry slot for clearance, slows the unit and gains no mount. Joining ongoing fights and breaking away from a rout are omitted.'],
+      'Before declaring charges, select the regiment and open Hero orders. The crown starts next to the officer. Take command, move to the rear or leave. An unengaged independent hero turns freely, ignores the woods movement penalty and may charge alone. Select Join during movement or reserves to walk to a free friendly unit in reach. We keep the front in place, move one soldier back and use the slower pace and greater distance spent. The formation needs room. We allow one character per formation, including wizards. With cavalry a foot hero uses a full cavalry slot for clearance, slows the unit and gains no mount. Joining ongoing fights and breaking away from a rout are omitted.'],
     ['protection','Targeting a hero','55–56, 75, 92–93',
       'Five ordinary troops in the same formation protect a hero from aimed bow fire. With fewer troops, or within 5″ of a friendly unit of at least five, the hero can be singled out only within half range. A lone hero farther away is exposed. Aiming at a hero under ten feet tall gives −1 to hit.',
-      'Aim at the named hero or shoot at the regiment. Range is checked per file after committing. Ordinary volleys do not transfer excess hits to attached heroes. The generals have no bows. In melee, we automatically assign a facing attacker to an exposed hero and let the rest strike the troops. We keep hero saves and wounds separate.'],
+      'Aim at the named hero or shoot at the regiment. Range is checked per file after committing. Ordinary volleys do not transfer excess hits to attached heroes. Generals and wizards carry no bows. In melee, we automatically assign a facing attacker to an exposed hero and let the rest strike the troops. We keep hero saves and wounds separate.'],
     ['challenges','Challenges & personal combat','61–64, 75–76, 93–95',
       'Challenge leaders first. A free associated hero can answer for a leader, who remains free to fight. Uncommitted heroes then challenge one another in Initiative order, active side first on a tie. A refusal leaves a gap for this round. A refusing leader loses face and uses the troops’ Leadership minus one for the rest of the battle.',
       'Choose Begin combat and issue a challenge or pass for each eligible fighter. The other player accepts, refuses or steps in. We offer leader challenges to the active side first and pair opponents across touching units. The pair fight only each other this round. Count actual wounds, even nonfatal ones, in the shared result. No excess damage spills onto troops. A leader left exposed when the rest of the front rank falls fights the challenger immediately. We keep counters in place and reserve the slots of duellists and refusers.'],
@@ -64,12 +64,31 @@ const FieldGuide=(()=>{
     ['reserve','Reserves & rallying','67–71',
       'A free regiment can move again if it stays at least 4″ from enemies and routers. Engagement, rough ground, routing, pursuit or a failed complex manoeuvre can prevent a reserve move. A rally requires Leadership and support.',
       'Reserves get a fresh movement budget. The engine tries to rally automatically on a later turn with at least a quarter remaining, no pursuers and a friendly unit of five or more closer than the nearest enemy. A successful rally turns the formation about.'],
+    ['magic','Wizards & casting','37, 145–149, 223, 229',
+      'Choose spells before deployment. Each wizard gets one attempt per friendly turn. With at least 12 current magic points (MP) the cast succeeds automatically. Otherwise roll 2D6 at or below the higher of Intelligence and current MP before paying. The wizard must afford the spell and loses its cost even on a failed roll. A wizard who routes or takes a hand-to-hand wound this turn cannot cast.',
+      'Stars mark Elsa Stern (Swordsmen, 85 points, T3 I4 Int9) and Murg Ashfang (Black Tusks, 91 points, T4 I3 Int7). Both are unarmoured level 10 characters with magic level 1, M4 WS4 BS3 S4 W2 A1 Ld8 Cl8 WP9. We use fixed power 10 and 10 starting MP. Open Prepare spells in New battle to choose three different spells each from seven level 1 Battle Magic spells. They may be reused on later turns. No pre-battle casting, specialist schools, magic items or armour penalties. The generals retain command of their armies.'],
+    ['resistance','Magic saves & resting','147–148',
+      'When a spell permits resistance, roll 2D6 at or below Will Power (WP). A unit rolls once for its ordinary members. A targeted character uses a personal save. The caster can spend extra points to lower the save by one per point. A wizard under attack may pay to raise their own save at the same rate. Both commitments are secret until the roll.',
+      'Choose enhancement when selecting a target. Extra points are spent only if the spell reaches the saving throw. The defender sees the base WP and can augment without seeing the bid. The report reveals both amounts. Ordinary troops use WP7 and a wizard in command supplies WP9. Rest recovers one point up to power 10. Keep the wizard and host stationary and out of fighting, shooting and spellcasting for the entire turn, then choose Rest in Magic.'],
+    ['fireball','Fire Ball & combat magic','51–56, 66, 92, 148, 153',
+      'Spend 1 MP per ball up to magic level. Each inflicts D3 automatic S3 hits within 24″. Roll to damage. No magic or normal armour saves apply. A riding animal grants 6+. Missile targeting applies. In combat a front-rank wizard may single out an enemy character only in base contact. Rear ranks risk friendly fire. Magic wounds count towards the result.',
+      'One ball per cast. We check sight from the wizard’s base, with a forward arc in formation, and measure after commitment. Five troops protect an attached character. A sheltered character needs half range. We use the early casting option after blows and before deciding the fight. Cast now or keep the attempt for another fight or Magic. Rear-rank hits have equal odds of hitting either unit. Outside fire uses the shooting allocation dice. A quarter lost to missiles and magic triggers a rout test, combined with any combat rout test. No flammable troops here.'],
+    ['enchantment','Enthuse & Dispirit','148, 153',
+      'Each costs 2 MP and reaches 24″. Enthuse gives a friendly unit +1 Leadership to a maximum of 10. Dispirit gives an enemy unit −1 unless it passes a magic save. Each can be cast on a given unit only once. Both last for the battle and exclude associated characters.',
+      'Select the unit, including your own regiment for Enthuse. Both effects can coexist. A successful in-range cast uses up that spell for this target even when resisted. A character in command uses their own Leadership. Taking command can mask a penalty until command passes back.'],
+    ['personal','Aura, Hammerhand & healing','148, 153–154',
+      'Aura of Resistance (1 MP) gives an unarmoured wizard a 5+ save. Hammerhand (2 MP) doubles the wizard’s attacks at Strength 5 until wounded. Cure Light Injury (1 MP) restores one wound to the caster or a model in contact with exactly one wound missing. A failed cure wounds the caster without a save. A target fighting in melee cannot receive the cure.',
+      'The aura lasts through the battle. There are no dispelling effects in this selection. Hammerhand changes the wizard’s own profile, including challenges. Healing targets living friendly characters because all ordinary models here have only one wound. Touch uses the occupied bases.'],
+    ['leg','Leg Breaking','148, 155',
+      'For 1 MP, pick an individual of Toughness 4 or less within 24″ regardless of normal missile protection. A successful magic save prevents injury. A failed save removes an ordinary soldier. A character moves at half speed after one break and cannot move after a second.',
+      'Select the regiment for an ordinary casualty or the named character to injure them. T5 protects Gruk. A slower character limits the pace of the whole formation until they leave. Cavalry uses the rider as the target. Target a fighting trooper during the combat decision so a casualty counts towards the score. Character injuries cause no wounds and resolve in Magic.'],
     ['victory','Scoring the battle','82–83, 142',
       'Compare surviving troop points. Routers score nothing and a unit rallied on the last turn counts half. A lead of 10% or less is a draw.',
-      'Alderheim moves first on a 36″ × 24″ table. Play six full turns or break the opposing army. Each survivor scores its profile and equipment cost. Add 50 points for slaying the enemy general. Driving a general off the field earns no kill bonus. No scenery objectives, trophies, standards or spellcasting. The computer knows distances and chooses its own shots.']
+      'Alderheim moves first on a 36″ × 24″ table. Play six full turns or break the opposing army. Each survivor scores its profile and equipment cost. Add 50 points for slaying the enemy general. Driving a general off the field earns no kill bonus. No scenery objectives, trophies or standards. The computer knows distances and chooses its own shots.']
   ].map(([id,title,pages,rule,game])=>({id,title,pages,rule,game}))
   // A step is a real command. The same command boundary and dice log serve lessons and battles.
   const step=(text,label,kind,id,target,value)=>({text,label,cmd:{kind,id,target,value}})
+  const cast=(text,label,id,spell,target,options={})=>({text,label,cmd:{kind:'cast',id,spell,target,...options}})
   const chapters=[
     ['move','The road to Thornford','move','steps','Spend movement on the advance and the wheel.',[
       step('Spearmen wear light armour and carry shields. That leaves 3½″. Advance 1″ along the road.','Advance 1″','move','pike',null,1),
@@ -138,10 +157,54 @@ const FieldGuide=(()=>{
       step('Gruk can step in for the officer. The challenger must fight Gruk instead.','Gruk steps in','defend','orc'),
       step('The orc officer is still free. Issue a second challenge with Konrad.','Call out the officer','challenge','pike','orc'),
       step('Gruk is already fighting. Refuse for the officer and watch the orcs’ Leadership fall to 6.','Refuse the challenge','refuse','orc')],
-      'The officer lost face and missed his attacks. Gruk fought the first challenger. Konrad was free to attack the ordinary orcs. Only the officer’s Leadership penalty persists.']
+      'The officer lost face and missed his attacks. Gruk fought the first challenger. Konrad was free to attack the ordinary orcs. Only the officer’s Leadership penalty persists.'],
+    ['fireball','A first Fire Ball','fireball','magic','Enter Magic and resolve an attack from the ranks.',[
+      step('Elsa is the star in the Swordsmen. End Reserves to open the Magic phase before Rallying.','End reserves','end'),
+      cast('At 10 MP Elsa needs 10 or less on 2D6. Aim at the Black Tusks. Fire Ball costs 1 MP and hits automatically if it reaches them.','Cast Fire Ball','guard','fireball','tusk')],
+      'A 9 succeeds. The D3 yields three hits. Two wound T4 orcs, who get no armour or magic save. Open the log to inspect the dice. Elsa has 9 MP and has used her attempt.'],
+    ['resist','A contest of wills','resistance','shield','Enhance an attack and answer with a personal save.',[
+      cast('Murg can pick Elsa out of a full regiment with Leg Breaking. Commit two extra points in secret to reduce her save.','Enhance by 2 MP','tusk','leg','guard',{character:true,boost:2}),
+      step('Now take Elsa’s side. She can raise her own WP9 save without seeing the attacker’s bid. Spend one point in defence.','Augment by 1 MP','augment','guard',null,1)],
+      'Both bids are revealed. Elsa needed 9 − 2 + 1 = 8 or less. A 9 breaks her leg. Her M drops to 2″ and the Swordsmen slow down with her.'],
+    ['recover','The price of failure','magic','book','Use Intelligence when magic points run low, then rest.',[
+      cast('Elsa has only 4 MP. Her Intelligence of 9 sets the casting target. Try to inspire the Swordsmen for 2 MP.','Cast Enthuse','guard','enthuse','guard'),
+      step('An 11 fails. The cost still comes out of her pool. End Magic to rally.','End magic','end'),
+      step('End the turn. In this exercise the orcs have no orders.','End turn','end'),
+      step('Keep the orcs in position for this exercise.','Finish declarations','end'),
+      step('Let the orcs hold.','End movement','end'),
+      step('Neither side is in contact.','End combat','end'),
+      step('Murg also stays still.','End reserves','end'),
+      step('Murg also started on 4 MP. His regiment spent the turn idle. Choose Rest in place of casting.','Rest · +1 MP','rest','tusk')],
+      'Murg recovers one point, bringing him to 5 MP. Rest requires a turn without movement, fighting, shooting or magic and cannot raise his pool above 10.'],
+    ['battle-magic','Fire in the front rank','fireball','fight','Change the result of a melee before the losing side gives ground.',[
+      step('The Swordsmen and Black Tusks are locked in combat. Both wizards are in front. Resolve the ordinary blows first.','Resolve blows','fight','guard'),
+      cast('The blows left the score level. Elsa was unharmed. Spend this turn’s casting attempt now to add Fire Ball wounds to her side’s score.','Cast into combat','guard','fireball','tusk')],
+      'Two wounds turn a draw into a win. A wizard in a rear rank would risk hitting friends. Elsa will have no second attempt in Magic.']
   ].map(([id,title,topic,glyph,summary,steps,result])=>({id,title,topic,glyph,summary,steps,result}))
   function setup(B,id) {
-    const s=B.start(33,['flank','rout'].includes(id)?'flank':'field',['shoot','reaction'].includes(id),['lances','boars'].includes(id),['command','duel','intervene'].includes(id))
+    if(['fireball','resist','recover','battle-magic'].includes(id)) {
+      const s=B.start(33,'field',false,false,false,B.magic.defaults)
+      const a=B.unit(s,'guard'),b=B.unit(s,'tusk')
+      s.units=[a,b]
+      a.x=b.x=18
+      s.phase=id==='fireball'?3:B.MAGIC
+      s.dice=[4,5,5,6,5,1]
+      if(id==='resist') {
+        s.side=1
+        s.dice=[3,4,4,5]
+      } else if(id==='recover') {
+        a.hero.mp=b.hero.mp=4
+        s.dice=[6,5]
+      } else if(id==='battle-magic') {
+        s.phase=2
+        a.y=12+a.h/2
+        b.y=12-b.h/2
+        a.contacts.tusk=b.contacts.guard=0
+        s.dice=[...Array(12).fill(1),4,5,5,6,5,1]
+      }
+      return s
+    }
+    const s=B.start(33,['flank','rout'].includes(id)?'flank':'field',['shoot','reaction'].includes(id),['lances','boars'].includes(id),['command','duel','intervene'].includes(id),null)
     const roll=Array(140).fill(1)
     s.dice=roll
     const play=(kind,id,target)=>B.play(s,{kind,id,target}).state

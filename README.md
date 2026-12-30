@@ -2,7 +2,7 @@
 
 [Play Battle Report](https://grinnbearit.github.io/battle-report/) · [Start the tutorial](https://grinnbearit.github.io/battle-report/#lesson=move) · [Rules reference](RULES.md)
 
-![Gruk can answer a challenge for the Orc Warriors’ officer](heroes-preview.jpg)
+![Elsa Stern prepares to cast from the front rank of the Swordsmen](magic-preview.jpg)
 
 Open [index.html](index.html) directly in your browser. It runs offline. The computer controls the Red Fang Clan by default. **New battle** also offers two players on one device. The browser remembers the most recent battle where local storage is available. New battle replaces only this scenario’s save.
 
@@ -10,11 +10,22 @@ The [original prototype](prototype.html) and its [notes](PROTOTYPE.md) remain av
 
 ## Learn the rules
 
-Choose **Tutorial** for thirteen guided chapters. Each uses the real engine with a prepared position and fixed dice. Follow the red order button, select a log entry to inspect the rolls or restart a chapter. Leaving the tutorial restores your battle. Completion marks are stored separately when browser storage is available.
+Choose **Tutorial** for seventeen guided chapters. Each uses the real engine with a prepared position and fixed dice. Follow the red order button, select a log entry to inspect the rolls or restart a chapter. Leaving the tutorial restores your battle. Completion marks are stored separately when browser storage is available.
 
 **Rules** opens a searchable reference. Search for a term or printed page number. The book icon next to an order or a report entry opens the relevant topic. Each entry separates the tabletop rule from the decisions the game makes automatically. There is also a [standalone rules reference](RULES.md).
 
+## Cast a spell
+
+Choose **New battle** to field the wizards in either deployment. Earlier saves retain their original armies. Open **Prepare spells** before starting to choose three different spells per wizard. Each gold star marks a wizard. Elsa Stern joins the Swordsmen with Fire Ball, Enthuse and Dispirit. Murg Ashfang joins the Black Tusks with Fire Ball, Hammerhand and Leg Breaking. Both can also prepare Aura of Resistance and Cure Light Injury.
+
+1. [A first Fire Ball](https://grinnbearit.github.io/battle-report/#lesson=fireball) shows the Magic phase between Reserves and Rallying. Choose a spell and a target, then inspect the log for the casting roll, range and damage.
+2. [A contest of wills](https://grinnbearit.github.io/battle-report/#lesson=resist) lets both players commit extra points before a magic save. The game reveals both bids when the defender rolls.
+3. [The price of failure](https://grinnbearit.github.io/battle-report/#lesson=recover) shows how Intelligence affects the roll and how to spend a quiet turn recovering a magic point.
+4. [Fire in the front rank](https://grinnbearit.github.io/battle-report/#lesson=battle-magic) lets you cast after blows but before the fight is decided. This uses the wizard’s one attempt for the turn. Rear-rank or outside fire risks hitting friends.
+
 ## Command a hero
+
+![Gruk can answer a challenge for the Orc Warriors’ officer](heroes-preview.jpg)
 
 Choose **New battle** for the generals on either deployment. Earlier saves retain their rosters and combat sequence. Try a tutorial chapter to keep your current report.
 
@@ -53,7 +64,7 @@ To retry, use **New battle** from within Flank attack. The scenario link switche
 2. During **Movement**, use **Advance** to order a precise distance for the Swordsmen. Try a 1″ advance followed by a small **Wheel**. The outside corner spends movement. **Manoeuvre** offers turns, frontage changes and complex moves.
 3. **End movement**, shoot at an unengaged enemy, then **End shooting** and **Begin combat**. Issue challenges or pass. Select the combat entry in the battle log. Check the number of eligible fighters, initiative, hit and damage rolls, saves and ranks. A gold outline around a die marks the attack against a leader. Blue dice passed their thresholds.
 4. **Return to battle**. A winner may need to decide whether to expand on follow-up or pursue a broken foe. The footer shows who must decide, even during the opponent’s turn.
-5. **End combat**. Uncommitted regiments may get a reserve move. End reserves to test eligible routers, then end the turn. Both sides fight every turn. Shooting is skipped if no regiment can fire. Neither force has magic.
+5. **End combat**. Uncommitted regiments may get a reserve move. End reserves to enter **Magic**. Cast once with Elsa if she is eligible, or rest if she has spent the turn idle and is below 10 points. **End magic** to rally eligible routers, then end the turn. Both sides fight every turn. Shooting is skipped if no regiment can fire.
 6. In a second game, declare a charge from the Swordsmen against the Black Tusks immediately. Compare the cost of a failed charge with the first game’s cautious approach.
 
 The ruler and scale are available in the report once the game ends. During play you commit before measuring. Use the four-corners button to toggle a proportional board, and the grid icon to see terrain bounds. Click a log entry at any time to inspect previous positions without rerolling the dice.
@@ -69,13 +80,15 @@ Both deployments are original. Page references are the **printed** page numbers 
 | Archers | 8 | Bows, hand weapons, light armour | 72 |
 | Knights | 5 | Lances, heavy armour, shields, unbarded warhorses | 125 |
 | Konrad Vale | 1 | Level 10 human general, hand weapon, light armour, shield | 61 |
+| Elsa Stern | 1 | Level 10 human wizard, magic level 1, staff | 85 |
 | Orc Warriors | 15 | Hand weapons, light armour, shields | 127.5 |
 | Black Tusks | 18 | Double-handed axes, light armour | 171 |
 | Orc Bowmen | 8 | Bows, hand weapons, light armour | 76 |
 | Boar Riders | 6 | Spears, light armour, shields, boars | 132 |
 | Gruk Ironjaw | 1 | Level 10 orc general, hand weapon, light armour, shield | 67 |
+| Murg Ashfang | 1 | Level 10 orc wizard, magic level 1, staff | 91 |
 
-Alderheim starts with 564 points and the Red Fang Clan with 573.5. The generals start attached to the Spearmen and Orc Warriors respectively. These sizes and loadouts are scenario choices. Each cavalry base costs twice the equipped rider plus half the mount’s cost.
+Alderheim starts with 649 points and the Red Fang Clan with 664.5. The generals start attached to the Spearmen and Orc Warriors respectively. These sizes and loadouts are scenario choices. Each cavalry base costs twice the equipped rider plus half the mount’s cost.
 
 The 36″ × 24″ field, deployment and human first turn are scenario choices. Play six full turns or break the entire enemy force. Score surviving troop points, excluding routers and counting units rallied on turn six at half value. Add 50 points for slaying the opposing general. A lead of 10% or less is a draw. There are no scenery or trophy bonuses.
 
@@ -89,10 +102,12 @@ The 36″ × 24″ field, deployment and human first turn are scenario choices. 
 | 82–87, 142 | Equipment points, lance charges, mounted and foot spears, double-handed weapons and victory |
 | 61–63, 73, 103, 241, 250 | Rider and mount attacks, stomps, gores, boar psychology and armour |
 | 75–76, 90–95, 142 | Character profiles, joining, command, missile protection, challenges, personal combat and slaying a general |
+| 145–149, 153–155 | Wizard power, preparation, casting and resistance, combat magic, rest and seven level 1 spells |
 | 223, 229 | Human and orc profiles, 20 mm and 25 mm bases |
 
 ## Current rulings and limits
 
+- We use fixed power 10, three prepared spells from seven level 1 Battle Magic choices and one character per formation. The game uses the early casting option for damage in a fight. A leg injury to a character resolves in Magic. No higher levels, pre-battle casting, specialist schools, dispelling items or armour for wizards. A slain wizard costs the army their points. Only a general awards the extra 50.
 - Generals fight on foot. Choose command and departure before the first declaration. A handover takes until the next friendly turn. Joining requires a clear path to a free formation with room for another base. A foot general attached to cavalry occupies a cavalry slot for clearance and slows the formation to 3½″. The general has no mount attack.
 - Each officer or hero may pass or challenge an opposing leader. We offer those calls to the active side first. Remaining hero challenges use Initiative order. Personal fights reserve each combatant’s slot for the round. Facing attacks on heroes outside duels are assigned automatically. The computer takes command, prefers duels with other generals and accepts challenges.
 
@@ -103,13 +118,13 @@ The 36″ × 24″ field, deployment and human first turn are scenario choices. 
 - On this level table each front-rank archer aims at the nearest visible base of the chosen regiment. The game traces centre lines, measures edge-to-edge and uses a 90° forward arc. The tower blocks sight entirely. No partial hard cover, individual leader shots or elevated firing. Archers may attempt one reaction volley per enemy turn. Friendly fire uses whole-number weights relative to the smallest regiment.
 - Cavalry uses 25 × 50 mm bases. In a shared corner the rider strikes forward and a warhorse can stomp to the side or rear. Boars gore forward only. We apply their −1 to Leadership on rout tests and Cool on panic tests. Mounts attack separately and never take separate wounds.
 - Each regiment moves as a rectangular footprint with a centred partial rear rank. Terrain and collision sampling use the footprint. Woods slow movement and the tower blocks it. No linear obstacles or flexible single-file movement. Changing frontage preserves the centre of the front edge. Complex moves end that unit’s movement. An expansion takes up to four extra files at once.
-- On equal initiative, charge and previous victory take priority, then attacks are simultaneous. One opposing attack is automatically allocated to an exposed leader. Spear support comes from models still available behind each fighting edge. Standards, magic, animosity and advanced formations are outside this scenario.
+- On equal initiative, charge and previous victory take priority, then attacks are simultaneous. One opposing attack is automatically allocated to an exposed leader. Spear support comes from models still available behind each fighting edge. Standards, animosity and advanced formations are outside this scenario.
 - Routing and pursuit use simplified straight paths, nearest edges and immediate removal at the edge. No weaving between friends, redirects into fresh combats, interrupting a pursuit already underway or choosing a new formation when rallying. The engine automatically attempts eligible rallies.
 
 ## Development
 
 GitHub Pages publishes the repository root on every push to `main`. The site uses relative asset paths and needs no build step. Run `node --test` before pushing. Battle saves and tutorial progress stay in the browser that played them. The hosted game and a local copy have separate saves.
 
-[field-guide.js](field-guide.js) contains the reference entries, chapter positions and commands. Run `node export-rules.js` to refresh the Markdown copy. [infantry.js](infantry.js) contains the rules and seeded dice. [infantry-ui.js](infantry-ui.js) renders positions, collects decisions, saves and replays. The earlier prototype retains its own engine. Both share the illustrations, icons and base styles.
+[field-guide.js](field-guide.js) contains the reference entries, chapter positions and commands. Run `node export-rules.js` to refresh the Markdown copy. [infantry.js](infantry.js) contains the turn sequence, combat rules and seeded dice. [magic.js](magic.js) handles wizard profiles, legal targets, spell effects, resistance and computer casting. [infantry-ui.js](infantry-ui.js) renders positions, collects decisions, saves and replays. The earlier prototype retains its own engine. Both share the illustrations, icons and base styles.
 
-Run `node --test` with Node 22 or later. [Third-edition tests](tests/infantry.test.js) include fixed dice from the examples on pp. 62–63, geometric checks and complete seeded playthroughs. [Engagement tests](tests/engagements.test.js) cover flank and rear charges, panic, attack allocation, combined results and pursuit. [Shooting tests](tests/shooting.test.js) check defensive volleys, evasion, redirection, sight, range, armour, friendly fire and all chapter commands. [Character tests](tests/characters.test.js) cover command, movement, missile protection, honour penalties, simultaneous challenges and victory points. Existing Thornford records are upgraded to store each contacted edge when loaded.
+Run `node --test` with Node 22 or later. [Third-edition tests](tests/infantry.test.js) include fixed dice from the examples on pp. 62–63, geometric checks and complete seeded playthroughs. [Engagement tests](tests/engagements.test.js) cover flank and rear charges, panic, attack allocation, combined results and pursuit. [Shooting tests](tests/shooting.test.js) check defensive volleys, evasion, redirection, sight, range, armour, friendly fire and all chapter commands. [Character tests](tests/characters.test.js) cover command, movement, missile protection, honour penalties, simultaneous challenges and victory points. [Magic tests](tests/magic.test.js) check preparation, points, spell effects, resistance, melee casting and compatibility with previous armies. Existing Thornford records are upgraded to store each contacted edge when loaded.

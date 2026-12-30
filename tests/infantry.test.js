@@ -153,7 +153,7 @@ test('computer games terminate with reciprocal engagements and pursuers in conta
   for(const scenario of ['field','flank']) for(let seed=0;seed<100;seed++) {
     let s=B.start(seed,scenario)
     for(let steps=0;s.winner===null;steps++) {
-      assert.ok(steps<200)
+      assert.ok(steps<250) // Includes casting, combat magic and responses over 12 side turns.
       const r=B.play(s,B.plan(s))
       assert.ifError(r.error)
       s=r.state
