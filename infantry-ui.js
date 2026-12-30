@@ -1,4 +1,4 @@
-const B=Infantry
+const B=Infantry, P=B.PHASE
 const $=selector=>document.querySelector(selector)
 const table=$('#table'),world=$('#world'),field=$('#field'),modal=$('#modal')
 const flank=new URLSearchParams(location.search).get('battle')==='flank'
@@ -62,7 +62,7 @@ function select(id) {
 }
 function firstReady() {
   if(state().pending) return state().pending.id
-  if(state().phase===B.MAGIC && B.magic.caster(state())) return B.magic.caster(state()).id
+  if(state().phase===P.MAGIC && B.magic.caster(state())) return B.magic.caster(state()).id
   const own=B.own(state())
   return (own.find(u=>B.ready(state(),u))||own[0]||B.live(state())[0]||state().units[0])?.id
 }
@@ -153,7 +153,7 @@ function piece(u,{dx,dy}) {
     <circle cx="${dx-u.name.length*4.7-16}" cy="${dy-1}" r="12" stroke="#fff2cf" stroke-width="2" fill="${col(u.side)}"/>
     <text class="folio" x="${dx-u.name.length*4.7-16}" y="${dy+4}">${state().units.indexOf(u)+1}</text>
     <text class="unitname" x="${dx+4}" y="${dy+6}">${u.name}${u.routing?' · Routing':u.unformed?' · Unformed':''}</text>
-    ${state().declarations.some(d=>d.id===u.id) || u.done && [1,3,B.SHOOT].includes(state().phase) ? `<circle cx="${w/2}" cy="${-h/2}" r="12" fill="#273e32" stroke="#fbeabc" stroke-width="2"/><path d="m${w/2-6} ${-h/2} 4 5 8-10" stroke="white" stroke-width="3" fill="none"/>`:''}
+    ${state().declarations.some(d=>d.id===u.id) || u.done && [P.MOVE,P.RESERVE,P.SHOOT].includes(state().phase) ? `<circle cx="${w/2}" cy="${-h/2}" r="12" fill="#273e32" stroke="#fbeabc" stroke-width="2"/><path d="m${w/2-6} ${-h/2} 4 5 8-10" stroke="white" stroke-width="3" fill="none"/>`:''}
   </g>`
 }
 function line(points,color,arrow=false) {
@@ -453,8 +453,8 @@ function renderTools() {
 function overlay(u) {
   const s=state()
   if(reviewing()) return ''
-  if(u.engine && (s.phase===B.SHOOT && eligible(u) || s.pending?.kind==='response')) return gunOverlay(u)
-  if((s.phase===B.SHOOT && eligible(u) || s.pending?.kind==='response' && u.range) && u.range) {
+  if(u.engine && (s.phase===P.SHOOT && eligible(u) || s.pending?.kind==='response')) return gunOverlay(u)
+  if((s.phase===P.SHOOT && eligible(u) || s.pending?.kind==='response' && u.range) && u.range) {
     const [x,y]=coord(u),w=(u.w-u.base)*px/2,h=(u.h-u.base)*px/2
     return `<g transform="translate(${x} ${y}) rotate(${u.a}) translate(0 ${-h})" pointer-events="none">
       <path d="M${-w-1550} -1550 L${-w} 0 H${w} L${w+1550} -1550" fill="${col(u.side)}" fill-opacity=".11" stroke="${col(u.side)}" stroke-width="2.7" stroke-dasharray="9 5"/></g>`
@@ -463,7 +463,7 @@ function overlay(u) {
     const from=B.unit(s,d.id),to=B.unit(s,d.target)
     return line([from.x,from.y,to.x,to.y],col(from.side),true)
   }).join('')
-  if(!eligible(u) || s.pending || ![1,3].includes(s.phase)) return lines
+  if(!eligible(u) || s.pending || ![P.MOVE,P.RESERVE].includes(s.phase)) return lines
   const [x,y]=coord(u)
   return `<g pointer-events="none" transform="translate(${x} ${y}) rotate(${u.a})">
     <path d="M0 ${-u.h*px/2-24}v-37m-10 10 10-10 10 10" stroke="${col(u.side)}" stroke-width="4" fill="none"/></g>`
@@ -537,8 +537,8 @@ function orders(u) {
     hint=resultText()
     actions=order('report','Report','log')+order('new','New battle','reset')
   } else if(busy()) hint='The Red Fang Clan is giving orders.'
-  else if(u.engine && s.phase===B.SHOOT && eligible(u) && !p) return gunOrders(s,u)
-  else if(['augment','battleMagic'].includes(p?.kind) || !p && s.phase===B.MAGIC) return magicOrders(s,u)
+  else if(u.engine && s.phase===P.SHOOT && eligible(u) && !p) return gunOrders(s,u)
+  else if(['augment','battleMagic'].includes(p?.kind) || !p && s.phase===P.MAGIC) return magicOrders(s,u)
   else if(p) {
     if(p.kind==='challenge') {
       title=p.personal?'Hero challenge':'Challenge a leader'
@@ -589,7 +589,7 @@ function orders(u) {
       hint='Keep your ranks or widen the front to '+Math.min(u.files+4,u.n)+' files without a test.'
       actions=order('keep','Keep ranks','hold',true)+order('expand','Expand','expand')
     }
-  } else if(s.phase===4) {
+  } else if(s.phase===P.RALLY) {
     title='Rallying'
     hint=current().entry.message
   } else if(!eligible(u)) {
@@ -599,11 +599,11 @@ function orders(u) {
         B.engaged(u)?'Locked in combat.':u.unformed?'Reforming after a failed charge or pursuit.':'No further orders for this unit.'
       actions=order('next','Next regiment','next',true)
     } else hint=['Finish declarations to resolve charges.','No units left to move.','No unresolved engagements.','No further reserve moves.','','Shooting complete. End shooting to fight.'][s.phase]
-  } else if(u.engine && s.phase===1) {
+  } else if(u.engine && s.phase===P.MOVE) {
     title=B.fmt(B.remaining(u))+' left · Crew movement'
     actions=order('move','Drag','steps',false,B.remaining(u)<.01)+order('face','Pivot','turn')+order('hold','Hold','hold',true)
     hint='Open ground only. No reserve moves. '+(u.engine==='stone'?'Any move or pivot prevents fire this turn.':'This wheeled gun may still fire after moving.')
-  } else if(s.phase===0) {
+  } else if(s.phase===P.CHARGE) {
     title='Declare a charge'
     const targets=B.targets(s,u)
     const pinned=targets.find(v=>B.engaged(v) && B.faceOf(u,v))
@@ -617,14 +617,14 @@ function orders(u) {
       hint=pinned.name+' are fighting to their front. '+(pinned.mount?.attack==='stomp'?
         'Warhorses defending the second edge can prevent panic.':'A clean hit tests Cool '+(pinned.cl-Number(!!pinned.mount))+'.')
     } else hint=targets.length?'Choose a target or finish declarations. Range is checked after both sides commit.':'No visible targets. Finish declarations to move.'
-  } else if(s.phase===B.SHOOT) {
+  } else if(s.phase===P.SHOOT) {
     const targets=B.shotTargets(s,u)
     title='Choose a target'
     actions=targets.map(v=>order('shoot-'+v.id,v.name+(B.engaged(v)?' · melee':''),'shoot',!B.engaged(v))).join('')
     actions+=targets.filter(v=>v.hero && !v.solo && B.shots(s,u,v,true).length)
       .map(v=>order('single-'+v.id,'Aim at '+v.hero.name,'shoot')).join('')
     hint=targets.length?((u.spent>0 || u.man?'Moved · −1 to hit. ':'')+'Estimate range before firing. Over 12″ gives −1. Shots beyond 24″ miss.'):'No clear line of sight in the 90° arc. End shooting to continue.'
-  } else if(s.phase===2) {
+  } else if(s.phase===P.COMBAT) {
     title='Hand-to-hand'
     const group=B.engagement(s,u)
     if(group.length>2) {
@@ -648,7 +648,7 @@ function orders(u) {
       order('options','Manoeuvre','army',false,u.man>=3)+order('hold','Halt','hold')
     hint='Advance straight ahead. The first simple manoeuvre is free. Further ones require a Leadership test.'
   }
-  if(u.solo && eligible(u) && !p && [1,3].includes(s.phase)) {
+  if(u.solo && eligible(u) && !p && [P.MOVE,P.RESERVE].includes(s.phase)) {
     const allies=B.own(s).filter(v=>B.joinPath(s,u,v))
     title=B.fmt(B.remaining(u))+' left · Independent'
     actions=allies.map(v=>order('join-'+v.id,'Join '+v.name,'army',true)).join('')+
@@ -659,7 +659,7 @@ function orders(u) {
 }
 function phaseButton(s) {
   if(lesson) return lessonAction()
-  const fighting=s.phase===2 && B.own(s).some(f=>B.ready(s,f))
+  const fighting=s.phase===P.COMBAT && B.own(s).some(f=>B.ready(s,f))
   const title=busy()?'Enemy orders':s.pending?'Choose response':fighting?(s.characters?'Begin combat':'Resolve combat'):
     ['Finish declarations','End movement','End combat','End reserves','End turn','End shooting','End magic'][s.phase]
   return button('end',title+icon('next',19),'gold',busy()||s.pending?'disabled':'')
@@ -695,11 +695,11 @@ function scheduleAI() {
   if(!busy() || modal.open) return
   autoTimer=setTimeout(()=>{
     if(busy() && !modal.open) commit(B.plan(state()))
-  },state().phase===2?1300:750)
+  },state().phase===P.COMBAT?1300:750)
 }
 function advance(p) {
   const u=active()
-  if(!eligible(u) || state().pending || ![1,3].includes(state().phase)) return
+  if(!eligible(u) || state().pending || ![P.MOVE,P.RESERVE].includes(state().phase)) return
   const value=Math.min(B.remaining(u),B.proj(u,p,u.a))
   if(value<.01) return notice('Advance straight ahead, or choose a manoeuvre.')
   commit({kind:'move',id:u.id,value})
@@ -712,13 +712,13 @@ function activate(id,p) {
     return
   }
   if(reviewing()||busy()||state().pending) return
-  if(!lesson && active()?.engine && state().phase===B.SHOOT && eligible(active()) &&
+  if(!lesson && active()?.engine && state().phase===P.SHOOT && eligible(active()) &&
       (!id || B.unit(state(),id).side!==state().side || aimPoint)) return lay(p)
   if(!id) {advance(p);return}
   const u=active(),s=state()
   if(u.solo && B.joinPath(s,u,B.unit(s,id))) return commit({kind:'join',id:selected,target:id})
-  if(s.phase===B.SHOOT && eligible(u) && B.shots(s,u,B.unit(s,id)).length) return aim(id)
-  if(s.phase===0 && eligible(u) && B.targets(s,u).some(v=>v.id===id)) {
+  if(s.phase===P.SHOOT && eligible(u) && B.shots(s,u,B.unit(s,id)).length) return aim(id)
+  if(s.phase===P.CHARGE && eligible(u) && B.targets(s,u).some(v=>v.id===id)) {
     commit({kind:'declare',id:selected,target:id})
   } else select(id)
 }
@@ -760,11 +760,11 @@ function optionsPanel(u) {
     <p>Turns change facing in place. Wheeling costs movement. A complex manoeuvre uses all three manoeuvres. Failure also costs the reserve move.</p>`
 }
 function ruleButton(s,entry) {
-  const fighter=entry?.kind==='fight'?B.unit(s,entry.id):!entry && !s.pending && s.phase===2?active():null
+  const fighter=entry?.kind==='fight'?B.unit(s,entry.id):!entry && !s.pending && s.phase===P.COMBAT?active():null
   const mounted=fighter && B.engagement(s,fighter).find(u=>u.mount)
   const spellTopic={leg:'leg',fireball:'fireball',enthuse:'enchantment',dispirit:'enchantment',cure:'personal',hammer:'personal',aura:'personal'}
   const weapon=entry?.kind==='spike'?'spike':entry?.engine ||
-    (!entry && active()?.engine && (s.pending?.kind==='response'?'spike':s.phase===B.SHOOT?active().engine:'engines'))
+    (!entry && active()?.engine && (s.pending?.kind==='response'?'spike':s.phase===P.SHOOT?active().engine:'engines'))
   const topic=lesson?.topic||weapon||spellTopic[entry?.spell]||
     (s.pending?.kind==='augment' || ['augment','rest'].includes(entry?.kind)?'resistance':null)||
     (s.pending?.kind==='battleMagic' || entry?.kind==='defer'?'fireball':null)||
@@ -948,7 +948,7 @@ document.addEventListener('click',e=>{
       break
     }
     case 'end':{
-      const f=state().phase===2 && B.own(state()).find(u=>B.ready(state(),u))
+      const f=state().phase===P.COMBAT && B.own(state()).find(u=>B.ready(state(),u))
       commit(f?{kind:'fight',id:f.id}:{kind:'end'})
       break
     }
