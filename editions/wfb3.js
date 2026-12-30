@@ -6,7 +6,7 @@ const WFB3 = (() => {
   const phases = ['Charges','Movement','Combat','Reserves','Rallying','Shooting','Magic']
   const turnOrder = [PHASE.CHARGE,PHASE.MOVE,PHASE.SHOOT,PHASE.COMBAT,PHASE.RESERVE,PHASE.MAGIC,PHASE.RALLY]
   const sides = ['Alderheim','Red Fang Clan']
-  const width = 36, height = 24, turns = 6
+  const width = 36, height = 24
   const terrain = [
     [2,11,4.3,10],[4.45,10.5,2.4,5.5],[34,1,4,3],
     [2,22,4,4],[33.5,22,5.5,4.5],[32,11,5,4,'ruin']
@@ -70,7 +70,7 @@ const WFB3 = (() => {
 
   const scoring = Object.freeze({generalBonus:50,lateRallyFactor:.5,drawMargin:.1})
 
-  return {id:'wfb3',name:'Third edition',PHASE,phases,turnOrder,sides,width,height,turns,
+  return {id:'wfb3',name:'Third edition',PHASE,phases,turnOrder,sides,width,height,
     terrain,races,armour,weapons,mounts,generals,hitTable,toHit,toDamage,rankBonus,
     testModifiers,scoring}
 })()

@@ -365,4 +365,4 @@ Compare surviving troop points. Routers score nothing and a unit rallied on the 
 
 **In this game**
 
-Alderheim moves first on a 36″ × 24″ table. Play six full turns or break the opposing army. Each survivor scores its profile and equipment cost. Add 50 points for slaying the enemy general. Driving a general off the field earns no kill bonus. No scenery objectives, trophies or standards. The computer knows distances and chooses its own shots.
+Alderheim moves first on a 36″ × 24″ table. The turn counter shows the scenario’s limit. Both Thornford deployments last six full turns unless an army breaks earlier. Each survivor scores its profile and equipment cost. Add 50 points for slaying the enemy general. Driving a general off the field earns no kill bonus. No scenery objectives, trophies or standards. The computer knows distances and chooses its own shots.

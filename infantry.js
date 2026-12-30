@@ -2,7 +2,7 @@
 // Distances in tabletop inches. The position is the centre of the ranked bases.
 const Infantry = (() => {
   const edition = typeof module!=='undefined'?require('./editions/wfb3'):WFB3
-  const {sides,phases,PHASE,turnOrder,width,height,turns,terrain,races,armour,weapons,mounts,scoring} = edition
+  const {sides,phases,PHASE,turnOrder,width,height,terrain,races,armour,weapons,mounts,scoring} = edition
   const {SHOOT,MAGIC}=PHASE
   const unit=(s,id)=>s.units.find(u=>u.id===id)
   const live=s=>s.units.filter(u=>u.n>0)
@@ -55,7 +55,9 @@ const Infantry = (() => {
     for(const f of group) for(const v of opponents(s,f)) group.add(v)
     return s.units.filter(f=>group.has(f))
   }
+  const limit=s=>Number.isSafeInteger(s.turnLimit) && s.turnLimit>=1?s.turnLimit:legacyTurns
   function upgrade(s) {
+    s.turnLimit=limit(s)
     for(const u of s.units) {
       u.bs??=3
       if(u.contacts) continue
@@ -225,7 +227,7 @@ const Infantry = (() => {
           e.notes.push('Cannon cools to '+u.heat+' heat.')
         }
       }
-      if(s.turn===turns && s.side===1) {finish(s,true);e.message='The field falls silent.';return}
+      if(s.turn>=limit(s) && s.side===1) {finish(s,true);e.message='The field falls silent.';return}
       s.side=1-s.side
       if(!s.side) s.turn++
       s.phase=PHASE.CHARGE
@@ -245,10 +247,13 @@ const Infantry = (() => {
   }
   const strength=(s,side)=>own(s,side).reduce((n,u)=>n+(u.routing?0:u.n),0)
   // No scenery objectives or standards. Include the half-value final turn rally.
-  const points=(s,side)=>own(s,side).reduce((n,u)=>{
-    const value=u.points*(u.n-Number(!!u.hero))+(u.hero?.points||0)+artillery.value(u)
-    return n+(u.routing?0:value*(u.rallied===turns ? scoring.lateRallyFactor : 1))
-  },s.slain?.[1-side]?scoring.generalBonus:0)
+  const points=(s,side)=>{
+    const lastTurn=limit(s)
+    return own(s,side).reduce((n,u)=>{
+      const value=u.points*(u.n-Number(!!u.hero))+(u.hero?.points||0)+artillery.value(u)
+      return n+(u.routing?0:value*(u.rallied===lastTurn ? scoring.lateRallyFactor : 1))
+    },s.slain?.[1-side]?scoring.generalBonus:0)
+  }
   function finish(s,forced=false) {
     const a=points(s,0),b=points(s,1)
     if(!s.pending && (forced || !strength(s,0) || !strength(s,1)))
@@ -322,7 +327,7 @@ const Infantry = (() => {
 
   // Wire the same rule factories for browser scripts and Node tests through a shared env.
   const env={
-    edition,sides,phases,PHASE,SHOOT,MAGIC,turnOrder,width,height,turns,terrain,
+    edition,sides,phases,PHASE,SHOOT,MAGIC,turnOrder,width,height,terrain,
     unit,live,own,enemies,actor,round,fmt,regiment,cavalry,engaged,opponents,connect,
     disconnect,engagement,upgrade,die,test,reservable,ready,unform,scatter,pool,casualties,
     nextDecision,endPhase,strength,points,finish,play
@@ -340,14 +345,14 @@ const Infantry = (() => {
   attach(typeof module!=='undefined'?require('./combat'):createCombat)
   attach(typeof module!=='undefined'?require('./planner'):createPlanner)
 
-  const {eps,offset,extent,gap,rough,obstruction,size,scenarios,scenarioFor,start,centre,heroSlot,officer,led,
+  const {eps,offset,extent,gap,rough,obstruction,size,scenarios,scenarioFor,start,legacyTurns,centre,heroSlot,officer,led,
     leadership,testLeadership,single,heroOrders,command,joinPath,join,toHit,toDamage,
     initiative,profile,rankBonus,allocations,fighters,remaining,wheel,travel,manoeuvre,targets,
     edgeName,faceOf,chargePath,nextDeclaration,respond,redirect,fireRestriction,nearbyPanic,
     freeHack,pursuit,rally,magic,artillery,shots,shotTargets,volley,beginCombat,challenge,
     settleCombat,plan,wrap,proj}=env
 
-  return {edition,scenarios,scenarioFor,artillery,magic,PHASE,MAGIC,heroSlot,heroOrders,joinPath,leadership,led,officer,centre,start,play,plan,SHOOT,turnOrder,shots,shotTargets,fireRestriction,upgrade,engaged,engagement,opponents,allocations,edgeName,faceOf,phases,sides,turns,actor,unit,own,enemies,ready,live,targets,remaining,
+  return {edition,scenarios,scenarioFor,artillery,magic,PHASE,MAGIC,heroSlot,heroOrders,joinPath,leadership,led,officer,centre,start,play,plan,SHOOT,turnOrder,shots,shotTargets,fireRestriction,upgrade,engaged,engagement,opponents,allocations,edgeName,faceOf,phases,sides,turns:legacyTurns,actor,unit,own,enemies,ready,live,targets,remaining,
     width,height,offset,proj,wrap,gap,extent,terrain,rough,fmt,chargePath,initiative,profile,rankBonus,
     toHit,toDamage,fighters,strength,points,reservable,wheel,travel}
 })()

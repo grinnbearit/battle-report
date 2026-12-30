@@ -24,7 +24,7 @@ console.log(B.phases[result.state.phase], result.entry.message)
 | [types.js](types.js) | Zero-build JSDoc `@typedef` contracts for `BattleState`, `Unit`, `Hero`, `PendingDecision`, `Command`, `LogEntry` and `EditionConfig` (paired with [jsconfig.json](jsconfig.json)) |
 | [editions/wfb3.js](editions/wfb3.js) | Data-driven Third Edition tables (`PHASE`, terrain, races, armour, weapons, mounts, generals, combat charts, psychology modifiers and victory scoring) |
 | [infantry.js](infantry.js) | Regiment and cavalry construction, turn transitions, `play` command boundary, shared dice and casualties, scoring, save upgrades and `env` module wiring |
-| [scenarios.js](scenarios.js) | `start`, shared roster, deployment positions and contacts, scenario names, links, opening reports and save keys |
+| [scenarios.js](scenarios.js) | `start`, shared roster, turn limits, deployment positions and contacts, scenario names, links, opening reports and save keys |
 | [geometry.js](geometry.js) | Rotated footprints, gaps, injected terrain, lines of sight and individual base positions |
 | [characters.js](characters.js) | Foot generals, attached heroes, Leadership range, unit command and joining/leaving ranks |
 | [formation.js](formation.js) | Weapon and mount attack profiles, ranks, fighting-edge allocation and rank closure |
@@ -53,6 +53,27 @@ Keep DOM access in the UI. The [original prototype](prototype.html) has separate
 - `Infantry.scenarioFor(id)` resolves the `battle` query parameter and defaults to Thornford. Keep `Infantry.scenarios` in menu order and store only the ID in `s.scenario`. Place formations before attaching heroes so extra ranks preserve the front edge. [Scenario tests](tests/scenarios.test.js) cover both full and earlier deployments.
 - Replay derives the highlighted unit from the current record. The live selection and aim stay in memory. Entering a lesson pauses the battle, including any replay position, until tutorial exit.
 - Local storage holds `{records, computer}` under `thornford-3e-v1` and `thornford-flank-v1`. Run `upgrade` on every restored snapshot. Preserve the roster of an older battle when adding a unit. `changeLesson` pauses the battle and `save` skips lessons. Only completion IDs go in `thornford-lessons-v1`.
+
+## Edition support (R4)
+
+[Third Edition](editions/wfb3.js) is the only ruleset wired into [infantry.js](infantry.js). The table distinguishes the settings an edition controls from the choices made for an army or a battle.
+
+| Owner | What belongs there | Where the current code mixes responsibilities |
+| --- | --- | --- |
+| Edition | Phase transitions, combat charts, weapon effects, test modifiers, spell rules and default scoring | `turnOrder` lists the phases, but `endPhase` decides the next phase, handles skips and applies effects. [Movement](movement.js) and the engine both check the 6″ reserve threshold. [Shooting](shooting.js) supplies bow strength and modifiers. |
+| Army for a given edition | Troop and hero profiles, unit costs, base sizes, mounts, equipment choices and available spells | `WFB3` holds races, generals and mounts. `regiment` derives side from portrait number. [Magic](magic.js) selects wizard profiles by side. [Artillery](artillery.js) assigns an engine to each side. An explicit army ID would let either side field the same army. |
+| Scenario | Side names, selected forces, deployment, first player, dimensions, terrain placement, turn limit, objectives and save key | [Scenarios](scenarios.js) defines the turn limit, opening positions and reports. `WFB3` still supplies the board and side names. Artillery positions live in `deploy`. [Panels](ui-panels.js) repeat the board dimensions and scoring values. |
+| Shared engine and UI | Seeded rolls, geometry, command validation boundary, snapshot history, replay and rendering | Bind the rules and scenario once per battle. Keep saved phase IDs stable and separate from their order. Use the chosen settings for hints, labels and overlays. |
+
+### Configuring the turn limit
+
+Set `turnLimit` on a deployment in [scenarios.js](scenarios.js) to a positive whole number of full turns. Both shipped deployments use six. The [scenario tests](tests/scenarios.test.js) temporarily configure Thornford for two turns. [Browser checks](tools/browser.cjs) start that battle, reload during the second army’s final turn and finish it through the normal controls.
+
+`start` copies the limit into each battle. Use `s.turnLimit` for the footer, scenario dialog, final-turn rally score and the end of the second army’s rally phase. A later edit to the deployment affects new games only. `upgrade` assigns six to snapshots that predate the setting. The original `Infantry.turns` export retains that historical value for compatibility.
+
+### Future editions
+
+Before supporting a second edition, bind an edition ID to new battles. Treat missing IDs in old snapshots as `wfb3` in `upgrade`, preserve stored rosters and keep pending decisions on their original rules. Use separate save keys for new editions. Test a mid-decision reload and replay before offering an edition selector.
 
 ## Add or change a rule
 

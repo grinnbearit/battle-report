@@ -3,6 +3,8 @@ const assert=require('node:assert/strict')
 const B=require('../infantry')
 
 function checkPosition(s) {
+  assert.ok(Number.isSafeInteger(s.turnLimit) && s.turnLimit>=1,'invalid turnLimit '+s.turnLimit)
+  assert.ok(s.turn>=1 && s.turn<=s.turnLimit,'turn '+s.turn+' exceeds limit '+s.turnLimit)
   const live=B.live(s)
   const touching=(u,v)=>assert.ok(Math.abs(B.gap(u,v))<.0001,u.id+' separated from '+v.id)
   if(s.pending) {
@@ -40,11 +42,12 @@ function checkPosition(s) {
 
 function simulate(seed,scenario) {
   let s=B.start(seed,scenario),steps=0,cmd
+  const maxSteps=Math.max(250,s.turnLimit*45)
   try {
     checkPosition(s)
     while(s.winner===null) {
       cmd=B.plan(s)
-      assert.ok(steps<250,'battle did not end')
+      assert.ok(steps<maxSteps,'battle did not end')
       const r=B.play(s,cmd)
       assert.ifError(r.error)
       checkPosition(r.state)

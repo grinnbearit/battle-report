@@ -441,7 +441,7 @@ function createPanelsUI(ui) {
       return
     }
     const sequence=B.turnOrder.filter(i=>(i!==B.MAGIC || s.magic) && (i!==B.SHOOT || s.emplacements || s.units.some(u=>u.range)))
-    $('footer').innerHTML=`<div class="turn" >${banner(B.actor(s))}<div><div class="eyebrow">Turn ${s.turn} / 6</div>
+    $('footer').innerHTML=`<div class="turn" >${banner(B.actor(s))}<div><div class="eyebrow">Turn ${s.turn} / ${s.turnLimit??B.turns}</div>
       <h2>${B.sides[B.actor(s)]}</h2></div></div>
       <div class="phases">${s.winner!==null?'<h2>'+resultText()+'</h2>':sequence.map(i=>`<div class="phase ${s.phase===i?'current':''}">
       ${icon(sequence.indexOf(i)<sequence.indexOf(s.phase)?'check':phaseIcons[i],21)}${B.phases[i]}</div>`).join('<i></i>')}</div>
@@ -470,7 +470,7 @@ function createPanelsUI(ui) {
       face:`<h2>Turn freely</h2><label>Degrees<input id="amount" type="number" min="0" max="180" value="90" required></label>
         <div class="buttons">${button('left-turn','Left','paperbtn')}${button('issue-turn','Right','paperbtn active')}</div>`,
       scenario:`<h2>${battleName}</h2><p>Alderheim guards the road against the Red Fang Clan. ${s.characters?'Konrad Vale joins the Spearmen and Gruk Ironjaw joins the Orc Warriors. Each crown marks a general.':'This earlier deployment has no generals. Choose New battle to include them.'} ${s.magic?'Stars mark the wizards in the Swordsmen and Black Tusks.':'Choose New battle to add wizards.'} ${s.emplacements?'The Cannon and Stone Thrower fire during Shooting.':'Choose New battle to include war machines.'} A gold weapon marks the ordinary officer.</p>
-        <p>Score surviving troops after six turns. Each slain enemy general earns 50 points. A lead of more than 10% wins, otherwise the game is drawn (p. 142). Routers score nothing. Troops rallied on turn six count half. Break or destroy the entire opposing force to win early.</p>
+        <p>Score surviving troops after both armies finish turn ${s.turnLimit??B.turns}. Each slain enemy general earns 50 points. A lead of more than 10% wins, otherwise the game is drawn (p. 142). Routers score nothing. Troops rallied on turn ${s.turnLimit??B.turns} count half. Break or destroy the entire opposing force to win early.</p>
         ${B.sides.map((name,i)=>'<h3>'+name+'</h3><p>'+B.strength(s,i)+' troops standing · '+B.points(s,i)+' points</p>').join('')}
         <p>36″ × 24″ table. Woods slow movement. The ruined tower is impassable. The cart track and rocks are decorative.</p>
         <p><a href="prototype.html">Open the original prototype</a> · separate save</p>`,

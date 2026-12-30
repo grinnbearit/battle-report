@@ -46,7 +46,7 @@ const coverage={
   stone:['artillery.template','artillery'],
   blind:['artillery.scatter','artillery'],
   spike:['artillery.spike','artillery'],
-  victory:['infantry.points','infantry']
+  victory:['infantry.points','scenarios']
 }
 const index=['# Third edition implementation index','',
   'Each row points to a starting function and a relevant test suite. Follow the topic for the tabletop rule and scenario limits. A dash means there is no dedicated chapter.','',

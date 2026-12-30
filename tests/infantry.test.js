@@ -153,21 +153,6 @@ test('computer games terminate with legal formations, contacts and pursuits',()=
   const {simulate}=require('../tools/simulate')
   for(const scenario of ['field','flank']) for(let seed=0;seed<100;seed++) simulate(seed,scenario)
 })
-test('p. 142 · points account for equipment, routing, late rallies and the draw margin',()=>{
-  const s=B.start(1,'field',false)
-  assert.equal(B.points(s,0),306)
-  assert.equal(B.points(s,1),298.5)
-  s.turn=6
-  s.side=1
-  s.phase=4
-  assert.equal(end(s).winner,2)
-  orcs(s).routing=true
-  assert.equal(B.points(s,1),171)
-  assert.equal(end(s).winner,0)
-  orcs(s).routing=false
-  orcs(s).rallied=6
-  assert.equal(B.points(s,1),234.75)
-})
 test('pp. 64–65 · equal result holds, winning a round allows immediate expansion',()=>{
   const draw=engaged()
   spears(draw).charged=false

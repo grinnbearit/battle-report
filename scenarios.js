@@ -1,10 +1,12 @@
 // Both deployments share a roster. Place the regiments before adding heroes,
 // whose extra ranks move their centres while keeping the front edges fixed.
 function createScenarios({PHASE,regiment,cavalry,connect,addHero,general,magic,artillery}) {
+  // Saves predating scenario limits always ran for six full turns.
+  const legacyTurns=6
   /** @type {Scenario[]} */
   const scenarios=[
     {
-      id:'field',name:'Thornford',saveKey:'thornford-3e-v1',
+      id:'field',name:'Thornford',turnLimit:6,saveKey:'thornford-3e-v1',
       href:'index.html',description:'Open the original deployment',
       deployment:'The armies deploy at Thornford.',
       opening:'Alderheim declares charges first.',
@@ -20,7 +22,7 @@ function createScenarios({PHASE,regiment,cavalry,connect,addHero,general,magic,a
       }
     },
     {
-      id:'flank',name:'Flank attack',saveKey:'thornford-flank-v1',
+      id:'flank',name:'Flank attack',turnLimit:6,saveKey:'thornford-flank-v1',
       href:'index.html?battle=flank',description:'Join a fight on the orcs’ flank',
       deployment:'The Spearmen pin the Orc Warriors to their front.',
       opening:'The Swordsmen have a clear flank.',
@@ -41,11 +43,13 @@ function createScenarios({PHASE,regiment,cavalry,connect,addHero,general,magic,a
   /** @returns {BattleState} */
   function start(seed=1,scenario='field',archers=true,mounted=archers,characters=mounted,books=characters?magic.defaults:null,engines=!!books && characters) {
     const layout=scenarioFor(scenario)
+    const {turnLimit}=layout
+    if(!Number.isSafeInteger(turnLimit) || turnLimit<1) throw new RangeError('Expected a positive whole number of turns.')
     const pike=regiment('pike','Spearmen',0,'spear',0,0,6,3,1,true)
     const guard=regiment('guard','Swordsmen',1,'sword',0,0,6,3,1,true)
     const orc=regiment('orc','Orc Warriors',4,'axe',0,0,5,3,1,true)
     const tusk=regiment('tusk','Black Tusks',5,'great',0,0,6,3,1,false)
-    const s={scenario:layout.id,seed,turn:1,side:0,phase:PHASE.CHARGE,pending:null,declarations:[],winner:null,units:[pike,guard,orc,tusk]}
+    const s={scenario:layout.id,seed,turn:1,turnLimit,side:0,phase:PHASE.CHARGE,pending:null,declarations:[],winner:null,units:[pike,guard,orc,tusk]}
     const bow=archers && regiment('bow','Archers',2,'bow',0,0,8,1,1,false)
     const redbow=archers && regiment('redbow','Orc Bowmen',6,'bow',0,0,8,1,1,false)
     layout.place({pike,guard,orc,tusk,bow,redbow},mounted,books)
@@ -71,6 +75,6 @@ function createScenarios({PHASE,regiment,cavalry,connect,addHero,general,magic,a
     if(engines) artillery.deploy(s)
     return s
   }
-  return {scenarios,scenarioFor,start}
+  return {scenarios,scenarioFor,start,legacyTurns}
 }
 if(typeof module!=='undefined') module.exports=createScenarios

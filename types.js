@@ -159,6 +159,7 @@
  * @typedef {Object} Scenario
  * @property {'field' | 'flank'} id
  * @property {string} name
+ * @property {number} turnLimit
  * @property {string} saveKey
  * @property {string} href
  * @property {string} description
@@ -174,6 +175,7 @@
  * @property {number} seed
  * @property {number[]} [dice]
  * @property {number} turn
+ * @property {number} turnLimit
  * @property {0 | 1} side
  * @property {number} phase
  * @property {PendingDecision | null} pending
@@ -238,7 +240,6 @@
  * @property {number[]} turnOrder
  * @property {number} width
  * @property {number} height
- * @property {number} turns
  * @property {TerrainFeature[]} terrain
  * @property {Object<string, any>} races
  * @property {Object<string, any>} weapons
