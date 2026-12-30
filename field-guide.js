@@ -82,6 +82,24 @@ const FieldGuide=(()=>{
     ['leg','Leg Breaking','148, 155',
       'For 1 MP, pick an individual of Toughness 4 or less within 24″ regardless of normal missile protection. A successful magic save prevents injury. A failed save removes an ordinary soldier. A character moves at half speed after one break and cannot move after a second.',
       'Select the regiment for an ordinary casualty or the named character to injure them. T5 protects Gruk. A slower character limits the pace of the whole formation until they leave. Cavalry uses the rider as the target. Target a fighting trooper during the combat decision so a casualty counts towards the score. Character injuries cause no wounds and resolve in Magic.'],
+    ['engines','War machines & crews','105–107, 109–110',
+      'Three crew can drag a light stone thrower or wheeled cannon 1″ per crew member, up to 3″ in Movement only. Avoid difficult ground and obstacles. Losing one crew member still allows normal fire. Losing two means firing every other turn. With nobody left the machine falls silent.',
+      'We field one three-crew machine per army. The cannon costs 30 plus three human gunners at 10 each. The stone thrower costs 15 plus three orcs at 10½ each. Each crew member has a hand weapon and no armour. The dots show crew left. Select Drag or Pivot during Movement. Both use 90° arcs and fire during Shooting. No reserves, charges, replacement crew, attached characters or batteries. We count an alternate shot from the last discharge, including a reaction.'],
+    ['cannon','Cannon fire & heat','109–110',
+      'Trace a 48″ line from the muzzle. Each rank crossed takes two hits. A flank shot can cross files instead. Stop after six ranks in total. Each inch of woods consumes two ranks of penetration. Buildings stop the ball. The three-crew cannon starts at S7 and loses one Strength per full 12″. Apply −3 to armour and D4 wounds per unsaved hit. Excess wounds never carry to another model.',
+      'Tap an aim point or select a centre, then confirm Fire cannon. The ball continues through friends and enemies. We count occupied rows or files according to the dominant direction and measure Strength to the first contact with each regiment. Attached characters shelter behind the rank and file. No hills, walls or building damage. We allow the wheeled gun to fire after moving because the cannon entry has no move-and-fire ban.'],
+    ['heat','Heat & explosions','110',
+      'The first shot of the game adds no heat. Each later shot adds one. Before firing with heat, roll D6 and add one per heat point beyond the first. On a total of 6 or more the gun explodes and every crew member takes an automatic hit. Each turn without firing removes one heat point.',
+      'The test uses heat before the attempt. Two consecutive shots leave one heat, so the third risks bursting on 6. To cool, finish a friendly turn without firing. Reaction shots count as discharges. The book gives no separate explosion Strength here, so we use muzzle Strength 7. A burst gun cannot fire again.'],
+    ['stone','Stone thrower & scatter','92, 107–109',
+      'Moving or turning the thrower prevents firing that turn. Aim 12–48″ away within the forward 90°. Place a 1″ radius circle even over a rear rank or a character. Roll D20. On 13–20 the stone lands on target. Results 1–12 give the clock direction from the firing line, with 12 long, 6 short and 3 right. Scatter 2D6″ up to half the measured range.',
+      'In Shooting, tap the field or choose a unit centre, then confirm Loose stone. We show the minimum arc because the centre must be legal. Every base even partly under the final circle takes one S5 hit with −2 to armour and D4 wounds. Characters resolve separately. Troop hits can kill at most one model each. Both armies can be hit. A machine under the template is also disabled on a 6. The report shows the aim, landing and dice.'],
+    ['blind','Speculative fire','108–109',
+      'The crew may lob a stone at an unseen point. If the D20 indicates deviation, roll 2D12″ instead of 2D6″. The shot can fall inside minimum range but no closer than 4″ to the thrower.',
+      'We trace sight to the selected point. An intervening formation, tower or blocking wood makes the shot speculative automatically. A speculative undershoot stops at least 4″ from the thrower. The normal half-range cap applies to visible shots only.'],
+    ['spike','Defending an engine','59, 106–107, 110',
+      'Gunners have soft cover against missiles (−1 to hit). The crew fight in contact and leave the engine behind if driven away. Victorious crew can stay with the machine. When charged, cannon crew can attempt to spike their weapon on 2+ instead of fleeing or shooting. A spiked gun cannot be used again.',
+      'Stand, run away, try reaction fire or choose Spike & stand. Reaction fire needs Leadership, enough starting distance and a legal shot towards the charger. Automatic artillery hits have no hit roll to modify. Crew always stay with a winning engine. A push-back concedes the machine. Flight or a wipeout leaves a marker, captured on enemy contact. Only crew and usable manned engines score. No detaching guards, recapture, destruction rolls, hauling or reusing trophies.'],
     ['victory','Scoring the battle','82–83, 142',
       'Compare surviving troop points. Routers score nothing and a unit rallied on the last turn counts half. A lead of 10% or less is a draw.',
       'Alderheim moves first on a 36″ × 24″ table. Play six full turns or break the opposing army. Each survivor scores its profile and equipment cost. Add 50 points for slaying the enemy general. Driving a general off the field earns no kill bonus. No scenery objectives, trophies or standards. The computer knows distances and chooses its own shots.']
@@ -89,6 +107,7 @@ const FieldGuide=(()=>{
   // A step is a real command. The same command boundary and dice log serve lessons and battles.
   const step=(text,label,kind,id,target,value)=>({text,label,cmd:{kind,id,target,value}})
   const cast=(text,label,id,spell,target,options={})=>({text,label,cmd:{kind:'cast',id,spell,target,...options}})
+  const bombard=(text,label,id,x,y)=>({text,label,cmd:{kind:'bombard',id,x,y}})
   const chapters=[
     ['move','The road to Thornford','move','steps','Spend movement on the advance and the wheel.',[
       step('Spearmen wear light armour and carry shields. That leaves 3½″. Advance 1″ along the road.','Advance 1″','move','pike',null,1),
@@ -179,9 +198,66 @@ const FieldGuide=(()=>{
     ['battle-magic','Fire in the front rank','fireball','fight','Change the result of a melee before the losing side gives ground.',[
       step('The Swordsmen and Black Tusks are locked in combat. Both wizards are in front. Resolve the ordinary blows first.','Resolve blows','fight','guard'),
       cast('The blows left the score level. Elsa was unharmed. Spend this turn’s casting attempt now to add Fire Ball wounds to her side’s score.','Cast into combat','guard','fireball','tusk')],
-      'Two wounds turn a draw into a win. A wizard in a rear rank would risk hitting friends. Elsa will have no second attempt in Magic.']
+      'Two wounds turn a draw into a win. A wizard in a rear rank would risk hitting friends. Elsa will have no second attempt in Magic.'],
+    ['cannon','Through the ranks','cannon','shoot','Drag a cannon and send one ball through two formations.',[
+      step('Three gunners can drag the wheeled cannon up to 3″. Move it 1″ towards the orcs.','Drag 1″','move','cannon',null,1),
+      step('This cannon may fire after moving. End Movement. No archers are needed for a Shooting phase.','End movement','end'),
+      bombard('Aim down the centre. The line continues through the first unit. Each rank costs one of six and takes two automatic hits.','Fire cannon','cannon',18,14)],
+      'Three ranks of Orc Warriors take six S7 hits. The remaining three ranks reach the Black Tusks at S6. Open the report for damage and D4 wound rolls.'],
+    ['heat','A hot barrel','heat','fight','See how repeated shots can destroy the gun.',[
+      bombard('The cannon already has two heat. Waiting a turn would cool it by one. Risk a shot now and a 5 or 6 will burst it.','Risk another shot','cannon',18,14)],
+      'The heat die shows 5. The extra heat adds one, so the gun bursts before firing. All three gunners take hits. The surviving crew can still fight.'],
+    ['stone','Under the template','stone','shoot','Drop a stone into the middle ranks of the Swordsmen.',[
+      bombard('The orc crew held still. The aim point is beyond 12″, in sight and inside their arc. Roll D20 for a direct hit on 13 or more.','Loose stone','stone',18,17)],
+      'A 16 lands the stone exactly on target. Every base touched by the 1″ radius circle takes an S5 hit. Each unsaved hit inflicts D4 wounds on that model alone.'],
+    ['blind','Over friendly heads','blind','army','Fire at an unseen point and follow the clock-face scatter.',[
+      bombard('Orc Warriors block sight of the Spearmen. The thrower can still try a speculative shot. A miss scatters 2D12″.','Fire blind','stone',18,17)],
+      'A 6 means six o’clock, back towards the thrower. A 4 and 3 bring the stone 7″ short, onto the orcs themselves. The cross marks the aim and the circle shows the impact.'],
+    ['spike','Spike the gun','spike','shield','Deny a cannon to charging orcs.',[
+      step('The orcs have declared a charge. The gunners could risk reaction fire or abandon the gun. Instead try to disable it and stand.','Spike & stand','spike','cannon')],
+      'A 4 spikes the cannon permanently. The crew stay to meet the charge. Their hand weapons are still available for the coming melee.']
   ].map(([id,title,topic,glyph,summary,steps,result])=>({id,title,topic,glyph,summary,steps,result}))
   function setup(B,id) {
+    if(['cannon','heat','stone','blind','spike'].includes(id)) {
+      const s=B.start(9,'field',false,false,false,null,true)
+      const deployment=s.units
+      const place=(id,y,a)=>Object.assign(deployment.find(f=>f.id===id),{x:18,y,a})
+      const gun=place('cannon',22,0),orc=place('orc',14,180)
+      const ones=Array(70).fill(1)
+      s.units=[gun,orc,place('tusk',5,180)]
+      s.phase=B.SHOOT
+      s.dice=[2,2,1,1,1,1,3,1,2,2,1,1,1,1,2,4,...ones]
+      if(id==='cannon') s.phase=1
+      if(id==='heat') {
+        s.turn=4
+        gun.heat=2
+        gun.lastShot=4
+        s.dice=[5,4,1,1,3,...ones]
+      }
+      if(id==='stone' || id==='blind') {
+        s.side=1
+        const thrower=place('stone',3,180)
+        const target=place(id==='stone'?'guard':'pike',17,0)
+        s.units=[thrower,target]
+        s.dice=[16,6,4,5,...ones]
+        if(id==='blind') {
+          orc.y=10
+          s.units.push(orc)
+          s.dice=[6,4,3,5,4,...ones]
+        }
+      }
+      if(id==='spike') {
+        gun.y=18
+        orc.y=10
+        s.phase=0
+        s.side=1
+        s.units=[gun,orc]
+        s.dice=[4,...ones]
+        s.declarations=[{id:'orc',target:'cannon'}]
+        return B.play(s,{kind:'end'}).state
+      }
+      return s
+    }
     if(['fireball','resist','recover','battle-magic'].includes(id)) {
       const s=B.start(33,'field',false,false,false,B.magic.defaults)
       const a=B.unit(s,'guard'),b=B.unit(s,'tusk')

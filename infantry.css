@@ -37,8 +37,9 @@
  .third .turn h2{font-size:14px}
  .third footer{gap:4px}
  .third footer .gold{min-width:0;padding:0 8px;font-size:14px}
- .third #table{height:66.667vw}
- .third #tools{left:5px;top:5px}
+ .third #table{height:calc(66.667vw + 36px)}
+ .third #tools{left:0;right:0;top:0;height:36px;align-items:center;justify-content:space-between;background:#e5d7b8;padding:0 6px;box-shadow:0 1px 3px #41280988}
+ .third #tools .cluster button{height:27px}
  .third .turns button{font-size:13px}
  .third .unitname{font-size:25px}
  .third #notice{bottom:4px}
@@ -164,12 +165,9 @@
 .third .book .close{padding:4px}
 .third .buttons:has([data-do^="redirect-"]){grid-template-columns:1fr}
 @media(max-width:600px){
- .third #tools{gap:3px;flex-direction:column;align-items:flex-start}
  .third #tools .cluster button{width:27px}
  .third #tools #zoom{width:40px}
  .third .folio{font-size:19px}
- .third #tools .cluster:last-child{flex-direction:column}
- .third #tools .cluster:last-child button+button{border-left:0;border-top:1px solid var(--line)}
 }
 
 .third .mount{margin-top:10px;border-left:3px solid var(--red);padding:6px 10px;background:#84613110;font:13px/1.55 var(--ui);color:#594c39}
@@ -198,3 +196,10 @@
 .third .spellbooks select{width:100%;margin-bottom:4px}
 .third .magicpoints{display:flex;gap:8px;align-items:center;justify-content:space-between;font:600 14px var(--ui);margin-bottom:8px}
 @media(min-width:1050px) and (max-width:1350px){.third .phases i{display:none}}
+.third .portrait.engine-art{background:none;color:var(--ink)}
+.third .battery{padding:8px 10px;font-size:13px}
+.third .battery b{color:var(--red)}
+.third .gun-orders .buttons{gap:6px}
+.third .gun-orders .buttons .gold{grid-column:1/-1;justify-content:center}
+.third .gun-orders [data-do=unlay]{grid-column:1/-1}
+.third .gun-orders .hint{margin-top:7px}

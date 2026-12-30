@@ -189,7 +189,7 @@ const Infantry = (() => {
   }
   function joinPath(s,u,v) {
     if(!u?.solo || !ready(s,u) || ![1,3].includes(s.phase) || !v?.n || v===u || v.side!==u.side ||
-       v.hero || v.routing || v.pursuing || v.unformed || engaged(v)) return
+       v.hero || v.engine || v.routing || v.pursuing || v.unformed || engaged(v)) return
     const p={...v}
     addHero(p,u.hero)
     const clearance=s.phase===3?4:1
@@ -215,7 +215,7 @@ const Infantry = (() => {
     e.arrow=[u.x,u.y,v.x,v.y]
   }
 
-  function start(seed=1,scenario="field",archers=true,mounted=archers,characters=mounted,books=characters?magic.defaults:null) {
+  function start(seed=1,scenario="field",archers=true,mounted=archers,characters=mounted,books=characters?magic.defaults:null,engines=!!books && characters) {
     const s={scenario,seed,turn:1,side:0,phase:0,pending:null,declarations:[],winner:null,units:[
       regiment('pike','Spearmen',0,'spear',12.25,16.9,6,3,1,true),
       regiment('guard','Swordsmen',1,'sword',23.65,18.2,6,3,1,true),
@@ -266,6 +266,7 @@ const Infantry = (() => {
       addHero(unit(s,'guard'),magic.wizard(0,books[0]))
       addHero(unit(s,'tusk'),magic.wizard(1,books[1]))
     }
+    if(engines) artillery.deploy(s)
     return s
   }
 
@@ -305,10 +306,10 @@ const Infantry = (() => {
   }
 
   // A fixed stream can be supplied to reproduce rulebook examples in tests.
-  function die(s) {
+  function die(s,sides=6) {
     if(s.dice?.length) return s.dice.shift()
     s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0
-    return 1+Math.floor(s.seed*6/4294967296)
+    return 1+Math.floor(s.seed*sides/4294967296)
   }
   function test(s,e,u,name,stat='ld',bonus=0) {
     const nervous=u.mount?.attack==='gore' && ['rout','missile rout','panic'].includes(name)
@@ -322,7 +323,7 @@ const Infantry = (() => {
     return pass
   }
   function reservable(s,u) {
-    return !engaged(u) && !u.routing && !u.pursuing && !u.unformed && !u.noReserve && !rough(u) &&
+    return !u.engine && !engaged(u) && !u.routing && !u.pursuing && !u.unformed && !u.noReserve && !rough(u) &&
       !live(s).some(v=>v!==u && (v.side!==u.side || v.routing) && gap(u,v)<=4+eps)
   }
   function ready(s,u) {
@@ -332,6 +333,7 @@ const Infantry = (() => {
     if(u.side!==s.side || u.done) return false
     if(s.phase===2) return engaged(u)
     if(engaged(u) || u.routing || u.pursuing || u.unformed) return false
+    if(u.engine) return s.phase===1 || s.phase===SHOOT && !artillery.blocked(s,u)
     if(s.phase===SHOOT) return !!u.range && u.chargedTurn!==round(s)
     if(!u.m) return false
     if(s.phase===0) return !u.evaded && (u.files>1 || u.solo) && !s.declarations.some(d=>d.id===u.id)
@@ -460,7 +462,7 @@ const Infantry = (() => {
     })
   }
   function targets(s,u) {
-    if(engaged(u)) return []
+    if(u.engine || engaged(u)) return []
     return enemies(s,u).filter(v=>!v.routing && !v.pursuing && visible(s,u,v))
   }
   const edgeName=face=>Math.abs(face)===180?'rear':face?'flank':'front'
@@ -605,9 +607,14 @@ const Infantry = (() => {
   function respond(s,cmd,e) {
     const d=s.declarations.shift(),u=unit(s,d.id),v=unit(s,d.target)
     const evaded=cmd.kind==='evade'
+    if(cmd.kind==='spike') {
+      const error=artillery.spike(s,e,v)
+      if(error) return error
+    }
     if(evaded) {
       if(engaged(v)) return 'An engaged regiment cannot run from a new charge.'
       if(v.unformed) return 'An unformed unit must stand.'
+      artillery.abandon(s,e,v)
       if(test(s,e,v,'evade')) v.evaded=true
       else {v.routing=true;v.broke=round(s)}
       flee(s,v,bearing(u,v),e)
@@ -631,12 +638,15 @@ const Infantry = (() => {
       v.reacted=round(s)
       if(test(s,e,v,'stand and shoot')) {
         v.firedAtCharge=round(s)
-        volley(s,e,v,u,true)
+        if(v.engine) {
+          const error=artillery.fire(s,e,v,{x:u.x,y:u.y,risk:cmd.risk})
+          if(error) return error
+        } else volley(s,e,v,u,true)
       } else e.message=v.name+' fail to fire and stand.'
     }
     const fireMessage=e.message
     if(u.n && !u.routing) {
-      charge(s,u,v,e,evaded)
+      charge(s,u,v,e,evaded || !v.n || v.routing)
       if(fireMessage) e.message=fireMessage+' '+e.message
     }
     if(!s.pending) nextDeclaration(s,e)
@@ -730,9 +740,10 @@ const Infantry = (() => {
   }
   const shotTargets=(s,u)=>enemies(s,u).filter(v=>shots(s,u,v).length)
   function fireRestriction(s,u,v) {
-    if(!u?.range || !v?.n || u.unformed || engaged(u)) return 'This unit cannot fire at chargers.'
+    if(!(u?.range || u?.engine) || !v?.n || u.unformed || engaged(u)) return 'This unit cannot fire at chargers.'
     if(u.reacted===round(s)) return 'Already attempted reaction fire this turn.'
     if(gap(u,v)<=v.m+eps) return 'Too close. Chargers started within half their charge allowance.'
+    if(u.engine) return artillery.blocked(s,u) || artillery.aim(s,u,v).error || ''
     if(v.solo && !shots(s,u,v).some(l=>!l.sheltered || l.d<=u.range/2+eps)) return 'No eligible shot at the character.'
     if(!shots(s,u,v).length) return 'No clear shot in the forward arc. Turning prevents fire.'
     return ''
@@ -777,6 +788,7 @@ const Infantry = (() => {
       if(reaction) reasons.push('charging target')
       if(l.d>u.range/2+eps) reasons.push('long range')
       if(l.cover) reasons.push('woods')
+      if(v.engine && v.disabled!=='Burst') reasons.push('engine cover')
       const key=reasons.join(', ')+l.rear
       if(!shotsByType.has(key)) shotsByType.set(key,{reasons,rear:l.rear,count:0})
       shotsByType.get(key).count++
@@ -1084,7 +1096,7 @@ const Infantry = (() => {
   function breakUnits(s,e,broken) {
     if(!broken.length) return
     // Test nearby troops at the original position, before any flight (p. 73).
-    const mark=u=>{u.routing=true;u.broke=round(s);u.done=true}
+    const mark=u=>{artillery.abandon(s,e,u);u.routing=true;u.broke=round(s);u.done=true}
     broken.forEach(mark)
     for(const u of broken) {
       if(!engaged(u)) continue
@@ -1115,6 +1127,9 @@ const Infantry = (() => {
         if(engaged(u)) {
           freeHack(s,e,u,v,count,mounts,false,hero)
           e.notes.push(u.name+' stay in contact with '+opponents(s,u).map(f=>f.name).join(' and ')+'. No pursuit (p. 70).')
+        } else if(u.engine) {
+          freeHack(s,e,u,v,count,mounts,false,hero)
+          e.notes.push(u.name+' crew stay with their engine.')
         } else if(v.n) route.choices.push({id:u.id,count,mounts,hero})
       }
       if(v.n) routes.push(route)
@@ -1242,12 +1257,20 @@ const Infantry = (() => {
       if(blocked) break
       d=step
     }
-    for(const f of group) Object.assign(f,offset(f,d,a))
+    for(const f of group) {
+      if(d && f.side!==winner) artillery.abandon(s,e,f,true)
+      if(!f.engine) Object.assign(f,offset(f,d,a))
+    }
     e.arrow=[origin.x,origin.y,v.x,v.y]
     e.message+=' '+(winners.length>1?sides[winner]:u.name)+' push back '+fmt(d)+'.'
     e.notes.push('Follow-up gives +1 to hit and +1 to combat result next round (pp. 62–65).')
     for(const f of group) if(f.side!==winner) f.pushed=f.yielded=true
     for(const f of winners) {
+      if(f.engine) {
+        for(const v of opponents(s,f)) disconnect(f,v)
+        e.notes.push(f.name+' crew hold their ground instead of following up.')
+        continue
+      }
       f.follow=true
       if(led(f) && Object.values(f.contacts).includes(0) && f.files<f.n && !rough(f)) {
         const p=size({...f,files:Math.min(f.n,f.files+4)})
@@ -1586,7 +1609,13 @@ const Infantry = (() => {
       rally(s,e)
       e.message=e.notes.join(' ') || 'No units to rally.'
     } else {
-      for(const u of own(s)) u.evaded=u.noReserve=false
+      for(const u of own(s)) {
+        u.evaded=u.noReserve=false
+        if(u.engine==='cannon' && u.heat && !u.disabled && u.lastShot!==round(s)) {
+          u.heat--
+          e.notes.push('Cannon cools to '+u.heat+' heat.')
+        }
+      }
       if(s.turn===turns && s.side===1) {finish(s,true);e.message='The field falls silent.';return}
       s.side=1-s.side
       if(!s.side) s.turn++
@@ -1608,7 +1637,7 @@ const Infantry = (() => {
   const strength=(s,side)=>own(s,side).reduce((n,u)=>n+(u.routing?0:u.n),0)
   // No scenery objectives or standards. Include the half-value final turn rally.
   const points=(s,side)=>own(s,side).reduce((n,u)=>{
-    const value=u.points*(u.n-Number(!!u.hero))+(u.hero?.points||0)
+    const value=u.points*(u.n-Number(!!u.hero))+(u.hero?.points||0)+artillery.value(u)
     return n+(u.routing?0:value*(u.rallied===turns ? .5 : 1))
   },s.slain?.[1-side]?50:0)
   function finish(s,forced=false) {
@@ -1638,7 +1667,7 @@ const Infantry = (() => {
         settleCombat(s,e,result)
       }
       else if(['challenge','answer'].includes(s.pending.kind)) error=challenge(s,e,cmd)
-      else if(s.pending.kind==='response' && ['stand','evade','fire'].includes(kind)) error=respond(s,cmd,e)
+      else if(s.pending.kind==='response' && ['stand','evade','fire','spike'].includes(kind)) error=respond(s,cmd,e)
       else if(s.pending.kind==='redirect' && ['redirect','continue'].includes(kind)) error=redirect(s,e,cmd)
       else if(s.pending.kind==='pursuit' && ['pursue','restrain'].includes(kind)) pursuit(s,e,kind)
       else if(s.pending.kind==='expand' && ['expand','keep'].includes(kind)) {
@@ -1655,6 +1684,8 @@ const Infantry = (() => {
     } else if(kind==='end') error=endPhase(s,e)
     else if(['lead','leave','handover','rear','front'].includes(kind)) error=command(s,u,kind,e)
     else if(!ready(s,u)) return {error:'That unit cannot act now.'}
+    else if(u.engine && s.phase===1) error=artillery.move(s,e,u,cmd)
+    else if(u.engine && s.phase===SHOOT && kind==='bombard') error=artillery.fire(s,e,u,cmd)
     else if(s.phase===MAGIC) error=magic.cast(s,e,u,cmd)
     else if(s.phase===0 && kind==='declare' && targets(s,u).includes(v)) {
       s.declarations.push({id,target})
@@ -1669,6 +1700,7 @@ const Infantry = (() => {
     else if(s.phase===1 || s.phase===3) error=manoeuvre(s,u,cmd,e)
     else error='That order is unavailable.'
     if(error) return {error}
+    artillery.update(s,e)
     finish(s)
     return {state:s,entry:e}
   }
@@ -1689,7 +1721,9 @@ const Infantry = (() => {
     if(s.pending?.kind==='redirect') return {kind:'redirect',id:s.pending.id,target:s.pending.choices[0]}
     if(s.pending?.kind==='response') {
       const {id,target}=s.pending
-      return {id,kind:fireRestriction(s,unit(s,id),unit(s,target))?'stand':'fire'}
+      const defender=unit(s,id),charger=unit(s,target)
+      const stand=fireRestriction(s,defender,charger) || defender.engine && artillery.aim(s,defender,charger).risk
+      return {id,kind:stand?'stand':'fire'}
     }
     if(s.pending) return {id:s.pending.id,kind:{response:'stand',pursuit:'pursue',expand:'keep'}[s.pending.kind]}
     if(s.phase===0 && !s.declarations.length) {
@@ -1701,6 +1735,11 @@ const Infantry = (() => {
     const id=u.id
     if(s.phase===SHOOT) {
       for(const f of own(s).filter(f=>ready(s,f))) {
+        if(f.engine) {
+          const shot=artillery.plan(s,f)
+          if(shot) return shot
+          continue
+        }
         const v=shotTargets(s,f).filter(t=>!engaged(t) && !t.routing && shots(s,f,t).some(l=>l.d<=f.range))
           .sort((a,b)=>gap(f,a)-gap(f,b))[0]
         if(v) return {kind:'shoot',id:f.id,target:v.id}
@@ -1719,6 +1758,13 @@ const Infantry = (() => {
     }
     if(s.phase===2) return {kind:'fight',id}
     const target=enemies(s,u).filter(f=>!f.routing&&!f.pursuing).sort((a,b)=>gap(u,a)-gap(u,b))[0]
+    if(u.engine) {
+      if(!u.disabled && !artillery.plan(s,u) && target && u.shifted!==round(s)) {
+        const turn={kind:'turn',id,value:wrap(bearing(u,target)-u.a)}
+        if(Math.abs(turn.value)>45 && !play(s,turn).error) return turn
+      }
+      return {kind:'hold',id}
+    }
     if(u.solo) {
       const ally=own(s).find(f=>joinPath(s,u,f))
       if(ally) return {kind:'join',id,target:ally.id}
@@ -1741,7 +1787,11 @@ const Infantry = (() => {
   const magic=(typeof module!=='undefined'?require('./magic'):createMagic)({
     round,die,live,own,unit,gap,baseAt,heroSlot,engaged,engagement,opponents,lane,terrain,proj,scatter,
     pool,toDamage,casualties,loseHero,disconnect,closeRanks,breakUnits,test,clearPursuit})
-  return {magic,MAGIC,heroSlot,heroOrders,joinPath,leadership,led,officer,centre,start,play,plan,SHOOT,turnOrder,shots,shotTargets,fireRestriction,upgrade,engaged,engagement,opponents,allocations,edgeName,faceOf,phases,sides,turns,actor,unit,own,enemies,ready,live,targets,remaining,
+  const artillery=(typeof module!=='undefined'?require('./artillery'):createArtillery)({
+    width,height,round,die,live,own,regiment,size,baseAt,heroSlot,lane,interval,terrain,extent,
+    offset,bearing,proj,wrap,gap,rough,obstruction,engaged,engagement,opponents,disconnect,closeRanks,
+    clearPursuit,toDamage,pool,test,casualties,loseHero,breakUnits,magic,fmt})
+  return {artillery,magic,MAGIC,heroSlot,heroOrders,joinPath,leadership,led,officer,centre,start,play,plan,SHOOT,turnOrder,shots,shotTargets,fireRestriction,upgrade,engaged,engagement,opponents,allocations,edgeName,faceOf,phases,sides,turns,actor,unit,own,enemies,ready,live,targets,remaining,
     width,height,offset,proj,wrap,gap,extent,terrain,rough,fmt,chargePath,initiative,profile,rankBonus,
     toHit,toDamage,fighters,strength,points,reservable,wheel,travel}
 })()

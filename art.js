@@ -73,3 +73,33 @@ function compass() {
   ${Array.from({length:8},(_,i)=>`<g transform="rotate(${i*45}) scale(${i%2?.66:1})"><path d="M0-47 7 0H0Z"/><path d="M0-47-7 0H0Z" fill="#f6e7be"/></g>`).join('')}
   <circle r="4" fill="#f6e7be"/><text y="-49" x="0" stroke="none" font-size="18" font-weight="bold" text-anchor="middle">N</text></svg>`
 }
+
+// Battery counters face up in the formation’s local coordinates.
+function engineDevice(key) {
+  const carriage='<path d="M-11-2H11M-8-6V4M8-6V4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'
+  return carriage+(key==='cannon'?
+    '<path d="M-4-10H4V-7H3L4 3 2 5 1 10H-1L-2 5-4 3-3-7H-4Z" fill="currentColor" stroke="#2a2923"/><path d="M-2-5H2M-3 1H3" stroke="#473224"/>':
+    '<path d="M-6 9V-7H6V9ZM0 7V-6" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cy="-7" r="4.5" stroke="#36291c" fill="currentColor"/><circle cy="-7" r="2" fill="#35291c"/>')
+}
+function engineCounter(u,w,h) {
+  const crew=Array.from({length:u.n},(_,i)=>`<circle cx="${(i-(u.n-1)/2)*10}" cy="${h/2-6}" r="3.6" fill="#ffe299" stroke="#352417"/>`).join('')
+  return `<rect x="${1-w/2}" y="${1-h/2}" width="${w-2}" height="${h-2}" fill="url(#${u.side?'red':'blue'})" stroke="#edd39e"/>
+    <g color="#fff0c8" transform="translate(0 -5) scale(${Math.min(w/26,(h-13)/24)})">${engineDevice(u.engine)}</g>
+    ${crew}${u.disabled?'<path d="M-14-16 14 13M14-16-14 13" stroke="#f7a060" stroke-width="5"/>':''}`
+}
+function enginePortrait(key) {
+  const wheel=(x,y,r)=>`<g transform="translate(${x} ${y})"><circle r="${r}" fill="#e9d5aa" stroke-width="4"/>
+    ${Array.from({length:6},(_,i)=>`<path transform="rotate(${30*i})" d="M-${r} 0H${r}" stroke-width="1.5"/>`).join('')}
+    <circle r="4" fill="#b58b46"/></g>`
+  const gun=`<path d="M9 77 11 71 50 48 63 59 20 78Z" fill="#ba8e4c"/>
+    <g transform="translate(57 45) rotate(-23)"><path d="M-28 0-23-9 26-6 27-8H34V8H27L26 6-23 9Z" fill="#4e4f49"/>
+    <path d="M-17-6 23-4M-12 6 23 4" stroke="#eee0b9" stroke-width="1.5"/>
+    <path d="M-19-9V9M-14-9V9M18-7V7" stroke-width="3"/><ellipse cx="33" rx="2.5" ry="7"/></g>
+    ${wheel(47,62,19)}`
+  const stone=`<path d="M12 69H88V76H12ZM23 68 51 25 79 68H71L51 37 31 68Z" fill="#ad8040"/>
+    <path d="M81 69 24 22 28 17 88 65Z" fill="#be995d"/><circle cx="25" cy="16" r="9" fill="#675e4b"/>
+    <path d="M12 17Q20 32 35 24" fill="none" stroke-width="5"/><path d="M23 23 18 66M29 26 22 68" stroke-width="1"/>
+    ${wheel(25,72,10)}${wheel(76,72,10)}<circle cx="51" cy="43" r="4" fill="#ece0ba"/>`
+  return `<svg class="portrait engine-art" viewBox="0 0 100 100" aria-hidden="true"><g stroke="#32291e" stroke-linejoin="round" stroke-width="2.3">
+    <path d="M9 82H93M19 86H73M30 89H59" stroke-width="1"/>${key==='cannon'?gun:stone}</g></svg>`
+}

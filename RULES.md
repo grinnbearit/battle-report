@@ -21,6 +21,11 @@ Page numbers refer to the printed third-edition book. Each topic gives the table
 15. [A contest of wills](index.html#lesson=resist) — Enhance an attack and answer with a personal save.
 16. [The price of failure](index.html#lesson=recover) — Use Intelligence when magic points run low, then rest.
 17. [Fire in the front rank](index.html#lesson=battle-magic) — Change the result of a melee before the losing side gives ground.
+18. [Through the ranks](index.html#lesson=cannon) — Drag a cannon and send one ball through two formations.
+19. [A hot barrel](index.html#lesson=heat) — See how repeated shots can destroy the gun.
+20. [Under the template](index.html#lesson=stone) — Drop a stone into the middle ranks of the Swordsmen.
+21. [Over friendly heads](index.html#lesson=blind) — Fire at an unseen point and follow the clock-face scatter.
+22. [Spike the gun](index.html#lesson=spike) — Deny a cannon to charging orcs.
 
 ## The turn & measuring
 
@@ -291,6 +296,66 @@ For 1 MP, pick an individual of Toughness 4 or less within 24″ regardless of n
 **In this game**
 
 Select the regiment for an ordinary casualty or the named character to injure them. T5 protects Gruk. A slower character limits the pace of the whole formation until they leave. Cavalry uses the rider as the target. Target a fighting trooper during the combat decision so a casualty counts towards the score. Character injuries cause no wounds and resolve in Magic.
+
+## War machines & crews
+
+**Printed pages 105–107, 109–110**
+
+Three crew can drag a light stone thrower or wheeled cannon 1″ per crew member, up to 3″ in Movement only. Avoid difficult ground and obstacles. Losing one crew member still allows normal fire. Losing two means firing every other turn. With nobody left the machine falls silent.
+
+**In this game**
+
+We field one three-crew machine per army. The cannon costs 30 plus three human gunners at 10 each. The stone thrower costs 15 plus three orcs at 10½ each. Each crew member has a hand weapon and no armour. The dots show crew left. Select Drag or Pivot during Movement. Both use 90° arcs and fire during Shooting. No reserves, charges, replacement crew, attached characters or batteries. We count an alternate shot from the last discharge, including a reaction.
+
+## Cannon fire & heat
+
+**Printed pages 109–110**
+
+Trace a 48″ line from the muzzle. Each rank crossed takes two hits. A flank shot can cross files instead. Stop after six ranks in total. Each inch of woods consumes two ranks of penetration. Buildings stop the ball. The three-crew cannon starts at S7 and loses one Strength per full 12″. Apply −3 to armour and D4 wounds per unsaved hit. Excess wounds never carry to another model.
+
+**In this game**
+
+Tap an aim point or select a centre, then confirm Fire cannon. The ball continues through friends and enemies. We count occupied rows or files according to the dominant direction and measure Strength to the first contact with each regiment. Attached characters shelter behind the rank and file. No hills, walls or building damage. We allow the wheeled gun to fire after moving because the cannon entry has no move-and-fire ban.
+
+## Heat & explosions
+
+**Printed pages 110**
+
+The first shot of the game adds no heat. Each later shot adds one. Before firing with heat, roll D6 and add one per heat point beyond the first. On a total of 6 or more the gun explodes and every crew member takes an automatic hit. Each turn without firing removes one heat point.
+
+**In this game**
+
+The test uses heat before the attempt. Two consecutive shots leave one heat, so the third risks bursting on 6. To cool, finish a friendly turn without firing. Reaction shots count as discharges. The book gives no separate explosion Strength here, so we use muzzle Strength 7. A burst gun cannot fire again.
+
+## Stone thrower & scatter
+
+**Printed pages 92, 107–109**
+
+Moving or turning the thrower prevents firing that turn. Aim 12–48″ away within the forward 90°. Place a 1″ radius circle even over a rear rank or a character. Roll D20. On 13–20 the stone lands on target. Results 1–12 give the clock direction from the firing line, with 12 long, 6 short and 3 right. Scatter 2D6″ up to half the measured range.
+
+**In this game**
+
+In Shooting, tap the field or choose a unit centre, then confirm Loose stone. We show the minimum arc because the centre must be legal. Every base even partly under the final circle takes one S5 hit with −2 to armour and D4 wounds. Characters resolve separately. Troop hits can kill at most one model each. Both armies can be hit. A machine under the template is also disabled on a 6. The report shows the aim, landing and dice.
+
+## Speculative fire
+
+**Printed pages 108–109**
+
+The crew may lob a stone at an unseen point. If the D20 indicates deviation, roll 2D12″ instead of 2D6″. The shot can fall inside minimum range but no closer than 4″ to the thrower.
+
+**In this game**
+
+We trace sight to the selected point. An intervening formation, tower or blocking wood makes the shot speculative automatically. A speculative undershoot stops at least 4″ from the thrower. The normal half-range cap applies to visible shots only.
+
+## Defending an engine
+
+**Printed pages 59, 106–107, 110**
+
+Gunners have soft cover against missiles (−1 to hit). The crew fight in contact and leave the engine behind if driven away. Victorious crew can stay with the machine. When charged, cannon crew can attempt to spike their weapon on 2+ instead of fleeing or shooting. A spiked gun cannot be used again.
+
+**In this game**
+
+Stand, run away, try reaction fire or choose Spike & stand. Reaction fire needs Leadership, enough starting distance and a legal shot towards the charger. Automatic artillery hits have no hit roll to modify. Crew always stay with a winning engine. A push-back concedes the machine. Flight or a wipeout leaves a marker, captured on enemy contact. Only crew and usable manned engines score. No detaching guards, recapture, destruction rolls, hauling or reusing trophies.
 
 ## Scoring the battle
 

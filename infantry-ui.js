@@ -3,7 +3,7 @@ const $=selector=>document.querySelector(selector)
 const table=$('#table'),world=$('#world'),field=$('#field'),modal=$('#modal')
 const flank=new URLSearchParams(location.search).get('battle')==='flank'
 const {chapters,rules}=FieldGuide
-let lesson,pausedBattle
+let lesson,pausedBattle,aimPoint
 const home='#battle'
 const linkFor=id=>'#lesson='+id
 const progressKey='thornford-lessons-v1'
@@ -16,7 +16,7 @@ const insignia='<svg viewBox="-12 -12 24 24" width="20" height="20" fill="curren
 const sigil='<polygon points="'+star(8,4,10)+'"/>'
 const badge=h=>h.wizard?insignia.replace(crown,sigil):insignia
 const phaseIcons=['charge','steps','fight','army','hold','shoot','magic']
-const orderIcons={cast:'magic',augment:'shield',rest:'hold',shoot:'shoot',fire:'shoot',move:'steps',turn:'turn',charge:'charge',hold:'hold',declare:'charge',stand:'shield',evade:'steps',wheel:'turn',pursue:'charge',expand:'army',keep:'hold',fight:'fight',end:'army',start:'log'}
+const orderIcons={bombard:'shoot',spike:'sword',cast:'magic',augment:'shield',rest:'hold',shoot:'shoot',fire:'shoot',move:'steps',turn:'turn',charge:'charge',hold:'hold',declare:'charge',stand:'shield',evade:'steps',wheel:'turn',pursue:'charge',expand:'army',keep:'hold',fight:'fight',end:'army',start:'log'}
 const col=side=>side?'#8e3026':'#204e7b'
 const px=1200/B.width
 const coord=u=>[u.x*px,u.y*px]
@@ -52,6 +52,7 @@ function reset(ai,books=B.magic.defaults) {
 }
 function select(id) {
   selected=id
+  aimPoint=null
   mode=['declare','move','fight','move',null,'shoot'][state().phase]
   tab='unit'
   measure=false
@@ -72,7 +73,9 @@ function notice(msg,ms=2300) {
 }
 function fit() {zoom=1;pan={x:0,y:0};sizeBoard()}
 function sizeBoard() {
-  const w=table.clientWidth,h=table.clientHeight
+  // Compact screens dock the controls above the playing surface.
+  const bar=matchMedia('(max-width:800px), (max-aspect-ratio:1/1)').matches?36:0
+  const w=table.clientWidth,h=table.clientHeight-bar
   const width=trueScale?Math.min(w,h*1.5):Math.max(w,h*1.18)
   const height=trueScale?width/1.5:Math.max(h,w/1.94)
   const clamp=(n,d)=>Math.sign(n)*Math.min(Math.abs(n),Math.max(0,d/2))
@@ -80,7 +83,7 @@ function sizeBoard() {
   pan.y=clamp(pan.y,height*zoom-h)
   world.style.width=width+'px'
   world.style.height=height+'px'
-  world.style.transform=`translate(${(w-width*zoom)/2+pan.x}px,${(h-height*zoom)/2+pan.y}px) scale(${zoom})`
+  world.style.transform=`translate(${(w-width*zoom)/2+pan.x}px,${bar+(h-height*zoom)/2+pan.y}px) scale(${zoom})`
   $('#scale div').style.width=width*zoom/6+'px'
 }
 function changeZoom(step,x=0,y=0) {
@@ -135,6 +138,7 @@ function piece(u,{dx,dy}) {
       <rect x="${-sw/2+1}" y="${-sh/2+1}" width="${sw-2}" height="${sh-2}" fill="url(#${u.side?'red':'blue'})" stroke="${u.side?'#efaa78':'#9ac4e3'}" stroke-opacity=".48" stroke-width=".95"/>
       <g transform="rotate(${(u.side?180:0)+(u.mount?0:face)}) scale(${sw/24})" color="${ink}" fill="${ink}">${device}</g></g>`
   }
+  if(u.engine) counters=engineCounter(u,w,h)
   const outline=sel?'#ffda6f':'#ffefe4'
   const rect=(d)=>`x="${-w/2-d}" y="${-h/2-d}" width="${w+2*d}" height="${h+2*d}"`
   return `<g data-id="${u.id}" tabindex="0" class="piece" role="button" aria-label="${u.name}, ${u.n} models" transform="translate(${x} ${y})">
@@ -156,6 +160,66 @@ function line(points,color,arrow=false) {
   const [x,y,x2,y2]=points.map(n=>n*px)
   return `<path d="M${x} ${y}L${x2} ${y2}" fill="none" stroke="${color}" stroke-width="${arrow?6:3}" stroke-dasharray="${arrow?'12 5':'6 4'}" marker-end="url(#head)" />`
 }
+function enginePanel(u) {
+  const stone=u.engine==='stone'
+  const status=u.disabled || (stone?'1″ radius':'Heat '+u.heat)
+  const problem=u.disabled?'':B.artillery.blocked(state(),u)
+  return `<section class="general battery">
+    <div><strong>${status}</strong><span>${u.disabled?'Out of action':u.n===1?'Alternate turns':'Every turn'}</span>${button('rule-engines',icon('book',16),'cite','aria-label="Crew rules"')}</div>
+    <div>${stone?'12–48″ · S5 · −2 save':'48″ · S7 to 12″ · −3 save'} · D4 wounds</div>
+    ${problem?'<b>'+problem+'</b>':!u.disabled && !stone && u.heat?'<b>Burst on '+Math.max(1,7-u.heat)+'+ · skip a turn to cool</b>':''}
+  </section>`
+}
+function gunOrders(s,u) {
+  const stone=u.engine==='stone'
+  const point=aimPoint,shot=point && B.artillery.aim(s,u,point)
+  const targets=B.enemies(s,u).filter(v=>!B.artillery.aim(s,u,v).error)
+  const centre=targets.map(v=>button('lay-'+v.id,v.name,'paperbtn')).join('')
+  const title=point?(stone?shot.blind?'Speculative shot':'Direct shot':'Cannon line'):'Choose aim'
+  const hint=point?(shot.risk?'Friendly troops are in the line of fire. ': '')+
+    (stone?'13+ on D20 lands on target. Otherwise scatter '+(shot.blind?'2D12':'2D6')+'″. A miss can hit friends.':
+      'Two hits per rank, up to six ranks. Strength drops by one per 12″.')+' Tap the field to adjust.':
+    'Tap a point in the shaded arc or choose a unit centre below. '+(stone?'The dashed circle marks the 12″ minimum.':'The ball continues past the aim point.')
+  const actions=point?button('bombard',icon('shoot',16)+(shot.risk?'Risk friendly fire':stone?'Loose stone':'Fire cannon'),'gold')+button('unlay','Clear aim','paperbtn'):centre
+  return `<div class="orders gun-orders"><div class="label">${title}${ruleButton(s)}</div><p class="hint">${hint}</p><div class="buttons">${actions}</div></div>`
+}
+function lay(p) {
+  const result=B.artillery.aim(state(),active(),p)
+  if(result.error) {notice(result.error);return}
+  aimPoint={x:p.x,y:p.y}
+  notice('')
+  render()
+}
+function shotOverlay({start,aim,end,stone},preview=false) {
+  const path=(a,b)=>`M${a.x*px} ${a.y*px} L${b.x*px} ${b.y*px}`
+  const target=stone?aim:end
+  const sight=path(start,target)
+  const ring=(p,r,fill,stroke,dash='')=>`<circle cx="${p.x*px}" cy="${p.y*px}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="3" stroke-dasharray="${dash}"/>`
+  return `<g pointer-events="none" clip-path="url(#plate)">
+    <path d="${sight}" stroke="#3a211a" stroke-width="5" opacity=".85"/>
+    <path d="${sight}" stroke="#ffe085" stroke-width="2.5" stroke-dasharray="10 5"/>
+    ${stone && !preview?'<path d="'+path(aim,end)+'" stroke="#902c1c" stroke-width="4" stroke-dasharray="6 4"/>':''}
+    ${stone?ring(end,px,'#d6492244','#822516')+ring(end,px-3,'none','#ffdc7d'):''}
+    ${ring(aim,14,'#231e1977','#fff1b7')}
+    <path d="M-22 0h17m10 0h17M0-22v17m0 10v17" transform="translate(${aim.x*px} ${aim.y*px})" stroke="#fff2b5" stroke-width="3"/>
+    ${ring(aim,4,'#971d12','#fff3b6')}</g>`
+}
+function gunOverlay(u) {
+  const {x,y}=B.artillery.origin(u),stone=u.engine==='stone',r=12*px,k=r/Math.sqrt(2)
+  return `<g pointer-events="none" transform="translate(${x*px} ${y*px}) rotate(${u.a})">
+    <path d="M-1500-1500L0 0 1500-1500" fill="${col(u.side)}" fill-opacity=".1" stroke="${col(u.side)}" stroke-width="3" stroke-dasharray="9 5"/>
+    ${stone?`<path d="M0 0L${-k} ${-k}A${r} ${r} 0 0 1 ${k} ${-k}Z" fill="#43241122" stroke="#6e2419" stroke-width="3" stroke-dasharray="6 6"/>`:''}</g>`
+}
+function batteryOverlay(s,entry) {
+  const step=lesson?.steps[last()]?.cmd
+  const point=lesson?(step?.kind==='bombard'?step:null):aimPoint
+  const u=active()
+  if(!reviewing() && point && u?.engine && eligible(u)) {
+    const shot=B.artillery.aim(s,u,point)
+    if(!shot.error) return shotOverlay({start:shot.start,aim:point,end:shot.end||point,stone:u.engine==='stone'},true)
+  }
+  return entry.shot?shotOverlay(entry.shot):''
+}
 function renderField() {
   const s=state(),entry=current().entry
   const units=B.live(s).sort((a,b)=>(a.id===selected)-(b.id===selected))
@@ -170,12 +234,16 @@ function renderField() {
     ${grid?''+B.terrain.map(t=>`<rect x="${(t.x-t.w/2)*px}" y="${(t.y-t.h/2)*px}" width="${t.w*px}" height="${t.h*px}" fill="#42352033" stroke="#4a3b2677" stroke-dasharray="5 4"/>`).join(''):''}
     ${reviewing() && entry.arrow?line(entry.arrow,'#251e15',true):''}
     <g clip-path="url(#plate)">${overlay(active())}</g>
+    ${(s.emplacements||[]).map(t=>`<g transform="translate(${t.x*px} ${t.y*px}) rotate(${t.a}) scale(1.25)" color="#534432" opacity=".7">
+      <title>${t.captured?'Captured':'Abandoned'} engine</title>${engineDevice(t.engine)}<path d="M-10-10 10 10M10-10-10 10" stroke="#912718" stroke-width="3"/></g>`).join('')}
     ${units.map((u,i)=>piece(u,labels[i])).join('')}
+    ${batteryOverlay(s,entry)}
     ${reviewing() && entry.arrow?line(entry.arrow,'#fff2d5',true).replace('stroke-width="6"','stroke-width="2"'):''}
     <g id="preview" pointer-events="none"></g>`
   if(measure) preview()
 }
 function portrait(u) {
+  if(u.engine) return enginePortrait(u.engine)
   return `<div class="portrait" style="background-position:${u.portrait%4*100/3}% ${u.side*100}%"></div>`
 }
 function faction(side) {
@@ -254,13 +322,14 @@ function renderAside() {
     <span>${['M','WS','BS','I','S','T','Sv','Ld','Cl'][i]}</span>${values[k]}</div>`).join('')
   $('#inspector').innerHTML=tab==='armies'?roster():`
     <div class="identity">${portrait(u)}<div>${faction(u.side)}
-      <h2>${u.name}</h2><div class="subtitle">${u.files} × ${u.rows} &nbsp;·&nbsp; ${u.n}/${u.max} models</div></div></div>
+      <h2>${u.name}</h2><div class="subtitle">${u.engine?u.n+'/3 crew':u.files+' × '+u.rows+' &nbsp;·&nbsp; '+u.n+'/'+u.max+' models'}</div></div></div>
     <div class="stats">${stats}</div>
     <div class="gear">${icon(u.range?'shoot':'sword',17)}${u.gear}</div>
     ${!u.solo && (u.enthuse||u.dispirit)?'<div class="hint">'+[u.enthuse?'Enthuse +1 Ld':'',u.dispirit?'Dispirit −1 Ld':''].filter(Boolean).join(' · ')+'</div>':''}
     ${mountDetails(u)}
     ${characterPanel(u)}
-    ${!B.led(u)?'<p class="hint">Leader slain · one simple manoeuvre only.</p>':''}
+    ${u.engine?enginePanel(u):''}
+    ${!B.led(u) && !u.engine?'<p class="hint">Leader slain · one simple manoeuvre only.</p>':''}
     ${B.engaged(u) && !u.routing?contactList(u):''}
     ${lesson?'':orders(u)}`
   $('#log').innerHTML=`<h3>${icon('log',22)} Battle log<span class="spacer"></span>${tool('report','Open battle report','expand')}</h3>
@@ -280,7 +349,7 @@ function renderFooter() {
       ${button('return','Return to battle','gold')}`
     return
   }
-  const sequence=B.turnOrder.filter(i=>(i!==B.MAGIC || s.magic) && (i!==B.SHOOT || s.units.some(u=>u.range)))
+  const sequence=B.turnOrder.filter(i=>(i!==B.MAGIC || s.magic) && (i!==B.SHOOT || s.emplacements || s.units.some(u=>u.range)))
   $('footer').innerHTML=`<div class="turn" >${banner(B.actor(s))}<div><div class="eyebrow">Turn ${s.turn} / 6</div>
     <h2>${B.sides[B.actor(s)]}</h2></div></div>
     <div class="phases">${s.winner!==null?'<h2>'+resultText()+'</h2>':sequence.map(i=>`<div class="phase ${s.phase===i?'current':''}">
@@ -384,6 +453,7 @@ function renderTools() {
 function overlay(u) {
   const s=state()
   if(reviewing()) return ''
+  if(u.engine && (s.phase===B.SHOOT && eligible(u) || s.pending?.kind==='response')) return gunOverlay(u)
   if((s.phase===B.SHOOT && eligible(u) || s.pending?.kind==='response' && u.range) && u.range) {
     const [x,y]=coord(u),w=(u.w-u.base)*px/2,h=(u.h-u.base)*px/2
     return `<g transform="translate(${x} ${y}) rotate(${u.a}) translate(0 ${-h})" pointer-events="none">
@@ -467,6 +537,7 @@ function orders(u) {
     hint=resultText()
     actions=order('report','Report','log')+order('new','New battle','reset')
   } else if(busy()) hint='The Red Fang Clan is giving orders.'
+  else if(u.engine && s.phase===B.SHOOT && eligible(u) && !p) return gunOrders(s,u)
   else if(['augment','battleMagic'].includes(p?.kind) || !p && s.phase===B.MAGIC) return magicOrders(s,u)
   else if(p) {
     if(p.kind==='challenge') {
@@ -490,7 +561,13 @@ function orders(u) {
         actions=order('stand','Receive charge','shield',true)
       } else {
         actions=order('stand','Stand','shield',true)+order('evade','Run away','steps',false,u.unformed)
-        if(u.range) {
+        if(u.engine) {
+          const charger=B.unit(s,p.target),reason=B.fireRestriction(s,u,charger)
+          const risk=!reason && B.artillery.aim(s,u,charger).risk
+          actions+=order(risk?'risk-reaction':'fire',risk?'Risk friendly fire':'Stand and shoot','shoot',!reason,!!reason)
+          if(u.engine==='cannon' && !u.disabled) actions+=order('spike','Spike & stand','sword')
+          hint=(reason||'Pass Leadership to fire along the charger’s centre line.')+(u.engine==='cannon'?' Spiking disables the gun on 2+.':'')+' Running abandons the engine.'
+        } else if(u.range) {
           const reason=B.fireRestriction(s,u,B.unit(s,p.target))
           actions+=order('fire','Stand and shoot','shoot',!reason,!!reason)
           hint=B.unit(s,p.target).name+' are charging. '+(reason||'Roll 2D6 ≤ Ld '+B.leadership(u)+' to fire at −1. On failure, stand.')
@@ -522,6 +599,10 @@ function orders(u) {
         B.engaged(u)?'Locked in combat.':u.unformed?'Reforming after a failed charge or pursuit.':'No further orders for this unit.'
       actions=order('next','Next regiment','next',true)
     } else hint=['Finish declarations to resolve charges.','No units left to move.','No unresolved engagements.','No further reserve moves.','','Shooting complete. End shooting to fight.'][s.phase]
+  } else if(u.engine && s.phase===1) {
+    title=B.fmt(B.remaining(u))+' left · Crew movement'
+    actions=order('move','Drag','steps',false,B.remaining(u)<.01)+order('face','Pivot','turn')+order('hold','Hold','hold',true)
+    hint='Open ground only. No reserve moves. '+(u.engine==='stone'?'Any move or pivot prevents fire this turn.':'This wheeled gun may still fire after moving.')
   } else if(s.phase===0) {
     title='Declare a charge'
     const targets=B.targets(s,u)
@@ -603,7 +684,7 @@ function commit(cmd) {
   if(cmd.kind==='leave') select(B.unit(records.at(-2).state,cmd.id).hero.id)
   else if(cmd.kind==='join') select(cmd.target)
   else if(lesson) select(lesson.steps[last()]?.cmd.id||state().pending?.id||cmd.id||firstReady())
-  else if(cmd.kind==='shoot' && !state().pending) select(cmd.id)
+  else if(['shoot','bombard'].includes(cmd.kind) && !state().pending && chosen?.n) select(cmd.id)
   else select(!state().pending && B.ready(state(),chosen)?chosen.id:firstReady())
   if(!lesson && state().winner!==null) showDialog('result')
   else if(cmd.kind!=='end' || r.entry.notes.length) notice(r.entry.message, busy()?950:3300)
@@ -631,6 +712,8 @@ function activate(id,p) {
     return
   }
   if(reviewing()||busy()||state().pending) return
+  if(!lesson && active()?.engine && state().phase===B.SHOOT && eligible(active()) &&
+      (!id || B.unit(state(),id).side!==state().side || aimPoint)) return lay(p)
   if(!id) {advance(p);return}
   const u=active(),s=state()
   if(u.solo && B.joinPath(s,u,B.unit(s,id))) return commit({kind:'join',id:selected,target:id})
@@ -680,7 +763,9 @@ function ruleButton(s,entry) {
   const fighter=entry?.kind==='fight'?B.unit(s,entry.id):!entry && !s.pending && s.phase===2?active():null
   const mounted=fighter && B.engagement(s,fighter).find(u=>u.mount)
   const spellTopic={leg:'leg',fireball:'fireball',enthuse:'enchantment',dispirit:'enchantment',cure:'personal',hammer:'personal',aura:'personal'}
-  const topic=lesson?.topic||spellTopic[entry?.spell]||
+  const weapon=entry?.kind==='spike'?'spike':entry?.engine ||
+    (!entry && active()?.engine && (s.pending?.kind==='response'?'spike':s.phase===B.SHOOT?active().engine:'engines'))
+  const topic=lesson?.topic||weapon||spellTopic[entry?.spell]||
     (s.pending?.kind==='augment' || ['augment','rest'].includes(entry?.kind)?'resistance':null)||
     (s.pending?.kind==='battleMagic' || entry?.kind==='defer'?'fireball':null)||
     (['challenge','answer'].includes(s.pending?.kind) ||
@@ -690,7 +775,7 @@ function ruleButton(s,entry) {
     ({response:'reaction',redirect:'reaction',pursuit:'rout',expand:'result'})[s.pending?.kind]||
     ['charge','move','fight','reserve','reserve','shoot','magic'][s.phase]
   const r=rules.find(r=>r.id===topic)
-  const page=B.magic.spells[entry?.spell]?.page||({magic:147,fireball:153,leg:155,enchantment:153,personal:153,resistance:148,charge:57,shoot:50,reaction:59,rout:66,lances:86,boars:87,heroes:90,command:93,challenges:94})[topic]||r.pages.split(/[–,]/)[0]
+  const page=B.magic.spells[entry?.spell]?.page||({cannon:110,stone:108,spike:110,magic:147,fireball:153,leg:155,enchantment:153,personal:153,resistance:148,charge:57,shoot:50,reaction:59,rout:66,lances:86,boars:87,heroes:90,command:93,challenges:94})[topic]||r.pages.split(/[–,]/)[0]
   return button('rule-'+topic,icon('book',14)+' p. '+page,'cite','title="'+r.title+'"')
 }
 function openBook(title,body) {
@@ -759,14 +844,14 @@ function showDialog(which) {
   const content={
     face:`<h2>Turn freely</h2><label>Degrees<input id="amount" type="number" min="0" max="180" value="90" required></label>
       <div class="buttons">${button('left-turn','Left','paperbtn')}${button('issue-turn','Right','paperbtn active')}</div>`,
-    scenario:`<h2>${battleName}</h2><p>Alderheim guards the road against the Red Fang Clan. ${s.characters?'Konrad Vale joins the Spearmen and Gruk Ironjaw joins the Orc Warriors. Each crown marks a general.':'This earlier deployment has no generals. Choose New battle to include them.'} ${s.magic?'Stars mark the wizards in the Swordsmen and Black Tusks.':'Choose New battle to add wizards.'} A gold weapon marks the ordinary officer.</p>
+    scenario:`<h2>${battleName}</h2><p>Alderheim guards the road against the Red Fang Clan. ${s.characters?'Konrad Vale joins the Spearmen and Gruk Ironjaw joins the Orc Warriors. Each crown marks a general.':'This earlier deployment has no generals. Choose New battle to include them.'} ${s.magic?'Stars mark the wizards in the Swordsmen and Black Tusks.':'Choose New battle to add wizards.'} ${s.emplacements?'The Cannon and Stone Thrower fire during Shooting.':'Choose New battle to include war machines.'} A gold weapon marks the ordinary officer.</p>
       <p>Score surviving troops after six turns. Each slain enemy general earns 50 points. A lead of more than 10% wins, otherwise the game is drawn (p. 142). Routers score nothing. Troops rallied on turn six count half. Break or destroy the entire opposing force to win early.</p>
       ${B.sides.map((name,i)=>'<h3>'+name+'</h3><p>'+B.strength(s,i)+' troops standing · '+B.points(s,i)+' points</p>').join('')}
       <p>36″ × 24″ table. Woods slow movement. The ruined tower is impassable. The cart track and rocks are decorative.</p>
       <p><a href="prototype.html">Open the original prototype</a> · separate save</p>`,
     new:`<h2>New battle</h2>
       <a class="scenario-link" href="${flank?'index.html':'index.html?battle=flank'}">${icon('charge',23)}<span><strong>${flank?'Thornford':'Flank attack'}</strong><small>${flank?'Open the original deployment':'Join a fight on the orcs’ flank'} · separate save</small></span>${icon('next')}</a>
-      <p>Restart ${battleName} with generals and wizards? This replaces the current report.</p>
+      <p>Restart ${battleName} with generals, wizards and war machines? This replaces the current report.</p>
       ${prepareBooks()}
       <label><input type="radio" name="ai" value="yes" ${computer?'checked':''}>Command Alderheim against the computer</label>
       <label><input type="radio" name="ai" value="no" ${!computer?'checked':''}>Two players on this device</label>
@@ -796,6 +881,10 @@ document.addEventListener('click',e=>{
   }
   if(action==='rest' || action==='defer') return commit({kind:action,id:selected})
   if(action==='augment') return commit({kind:action,id:selected,value:Number($('#defence').value)})
+  if(action.startsWith('lay-')) return lay(B.unit(state(),action.slice(4)))
+  if(action==='unlay') return select(selected)
+  if(action==='bombard') return commit({kind:'bombard',id:selected,...aimPoint,risk:true})
+  if(action==='risk-reaction') return commit({kind:'fire',id:selected,risk:true})
   if(action==='lesson-step') return commit(lesson.steps[last()].cmd)
   if(action==='tutorial') return showChapters()
   if(action.startsWith('rule-')) return showReference(action.slice(5))
@@ -850,7 +939,7 @@ document.addEventListener('click',e=>{
     case 'unit':case 'armies':tab=action;renderAside();break
     case 'next':select(firstReady());break
     case 'pass':case 'accept':case 'defend':case 'refuse':
-    case 'continue':case 'fire':case 'hold':case 'fight':case 'stand':case 'evade':case 'keep':case 'expand':case 'pursue':case 'restrain':
+    case 'spike':case 'continue':case 'fire':case 'hold':case 'fight':case 'stand':case 'evade':case 'keep':case 'expand':case 'pursue':case 'restrain':
       commit({id:selected,kind:action});break
     case 'undo':{
       const id=records.pop().entry.id

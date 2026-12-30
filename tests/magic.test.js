@@ -84,7 +84,7 @@ test('pp. 92, 148 · the spellbook and spent points follow a wizard between regi
   mage(s).mp=6
   s=play(s,{kind:'leave',id:'guard'})
   assert.equal(magic.caster(s).id,'elsa')
-  assert.equal(B.points(s,0),649)
+  assert.equal(B.points(s,0),709)
   s=play(end(s),{kind:'join',id:'elsa',target:'bow'})
   assert.equal(magic.caster(s).id,'bow')
   assert.equal(mage(s).mp,6)
@@ -201,8 +201,8 @@ test('pp. 142, 153 · Aura protects only its caster, failed Cure can kill withou
   s.dice=[6,6]
   const lost=play(s,self('cure'))
   assert.equal(magic.caster(lost),undefined)
-  assert.equal(B.points(lost,1),664.5)
-  assert.equal(B.points(lost,0),564)
+  assert.equal(B.points(lost,1),711)
+  assert.equal(B.points(lost,0),624)
   assert.equal(unit(lost,'guard').n,18)
 })
 test('p. 155 · Leg Breaking can bypass missile protection but cannot affect Gruk at T5',()=>{
