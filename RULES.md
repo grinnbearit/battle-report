@@ -1,6 +1,6 @@
 # Battle Report · Third edition rules reference
 
-Page numbers refer to the printed third-edition book. Each topic gives the tabletop rule and the choices used for the Thornford infantry battles.
+Page numbers refer to the printed third-edition book. Each topic gives the tabletop rule and the choices used for the Thornford battles.
 
 ## Play a lesson
 
@@ -12,6 +12,8 @@ Page numbers refer to the printed third-edition book. Each topic gives the table
 6. [The first volley](index.html#lesson=shoot) — Trace sight, range, damage and saves.
 7. [Hold until they close](index.html#lesson=reaction) — Fire at chargers before they make contact.
 8. [Men against orcs](index.html#lesson=profiles) — See Initiative and Toughness in the same exchange.
+9. [Lower the lances](index.html#lesson=lances) — Charge with Knights and track the warhorses’ blows.
+10. [Brace for tusks](index.html#lesson=boars) — Use spear support to stop a boar charge.
 
 ## The turn & measuring
 
@@ -31,7 +33,7 @@ Movement (M) is in inches. Weapon Skill (WS) and Ballistic Skill (BS) govern att
 
 **In this game**
 
-Humans use 20 mm bases, T3 and I3. Orcs use 25 mm bases, T4 and I2. Both have one wound, one attack, WS3, BS3, Ld7 and Cl7. Light armour saves on 6+. A shield improves that to 5+ and the combination reduces M4 to 3½″. These are ordinary troops without heroes or animosity.
+Human infantry use 20 mm bases, T3 and I3. Orc infantry use 25 mm bases, T4 and I2. Both have one wound, one attack, WS3, BS3, Ld7 and Cl7. Light armour saves on 6+. A shield improves that to 5+ and the combination reduces M4 to 3½″. These are ordinary troops without heroes or animosity.
 
 ## Moving in ranks
 
@@ -87,7 +89,7 @@ On this level field only the front rank fires. Each file looks for a clear line 
 
 **Printed pages 38, 50–57, 66, 87**
 
-A bow has range 24″ and Strength 3. BS3 needs 4+ to hit. Subtract one from the roll for each of movement (including a turn), range over 12″, soft cover and firing at chargers. A hit wounds T3 on 4+ or T4 on 5+. Roll armour for each wound. Rear shots ignore shields.
+A bow has range 24″ and Strength 3. BS3 needs 4+ to hit. Subtract one from the roll for each of movement (including a turn), range over 12″, soft cover, firing at chargers and a target moving over 6″ in its last reserve phase. A hit wounds T3 on 4+ or T4 on 5+. Roll armour for each wound. Rear shots ignore shields.
 
 **In this game**
 
@@ -121,7 +123,37 @@ Models in contact strike by descending Initiative. Charging and previous victory
 
 **In this game**
 
-Spears gain one Initiative in the first round and one supporting attack per two available models behind the fighting edge. Great axes add one Strength, reduce Initiative by one and worsen saves by one. Earlier casualties remove attacks on the struck edge first. A gold ring tracks a blow allocated to a leader.
+Foot spears gain one Initiative in the first round and one supporting attack per two available models behind the fighting edge. Great axes add one Strength, reduce Initiative by one and worsen saves by one. Earlier casualties remove attacks on the struck edge first. A gold ring tracks a blow allocated to a leader.
+
+## Cavalry, armour & movement
+
+**Printed pages 39–40, 43–46, 55, 63, 82–83, 103, 241, 250**
+
+Use the mount’s pace with the rider’s equipment penalties. A rider and mount share a base. Roll against the rider’s WS in melee. Use the rider’s Toughness and save against both blows and missiles. An unsaved wound removes the pair. An attacking mount fights separately at its own Initiative.
+
+**In this game**
+
+We field five Knights on unbarded warhorses and six Boar Riders, all on 25 × 50 mm bases. Both save on 3+. Heavy armour, shield and horse leave the Knights 6½″ of M8. Light armour, shield and the boar’s two-point hide bonus leave the orcs 6″ of M7. Charges reach 13″ and 12″. Double the equipped rider cost and add 3 for the animal, giving 25 and 22 points per base. Turning needs room for a rigid formation. We measure reserve travel along the ground, using the outside file on wheels.
+
+## Knights, lances & warhorses
+
+**Printed pages 61–63, 67–69, 73, 86–87, 250**
+
+On a first-round charge with bonuses intact, a lance adds 2 to Initiative and Strength and worsens the enemy save by one. Otherwise use a hand weapon. A mounted hand weapon gets +1 to hit ordinary foot unless pushed back last round. A warhorse can stomp to the front, side or rear.
+
+**In this game**
+
+Charging Knights strike at I5 S5. Each warhorse makes one WS3 I3 S4 attack. Both get the usual charge modifier to hit. Slower attacks disappear with their base. A rider and horse can each take a free hack, without lance bonuses. At a shared corner we send the rider forward and the stomp to the other edge. We waive flank panic when a majority on the threatened edge can fight both ways.
+
+## Boar Riders & braced spears
+
+**Printed pages 61–63, 73, 86–87, 241**
+
+Mounted spears add 1 Initiative in the first round, 1 Strength when charging and +1 to hit ordinary foot unless pushed back last round. Foot spears gain 1 Initiative in round one and a further 2 against cavalry until pushed back in that combat. Boars gore only to the front.
+
+**In this game**
+
+Spearmen start at I6 against cavalry. Charging Boar Riders strike at I3 S4 and need 3+ against WS3 infantry. Each surviving boar gores once at WS3 I3 S3. We let free riders turn on a flank but keep tusks facing forward. We apply the boar’s −1 for rout and psychology to Leadership for rout and Cool for panic, usually testing against 6. Manoeuvres and rallying still use normal Leadership.
 
 ## Combined combat & push-back
 

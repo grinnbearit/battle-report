@@ -3,7 +3,7 @@ const {writeFileSync}=require('node:fs')
 const {join}=require('node:path')
 const {chapters,rules}=require('./field-guide')
 const lines=['# Battle Report · Third edition rules reference','',
-  'Page numbers refer to the printed third-edition book. Each topic gives the tabletop rule and the choices used for the Thornford infantry battles.','',
+  'Page numbers refer to the printed third-edition book. Each topic gives the tabletop rule and the choices used for the Thornford battles.','',
   '## Play a lesson','']
 for(const [i,c] of chapters.entries()) lines.push((i+1)+'. ['+c.title+'](index.html#lesson='+c.id+') — '+c.summary)
 for(const r of rules) {

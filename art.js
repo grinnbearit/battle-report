@@ -56,8 +56,15 @@ const devices={
   spear:'<path d="M0-10-3-3-1.1-2v10h2.2V-2L3-3ZM-7-2-5 0v7h-2ZM7-2 5 0v7h2Z"/>',
   sword:'<path d="M0-10-2-6v9h-3v2h4v3h2V5h4V3H2v-9Z"/>',
   axe:'<path d="M-1-8v1q-3 1-5-1-3 5 0 9 2-3 5-3V9h2V-2q3 0 5 3 3-4 0-9-2 2-5 1v-1Z"/>',
+  boar:'<path fill-rule="evenodd" d="M-8-9l5 3 3-2 3 2 5-3-1 6-2 1 1 5 4-3Q10 6 4 6L2 9h-4l-2-3Q-10 6-10 0l4 3 1-5-2-1ZM-5-2l3 1v2Zm10 0L2-1v2ZM-3 4l1 3h4l1-3Z"/>',
   horse:'<path d="m-3-8 3 2q8 0 8 12H-4q5-4 4-7l-5 4-3-2 5-7Zm1 4a1 1 0 1 0 0 2 1 1 0 0 0 0-2M-5 7H9v2H-5Z" fill-rule="evenodd"/>',
   bow:'<path d="M-7-6Q4-5 6 7ZM-7 7 7-7M3-7h4v4" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round"/>'
+}
+// Keep the animal upright and the heraldry inside a double-depth base.
+function mountedDevice(u,face) {
+  const animal=u.weapon==='lance'?devices.horse:devices.boar
+  return `<path d="M0-20 8-13 0-16-8-13ZM-8 12 0 16 8 12 0 20Z" opacity=".85"/>
+    <g transform="rotate(${face})">${animal}</g>`
 }
 function compass() {
   return `<svg viewBox="-50 -67 100 117" width="90" height="104" fill="#332919" stroke="#332919">

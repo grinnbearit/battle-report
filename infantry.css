@@ -171,3 +171,8 @@
  .third #tools .cluster:last-child{flex-direction:column}
  .third #tools .cluster:last-child button+button{border-left:0;border-top:1px solid var(--line)}
 }
+
+.third .mount{margin-top:10px;border-left:3px solid var(--red);padding:6px 10px;background:#84613110;font:13px/1.55 var(--ui);color:#594c39}
+.third .mount strong{color:var(--ink)}
+.third .mount .cite{float:right;align-items:center;min-height:20px}
+.third .mount~.orders{margin-top:14px}

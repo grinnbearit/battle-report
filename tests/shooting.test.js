@@ -16,8 +16,8 @@ const example=()=>G.setup(B,'shoot')
 const reaction=()=>G.setup(B,'reaction')
 test('p. 37 · new armies have archers and shoot between movement and melee',()=>{
   const s=B.start()
-  assert.equal(B.points(s,0),378)
-  assert.equal(B.points(s,1),374.5)
+  assert.equal(B.points(s,0),503)
+  assert.equal(B.points(s,1),506.5)
   const ready=end(end(s))
   assert.equal(ready.phase,B.SHOOT)
   assert.equal(B.ready(ready,get(ready,'pike')),false)
@@ -116,7 +116,7 @@ test('p. 66 · one quarter of current models lost to a defensive volley can stop
   assert.match(r.entry.message,/rout/)
 })
 test('p. 56 · deliberate melee shots require confirmation and can kill friends',()=>{
-  const s=B.start(2,'flank')
+  const s=B.start(2,'flank',true,false)
   s.phase=B.SHOOT
   Object.assign(get(s,'bow'),{x:14,y:4,a:180})
   assert.match(shoot(s,'orc').error,/friendly fire/)

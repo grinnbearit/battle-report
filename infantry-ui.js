@@ -122,9 +122,11 @@ function piece(u,{dx,dy}) {
     const row=Math.floor(i/u.files),n=Math.min(u.files,u.n-row*u.files)
     if(i>=u.n) break
     const cx=(i%u.files+(u.files-n)/2+.5)*sw-w/2,cy=(row+.5)*sh-h/2
+    const face=facing.get(i)||0
+    const device=u.mount?mountedDevice(u,face):devices[u.weapon==='great'?'axe':u.weapon]
     counters+=`<g transform="translate(${cx} ${cy})">
       <rect x="${-sw/2+1}" y="${-sh/2+1}" width="${sw-2}" height="${sh-2}" fill="url(#${u.side?'red':'blue'})" stroke="${u.side?'#efaa78':'#9ac4e3'}" stroke-opacity=".48" stroke-width=".95"/>
-      <g transform="rotate(${(u.side?180:0)+(facing.get(i)||0)}) scale(${sw/24})" color="${u.leader && i===Math.floor((u.files-1)/2)?'#ffce4f':'#fff4d4'}" fill="${u.leader && i===Math.floor((u.files-1)/2)?'#ffce4f':'#fff4d4'}">${devices[u.weapon==='great'?'axe':u.weapon]}</g></g>`
+      <g transform="rotate(${(u.side?180:0)+(u.mount?0:face)}) scale(${sw/24})" color="${u.leader && i===Math.floor((u.files-1)/2)?'#ffce4f':'#fff4d4'}" fill="${u.leader && i===Math.floor((u.files-1)/2)?'#ffce4f':'#fff4d4'}">${device}</g></g>`
   }
   const outline=sel?'#ffda6f':'#ffefe4'
   const rect=(d)=>`x="${-w/2-d}" y="${-h/2-d}" width="${w+2*d}" height="${h+2*d}"`
@@ -196,6 +198,14 @@ function report() {
     <div id="timeline">${records.map(logLine).join('')}</div>
     </div>`
 }
+function mountDetails(u) {
+  const m=u.mount
+  if(!m) return ''
+  return `<div class="mount">
+    <div><strong>${m.name}</strong> · 1 ${m.attack} · WS${m.ws} S${m.str} I${m.i}</div>
+    <div>Charge ${B.fmt(2*u.m)} · Save ${u.save}+ ${button('rule-cavalry',icon('book',14)+' Cavalry','cite')}</div>
+  </div>`
+}
 function renderAside() {
   renderLesson()
   const u=active()
@@ -215,6 +225,7 @@ function renderAside() {
       <h2>${u.name}</h2><div class="subtitle">${u.files} × ${u.rows} &nbsp;·&nbsp; ${u.n}/${u.max} models</div></div></div>
     <div class="stats">${stats}</div>
     <div class="gear">${icon(u.range?'shoot':'sword',17)}${u.gear}</div>
+    ${mountDetails(u)}
     ${!u.leader?'<p class="hint">Leader slain · one simple manoeuvre only.</p>':''}
     ${B.engaged(u) && !u.routing?contactList(u):''}
     ${lesson?'':orders(u)}`
@@ -365,7 +376,7 @@ function preview(p) {
 }
 function contactList(u) {
   return '<div class="contacts">'+B.allocations(state(),u).map(g=>
-    '<div><strong>'+B.edgeName(g.face)+'</strong> '+B.unit(state(),g.id).name+'<span>'+g.count+' attack'+(g.count===1?'':'s')+'</span></div>').join('')+'</div>'
+    '<div><strong>'+B.edgeName(g.face)+'</strong> '+B.unit(state(),g.id).name+'<span>'+g.total+' attack'+(g.total===1?'':'s')+'</span></div>').join('')+'</div>'
 }
 function orders(u) {
   const s=state(),p=s.pending
@@ -428,7 +439,8 @@ function orders(u) {
     }).join('')
     if(pinned && Object.values(pinned.contacts).includes(0)) {
       title='Declare a '+B.edgeName(B.faceOf(u,pinned))+' charge'
-      hint=pinned.name+' are fighting to their front. A clean hit forces a panic test against Cool '+pinned.cl+'.'
+      hint=pinned.name+' are fighting to their front. '+(pinned.mount?.attack==='stomp'?
+        'Warhorses defending the second edge can prevent panic.':'A clean hit tests Cool '+(pinned.cl-Number(!!pinned.mount))+'.')
     } else hint=targets.length?'Choose a target or finish declarations. Range is checked after both sides commit.':'No visible targets. Finish declarations to move.'
   } else if(s.phase===B.SHOOT) {
     const targets=B.shotTargets(s,u)
@@ -440,10 +452,16 @@ function orders(u) {
     const group=B.engagement(s,u)
     if(group.length>2) {
       title='Combined combat'
-      hint=group.map(f=>f.name+' · '+B.allocations(s,f).reduce((n,g)=>n+g.count,0)).join('<br>')+'<br>Attacks before casualties. One result for all.'
+      hint=group.map(f=>f.name+' · '+B.allocations(s,f).reduce((n,g)=>n+g.total,0)).join('<br>')+'<br>Attacks before casualties. One result for all.'
     } else {
       const [enemy]=B.opponents(s,u),f=B.fighters(u,enemy)
-      hint=enemy.name+' · '+f.front+' in contact'+(f.support?' + '+f.support+' supporting spears':'')+'. Initiative '+B.initiative(u)+' vs '+B.initiative(enemy)+'.'
+      const preview=(a,b,group)=>{
+        const rider=B.profile(a,b)
+        return a.name+' · '+group.count+' at I'+rider.i+' S'+rider.str+
+          (group.mountBases.length?' + '+group.mountBases.length+' '+a.mount.attack+' at I'+a.mount.i+' S'+a.mount.str:'')
+      }
+      hint=u.mount||enemy.mount?preview(u,enemy,f)+'<br>'+preview(enemy,u,B.fighters(enemy,u)):
+        enemy.name+' · '+f.front+' in contact'+(f.support?' + '+f.support+' supporting spears':'')+'. Initiative '+B.initiative(u,enemy)+' vs '+B.initiative(enemy,u)+'.'
     }
     actions=order('fight','Resolve combat','fight',true)
   } else {
@@ -552,12 +570,14 @@ function optionsPanel(u) {
     <p>Turns change facing in place. Wheeling costs movement. A complex manoeuvre uses all three manoeuvres. Failure also costs the reserve move.</p>`
 }
 function ruleButton(s,entry) {
-  const topic=lesson?.topic||({fire:'reaction',shoot:'shoot',fight:'result',evade:'reaction',
+  const fighter=entry?.kind==='fight'?B.unit(s,entry.id):!entry && !s.pending && s.phase===2?active():null
+  const mounted=fighter && B.engagement(s,fighter).find(u=>u.mount)
+  const topic=lesson?.topic||(mounted && (mounted.weapon==='lance'?'lances':'boars'))||({fire:'reaction',shoot:'shoot',fight:'result',evade:'reaction',
     stand:'charge',pursue:'rout',restrain:'rout',wheel:'move',turn:'form',reform:'form'})[entry?.kind]||
     ({response:'reaction',redirect:'reaction',pursuit:'rout',expand:'result'})[s.pending?.kind]||
     ['charge','move','fight','reserve','reserve','shoot'][s.phase]
   const r=rules.find(r=>r.id===topic)
-  const page=({charge:57,shoot:50,reaction:59,rout:66})[topic]||r.pages.split(/[–,]/)[0]
+  const page=({charge:57,shoot:50,reaction:59,rout:66,lances:86,boars:87})[topic]||r.pages.split(/[–,]/)[0]
   return button('rule-'+topic,icon('book',14)+' p. '+page,'cite','title="'+r.title+'"')
 }
 function openBook(title,body) {
@@ -623,14 +643,14 @@ function showDialog(which) {
 
   const u=active(),s=state()
   const content={
-    scenario:`<h2>${battleName}</h2><p>Alderheim guards the road against the Red Fang Clan. ${s.units.some(u=>u.range)?'Each army fields eight archers.':'This earlier deployment has no archers. Start a new battle to include them.'} The gold weapon in the front rank marks each leader.</p>
+    scenario:`<h2>${battleName}</h2><p>Alderheim guards the road against the Red Fang Clan. ${s.units.some(u=>u.mount)?'Five Knights face six Boar Riders on the western flank. Each army also fields eight archers.':'This is an earlier deployment. Start a new battle to include cavalry and archers.'} The gold symbol in the front rank marks each leader.</p>
       <p>Score surviving troops after six turns. A lead of more than 10% wins, otherwise the game is drawn (p. 142). Routers score nothing. Troops rallied on turn six count half. Break or destroy the entire opposing force to win early.</p>
       ${B.sides.map((name,i)=>'<h3>'+name+'</h3><p>'+B.strength(s,i)+' troops standing · '+B.points(s,i)+' points</p>').join('')}
       <p>36″ × 24″ table. Woods slow movement. The ruined tower is impassable. The cart track and rocks are decorative.</p>
       <p><a href="prototype.html">Open the original prototype</a> · separate save</p>`,
-    new:`<h2>New infantry battle</h2>
+    new:`<h2>New battle</h2>
       <a class="scenario-link" href="${flank?'index.html':'index.html?battle=flank'}">${icon('charge',23)}<span><strong>${flank?'Thornford':'Flank attack'}</strong><small>${flank?'Open the original deployment':'Join a fight on the orcs’ flank'} · separate save</small></span>${icon('next')}</a>
-      <p>Restart ${battleName} with archers on both sides and replace its current report?</p>
+      <p>Restart ${battleName} with archers, Knights and Boar Riders and replace its current report?</p>
       <label><input type="radio" name="ai" value="yes" ${computer?'checked':''}>Command Alderheim against the computer</label>
       <label><input type="radio" name="ai" value="no" ${!computer?'checked':''}>Two players on this device</label>
       ${button('start','Start battle '+icon('next'),'gold')}`,

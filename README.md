@@ -2,7 +2,7 @@
 
 [Play Battle Report](https://grinnbearit.github.io/battle-report/) · [Start the tutorial](https://grinnbearit.github.io/battle-report/#lesson=move) · [Rules reference](RULES.md)
 
-![Archers at Thornford](shooting-preview.jpg)
+![Knights face the Boar Riders at Thornford](cavalry-preview.jpg)
 
 Open [index.html](index.html) directly in your browser. It runs offline. The computer controls the Red Fang Clan by default. **New battle** also offers two players on one device. The browser remembers the most recent battle where local storage is available. New battle replaces only this scenario’s save.
 
@@ -10,13 +10,21 @@ The [original prototype](prototype.html) and its [notes](PROTOTYPE.md) remain av
 
 ## Learn the rules
 
-Choose **Tutorial** for eight guided chapters. Each uses the real engine with a prepared position and fixed dice. Follow the red order button, select a log entry to inspect the rolls or restart a chapter. Leaving the tutorial restores your battle. Completion marks are stored separately when browser storage is available.
+Choose **Tutorial** for ten guided chapters. Each uses the real engine with a prepared position and fixed dice. Follow the red order button, select a log entry to inspect the rolls or restart a chapter. Leaving the tutorial restores your battle. Completion marks are stored separately when browser storage is available.
 
 **Rules** opens a searchable reference. Search for a term or printed page number. The book icon next to an order or a report entry opens the relevant topic. Each entry separates the tabletop rule from the decisions the game makes automatically. There is also a [standalone rules reference](RULES.md).
 
+## Try the cavalry
+
+Earlier saves keep their original rosters. Choose **New battle** for cavalry on both deployments. The tutorials work without replacing a save.
+
+1. At Thornford, select the **Knights** on the left and declare a charge on the **Boar Riders**. Finish declarations, stand with the orcs if playing both sides, then end movement and shooting. Choose **Resolve combat**.
+2. Open the combat entry. A successful charge gives the Knights I5 S5 lances. Their I3 warhorses strike separately. Every failed save removes a whole mounted base, including any attacks it has yet to make.
+3. Play [Lower the lances](https://grinnbearit.github.io/battle-report/#lesson=lances) to see that exchange with fixed dice. In [Brace for tusks](https://grinnbearit.github.io/battle-report/#lesson=boars), command the Boar Riders against Spearmen who strike at I6.
+
 ## Try the archers
 
-Earlier four-unit saves keep their rosters. Start a new battle to include bows or use [The first volley](index.html#lesson=shoot) and [Hold until they close](index.html#lesson=reaction) to practise without replacing anything.
+Use [The first volley](index.html#lesson=shoot) and [Hold until they close](index.html#lesson=reaction) to practise without replacing anything.
 
 1. At Thornford, select **Finish declarations** and **End movement**. The Archers are now selected. The shaded arc and dashed outlines show possible shots. Pick the Orc Bowmen. The log records ranges, penalties, hits, damage and saves.
 2. In the defensive fire lesson, the Orc Warriors approach from beyond half their charge distance. **Stand and shoot** tests Leadership before the first arrow. If they pass, the archers fire at −1 to hit. The charging unit can break from casualties before reaching them.
@@ -53,9 +61,13 @@ Both deployments are original. Page references are the **printed** page numbers 
 | Spearmen | 18 | Spears, light armour, shields | 162 |
 | Swordsmen | 18 | Hand weapons, light armour, shields | 144 |
 | Archers | 8 | Bows, hand weapons, light armour | 72 |
+| Knights | 5 | Lances, heavy armour, shields, unbarded warhorses | 125 |
 | Orc Warriors | 15 | Hand weapons, light armour, shields | 127.5 |
 | Black Tusks | 18 | Double-handed axes, light armour | 171 |
 | Orc Bowmen | 8 | Bows, hand weapons, light armour | 76 |
+| Boar Riders | 6 | Spears, light armour, shields, boars | 132 |
+
+Alderheim starts with 503 points and the Red Fang Clan with 506.5. These sizes and loadouts are scenario choices. Each cavalry base costs twice the equipped rider plus half the mount’s cost.
 
 The 36″ × 24″ field, deployment and human first turn are scenario choices. Play six full turns or break the entire enemy force. Score surviving troop points, excluding routers and counting units rallied on turn six at half value. A lead of 10% or less is a draw. There are no scenery or trophy bonuses.
 
@@ -66,7 +78,8 @@ The 36″ × 24″ field, deployment and human first turn are scenario choices. 
 | 57–60 | Charge declarations, stand, shoot, run or redirect, double moves, protected 4″ zones, flank and rear attacks, alignment, disruption and failed charges |
 | 60–65 | Base contact on multiple edges, initiative, hit and damage tables, saves, casualties before retaliation, combined results, 2″ push-back and follow-up |
 | 66–71, 73–75 | Cumulative losses, rout tests, free hacks, pursuit, panic, reserve moves, rallying and leaders |
-| 82–86, 142 | Equipment points, spear support, double-handed weapons and victory |
+| 82–87, 142 | Equipment points, lance charges, mounted and foot spears, double-handed weapons and victory |
+| 61–63, 73, 103, 241, 250 | Rider and mount attacks, stomps, gores, boar psychology and armour |
 | 223, 229 | Human and orc profiles, 20 mm and 25 mm bases |
 
 ## Current rulings and limits
@@ -76,8 +89,9 @@ The 36″ × 24″ field, deployment and human first turn are scenario choices. 
 - The game makes two tabletop decisions automatically. Front contact takes priority when one model touches multiple enemies, then flank and rear. Casualties come from the attacked edge first. For a push-back involving several directions the joined formations move together along the main frontal fight, stopping at obstructions and field edges.
 - The game chooses a charge wheel and alignment. It approximates sight using centre lines, restricts attacks from the sides and rear based on starting position, and approximates stragglers. Players cannot chain custom manoeuvres during charges. The computer knows distances, takes defensive shots when eligible, avoids shooting into combat and normally pursues.
 - On this level table each front-rank archer aims at the nearest visible base of the chosen regiment. The game traces centre lines, measures edge-to-edge and uses a 90° forward arc. The tower blocks sight entirely. No partial hard cover, individual leader shots or elevated firing. Archers may attempt one reaction volley per enemy turn. Friendly fire uses whole-number weights relative to the smallest regiment.
-- Infantry moves as a rectangular footprint with a centred partial rear rank. Terrain and collision sampling use the footprint. Woods slow movement and the tower blocks it. No linear obstacles or flexible single-file movement. Changing frontage preserves the centre of the front edge. Complex moves end that unit’s movement. An expansion takes up to four extra files at once.
-- On equal initiative, charge and previous victory take priority, then attacks are simultaneous. One opposing attack is automatically allocated to an exposed leader. Spear support comes from models still available behind each fighting edge. Challenges, standards, characters, special psychology such as animosity and advanced formations are outside this infantry scenario.
+- Cavalry uses 25 × 50 mm bases. In a shared corner the rider strikes forward and a warhorse can stomp to the side or rear. Boars gore forward only. We apply their −1 to Leadership on rout tests and Cool on panic tests. Mounts attack separately and never take separate wounds.
+- Each regiment moves as a rectangular footprint with a centred partial rear rank. Terrain and collision sampling use the footprint. Woods slow movement and the tower blocks it. No linear obstacles or flexible single-file movement. Changing frontage preserves the centre of the front edge. Complex moves end that unit’s movement. An expansion takes up to four extra files at once.
+- On equal initiative, charge and previous victory take priority, then attacks are simultaneous. One opposing attack is automatically allocated to an exposed leader. Spear support comes from models still available behind each fighting edge. Challenges, standards, characters, special psychology such as animosity and advanced formations are outside this scenario.
 - Routing and pursuit use simplified straight paths, nearest edges and immediate removal at the edge. No weaving between friends, redirects into fresh combats, interrupting a pursuit already underway or choosing a new formation when rallying. The engine automatically attempts eligible rallies.
 
 ## Development

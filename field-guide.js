@@ -6,7 +6,7 @@ const FieldGuide=(()=>{
       'Charges have their own step at the start of movement. Empty shooting phases and magic are skipped. A dashed target outline indicates sight only. Click a battle log entry to inspect rolls and the board at that moment. The ruler unlocks in the finished report.'],
     ['profiles','Humans & orcs','37, 40, 55, 82–83, 223, 229',
       'Movement (M) is in inches. Weapon Skill (WS) and Ballistic Skill (BS) govern attacks. Strength (S) is compared with Toughness (T). Initiative (I) sets attack order. Sv is the armour roll. Leadership (Ld) and Cool (Cl) are tested on 2D6.',
-      'Humans use 20 mm bases, T3 and I3. Orcs use 25 mm bases, T4 and I2. Both have one wound, one attack, WS3, BS3, Ld7 and Cl7. Light armour saves on 6+. A shield improves that to 5+ and the combination reduces M4 to 3½″. These are ordinary troops without heroes or animosity.'],
+      'Human infantry use 20 mm bases, T3 and I3. Orc infantry use 25 mm bases, T4 and I2. Both have one wound, one attack, WS3, BS3, Ld7 and Cl7. Light armour saves on 6+. A shield improves that to 5+ and the combination reduces M4 to 3½″. These are ordinary troops without heroes or animosity.'],
     ['move','Moving in ranks','39–40, 43–49',
       'Move straight ahead up to M. A wheel pivots on the inside front corner and costs the distance travelled by the outside corner. Ordinary movement must stay 1″ away from enemies. Rough ground halves movement, rounded up to the next half inch.',
       'Advance by typing a distance or dragging the selected regiment. Wheel left or right by degrees. The engine samples each move with a rectangular footprint, including gaps in a partial rear rank. Woods slow the unit. The tower blocks it. The road is decorative. Show terrain bounds with the grid button.'],
@@ -23,7 +23,7 @@ const FieldGuide=(()=>{
       'Foot archers have a 90° forward arc. Intervening troops, buildings and woods block sight. When shooting through a gap beside a possible enemy target the shot must clear each side by 2″. Models within 2″ of a wood’s edge can see out and be seen. Woods give soft cover.',
       'On this level field only the front rank fires. Each file looks for a clear line to a target base within 45° either side. We use base centres for sight, formation footprints for blockers and a 2″ sight limit through woodland. The ruined tower is solid. No elevated shooting or partial building-corner cover.'],
     ['shoot','Bows & shooting','38, 50–57, 66, 87',
-      'A bow has range 24″ and Strength 3. BS3 needs 4+ to hit. Subtract one from the roll for each of movement (including a turn), range over 12″, soft cover and firing at chargers. A hit wounds T3 on 4+ or T4 on 5+. Roll armour for each wound. Rear shots ignore shields.',
+      'A bow has range 24″ and Strength 3. BS3 needs 4+ to hit. Subtract one from the roll for each of movement (including a turn), range over 12″, soft cover, firing at chargers and a target moving over 6″ in its last reserve phase. A hit wounds T3 on 4+ or T4 on 5+. Roll armour for each wound. Rear shots ignore shields.',
       'Choose one target for the volley. We measure each visible shot from base to base after commitment. Long and short shots roll separately. Archers carry hand weapons in melee. Casualties come off the back and then the ends. The optional shot at a leader in a small unit is omitted. Losing a quarter of current strength to missiles in one side’s turn triggers Leadership, even during a charge.'],
     ['risk','Shooting into combat','56, 64',
       'Firing into a melee risks hitting your own troops. Roll to hit before assigning each hit among the units involved. With two comparable units, a D6 splits the risk equally.',
@@ -33,7 +33,16 @@ const FieldGuide=(()=>{
       'We read the angle exception on p. 73 as exempting impacts beyond 22½°. A failed charge causes no test. Corner models fight to the front first, then flank, then rear. Rear attacks deny shields. A flank gives no flat combat score bonus.'],
     ['fight','Striking blows','60–63, 75, 85–86',
       'Models in contact strike by descending Initiative. Charging and previous victory break ties. Otherwise blows are simultaneous. At WS3 against WS3 a 5+ hits. Charging or following up improves the roll by one. Damage and saves follow.',
-      'Spears gain one Initiative in the first round and one supporting attack per two available models behind the fighting edge. Great axes add one Strength, reduce Initiative by one and worsen saves by one. Earlier casualties remove attacks on the struck edge first. A gold ring tracks a blow allocated to a leader.'],
+      'Foot spears gain one Initiative in the first round and one supporting attack per two available models behind the fighting edge. Great axes add one Strength, reduce Initiative by one and worsen saves by one. Earlier casualties remove attacks on the struck edge first. A gold ring tracks a blow allocated to a leader.'],
+    ['cavalry','Cavalry, armour & movement','39–40, 43–46, 55, 63, 82–83, 103, 241, 250',
+      'Use the mount’s pace with the rider’s equipment penalties. A rider and mount share a base. Roll against the rider’s WS in melee. Use the rider’s Toughness and save against both blows and missiles. An unsaved wound removes the pair. An attacking mount fights separately at its own Initiative.',
+      'We field five Knights on unbarded warhorses and six Boar Riders, all on 25 × 50 mm bases. Both save on 3+. Heavy armour, shield and horse leave the Knights 6½″ of M8. Light armour, shield and the boar’s two-point hide bonus leave the orcs 6″ of M7. Charges reach 13″ and 12″. Double the equipped rider cost and add 3 for the animal, giving 25 and 22 points per base. Turning needs room for a rigid formation. We measure reserve travel along the ground, using the outside file on wheels.'],
+    ['lances','Knights, lances & warhorses','61–63, 67–69, 73, 86–87, 250',
+      'On a first-round charge with bonuses intact, a lance adds 2 to Initiative and Strength and worsens the enemy save by one. Otherwise use a hand weapon. A mounted hand weapon gets +1 to hit ordinary foot unless pushed back last round. A warhorse can stomp to the front, side or rear.',
+      'Charging Knights strike at I5 S5. Each warhorse makes one WS3 I3 S4 attack. Both get the usual charge modifier to hit. Slower attacks disappear with their base. A rider and horse can each take a free hack, without lance bonuses. At a shared corner we send the rider forward and the stomp to the other edge. We waive flank panic when a majority on the threatened edge can fight both ways.'],
+    ['boars','Boar Riders & braced spears','61–63, 73, 86–87, 241',
+      'Mounted spears add 1 Initiative in the first round, 1 Strength when charging and +1 to hit ordinary foot unless pushed back last round. Foot spears gain 1 Initiative in round one and a further 2 against cavalry until pushed back in that combat. Boars gore only to the front.',
+      'Spearmen start at I6 against cavalry. Charging Boar Riders strike at I3 S4 and need 3+ against WS3 infantry. Each surviving boar gores once at WS3 I3 S3. We let free riders turn on a flank but keep tusks facing forward. We apply the boar’s −1 for rout and psychology to Leadership for rout and Cool for panic, usually testing against 6. Manoeuvres and rallying still use normal Leadership.'],
     ['result','Combined combat & push-back','64–65, 70',
       'All regiments connected by contact fight once for one result. Add wounds, one per eligible charge or follow-up and up to three complete supporting ranks per unit with at least four fighting to its front. Count ranks before losses. A draw holds. The loser normally gives ground 2″.',
       'Choose any active friendly participant. We move the joined group along the main frontal fight, stopping at obstructions. Winners follow and may widen their frontage if space allows. Losing units check rout individually. A unit still facing an enemy gets its free hack at a fleeing opponent and stays.'],
@@ -84,13 +93,37 @@ const FieldGuide=(()=>{
     ['profiles','Men against orcs','profiles','army','See Initiative and Toughness in the same exchange.',[
       step('Neither unit charged this round. The Swordsmen have I3 against I2, so they strike first. Each side will roll a 4 and a 5 for damage.','Fight the second round','fight','guard'),
       step('T4 protects the orcs from the 4. T3 humans suffer both wounds. Armour saves failed, and equal ranks leave the orcs ahead by one. Follow up in five files.','Keep orc ranks','keep','orc')],
-      'The humans struck first and removed one attack. The orcs won 4–3 through Toughness. Open the fight in the log to compare their damage rolls.']
+      'The humans struck first and removed one attack. The orcs won 4–3 through Toughness. Open the fight in the log to compare their damage rolls.'],
+    ['lances','Lower the lances','lances','charge','Charge with Knights and track the warhorses’ blows.',[
+      step('The Knights ride unbarded warhorses. Armour brings M8 down to 6½″, enough for a 13″ charge. Commit against the Boar Riders.','Charge the Boar Riders','declare','knights','boars'),
+      step('Finish declarations to let the orcs respond. A straight charge preserves the lance bonuses.','Finish declarations','end'),
+      step('Stand with the Boar Riders. Their spears give them +1 Initiative even when receiving a charge.','Stand','stand','boars'),
+      step('The lances meet the orcs head on. Both sides normally save on 3+. End movement to see the attack order.','End movement','end'),
+      step('The Knights strike at I5 S5. Their lances wound T4 on 3+ and worsen the save to 4+. The I3 warhorses win the tie against the orcs because they charged.','Resolve combat','fight','knights')],
+      'A roll of 3 failed the lance save. One orc and his boar fell together. Open the log to see five riders and five boars return blows. The Knights will use hand weapons next round.'],
+    ['boars','Brace for tusks','boars','shield','Use spear support to stop a boar charge.',[
+      step('Six Boar Riders are charging the Spearmen. Stand and let the extra reach of the foot spears work for you.','Stand with the Spearmen','stand','pike'),
+      step('Foot spears add 1 Initiative in the first round and 2 more against cavalry. The second bonus lasts until the Spearmen give ground.','End movement','end'),
+      step('Nine spear attacks strike at I6. The surviving riders charge at I3 S4 with +1 to hit for charging and another +1 against foot. Their boars gore at I3 S3.','Resolve combat','fight','boars')],
+      'The spears killed one pair before it attacked. Five riders needed 3+ to hit and five boars needed 4+. Two supporting ranks helped the Spearmen push back the charge.']
   ].map(([id,title,topic,glyph,summary,steps,result])=>({id,title,topic,glyph,summary,steps,result}))
   function setup(B,id) {
-    const s=B.start(33,['flank','rout'].includes(id)?'flank':'field',['shoot','reaction'].includes(id))
+    const s=B.start(33,['flank','rout'].includes(id)?'flank':'field',['shoot','reaction'].includes(id),['lances','boars'].includes(id))
     const roll=Array(140).fill(1)
     s.dice=roll
     const play=(kind,id,target)=>B.play(s,{kind,id,target}).state
+    if(id==='lances' || id==='boars') {
+      const human=id==='lances'?'knights':'pike'
+      s.units=s.units.filter(u=>[human,'boars'].includes(u.id))
+      for(const u of s.units) u.x=18
+      if(id==='boars') {
+        s.side=1
+        s.declarations=[{id:'boars',target:'pike'}]
+        s.dice=[1,6,1,1,1,1,1,1,1,5,2,...roll]
+        return play('end')
+      }
+      s.dice=[1,6,1,1,1,5,3,1,5,1,1,1,4,3,...roll]
+    }
     if(id==='move') s.phase=1
     if(id==='profiles') {
       s.units=s.units.filter(u=>['guard','orc'].includes(u.id))
