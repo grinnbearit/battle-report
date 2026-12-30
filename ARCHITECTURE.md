@@ -1,0 +1,78 @@
+# Working on Battle Report
+
+Start with the [implementation index](COVERAGE.md). Find a topic by name or printed page, open its function and run the linked test file. [RULES.md](RULES.md) explains the tabletop rule, the simplifications and the decisions the game automates.
+
+## Follow an order
+
+```js
+const B = require('./infantry')
+const s = B.start(33, 'field')
+const result = B.play(s, {kind: 'end'})
+if (result.error) throw Error(result.error)
+console.log(B.phases[result.state.phase], result.entry.message)
+```
+
+1. [infantry-ui.js](infantry-ui.js) turns a selection into a command. The computer calls `plan(s)` and each tutorial step supplies a command. All three use `commit(cmd)`.
+2. [infantry.js](infantry.js) exposes the same `Infantry` API in the browser and Node. `play(state, cmd)` clones the input, checks the current decision, then dispatches to a rule function. Rule functions can change that working copy and append notes and rolls to the report entry. A rejected order returns `{error}` and leaves the original position intact.
+3. After a successful order, the engine updates machine status, checks victory and returns `{state, entry}`. The UI appends the pair to `records`. Selecting a past entry shows its snapshot. Replaying a log needs no new dice.
+4. `s.side` owns the turn. `actor(s)` can change when a response is pending. For instance, a charge can give the defender a choice and then give the attacker a chance to redirect. Put unfinished choices in `s.pending` as plain data. Give each decision a UI control, validation in `play`, a computer response and a test that crosses a save or turn boundary.
+
+## Where rules live
+
+| File | Responsibility |
+| --- | --- |
+| [infantry.js](infantry.js) | Core kernel: scenario rosters, `PHASE` constants, turn transitions, `play` command boundary, shared dice and casualties, scoring, save upgrades and `env` module wiring |
+| [geometry.js](geometry.js) | Rotated footprints, gaps, injected terrain, lines of sight and individual base positions |
+| [characters.js](characters.js) | Foot generals, attached heroes, leadership bubbles, unit command and joining/leaving ranks |
+| [formation.js](formation.js) | Combat tables, weapon and mount profiles, ranks, fighting-edge allocation and rank closure |
+| [movement.js](movement.js) | Wheel and travel costs, manoeuvres, charge paths, declarations and charge reactions |
+| [morale.js](morale.js) | Panic, rout, fleeing, free hacks, pursuit and rallying |
+| [shooting.js](shooting.js) | Archer sight, eligible files, reaction volleys and shooting into combat |
+| [combat.js](combat.js) | Challenges, strike resolution, attack order, connected engagements, push-backs and results |
+| [magic.js](magic.js) | Spells, targeting, casting, resistance, combat magic and wizard orders |
+| [artillery.js](artillery.js) | Machine movement, trajectories, templates, heat, crew status and aiming orders |
+| [planner.js](planner.js) | Computer orders, including responses and the specialist planners |
+
+The page works over `file://`. Each rules file defines a factory accepting the shared `env` context and exports it through CommonJS when available. Add its deferred script before `infantry.js` in [index.html](index.html). `infantry.js` wires the same factories in the browser and Node. Keep DOM access in the UI. The [original prototype](prototype.html) has separate scripts, `engine.js` and `app.js`. It shares artwork and base styling.
+
+## State conventions
+
+- Phase IDs are stored in saves and named in `PHASE` (`CHARGE: 0`, `MOVE: 1`, `COMBAT: 2`, `RESERVE: 3`, `RALLY: 4`, `SHOOT: 5`, `MAGIC: 6`). Follow `turnOrder` and `endPhase`. Empty phases can be skipped. `round(s)` counts individual side turns from zero.
+- Positions are in inches from the top left of a 36 × 24 table. A formation rotates around its centre. Facing 0° points up and 90° points right. Use `gap` for edge distances and `baseAt` for individual models. A contact maps an opponent ID to the edge on this unit. Update both directions using `connect` and `disconnect`.
+- Use `die` for rolls. Tests and lessons can supply `s.dice` in consumption order. The seeded generator takes over once that queue empties. Keep previews free of changes to the live position.
+- Local storage holds `{records, computer}` under `thornford-3e-v1` and `thornford-flank-v1`. Run `upgrade` on every restored snapshot. Preserve the roster of an older battle when adding a unit. `changeLesson` pauses the battle and `save` skips lessons. Only completion IDs go in `thornford-lessons-v1`.
+
+## Add or change a rule
+
+1. Write a small example in the relevant [test suite](tests). Use a printed page in the test name. Include an illegal order or boundary case where possible.
+2. Implement the rule and report its outcome. Check how orders are offered, resolved, replayed and selected by the computer.
+3. Edit [field-guide.js](field-guide.js) for the explanation, limitations, chapter steps and fixed starting position in `setup`. Keep IDs stable for saved progress and deep links. Add the starting function and test suite to `coverage` in [export-rules.js](export-rules.js). Run `node export-rules.js` and check both generated documents into Git.
+4. Run the checks below. Review the staged file list before pushing. GitHub Pages serves the repository root from `main`. Keep private reference material, transcripts, indexes and local utilities outside the checkout.
+
+## Checks
+
+Node 22 or later runs the engine and documentation tests without dependencies. From the project root use either a focused test or the full suite.
+
+```sh
+node --test tests/engagements.test.js
+node --test --test-reporter=dot
+node export-rules.js --check
+node tools/simulate.js 300
+node tools/simulate.js 1 42 flank
+```
+
+The normal suite plays seeds 0–99 in both deployments. The longer command plays 300 seeds per deployment. It checks termination, field bounds, overlap, reciprocal fighting edges and pursuit after each order. Failures include a command to replay the seed. The last example plays only seed 42 in the flank scenario.
+
+### Optional browser checks
+
+Install Playwright locally and choose its Chromium browser or an existing Chrome installation. No browser packages ship with the game.
+
+```sh
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium
+node tools/browser.cjs
+```
+
+With Chrome installed, skip the Chromium download and run `BROWSER_CHANNEL=chrome node tools/browser.cjs`. Use `VERBOSE=1` for progress. The browser runs in a fresh profile. It checks both deployments, artillery, a saved charge reaction, rules search, tutorial commands against the Node engine, lesson progress, battle restoration and narrow screens.
+
+After Pages finishes publishing, run `node tools/browser.cjs https://grinnbearit.github.io/battle-report/`. The trailing slash selects the project directory. This also compares the deployed game scripts, styles, board artwork and reference documents with the checkout.
