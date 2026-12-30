@@ -14,7 +14,7 @@ async function verifyDeployment(page) {
   const html=readFileSync(join(root,'index.html'),'utf8')
   const files=['index.html','RULES.md','COVERAGE.md','ARCHITECTURE.md',
     'assets/grain.svg','assets/portraits.png','assets/thornford.png',
-    ...Array.from(html.matchAll(/(?:src|href)="([\w.-]+\.(?:js|css))"/g),m=>m[1])]
+    ...Array.from(html.matchAll(/(?:src|href)="([\w./-]+\.(?:js|css))"/g),m=>m[1])]
   const stamp=Date.now()
   await Promise.all(files.map(async file=>{
     const response=await page.request.get(new URL(file+'?check='+stamp,url).href)

@@ -1,17 +1,9 @@
 // Third edition battle rules. References are printed pages in the supplied rulebook.
 // Distances in tabletop inches. The position is the centre of the ranked bases.
 const Infantry = (() => {
-  const sides = ['Alderheim','Red Fang Clan']
-  const phases = ['Charges','Movement','Combat','Reserves','Rallying','Shooting','Magic']
-  // Phase IDs remain stable for existing saves and battle reports.
-  const PHASE=Object.freeze({CHARGE:0,MOVE:1,COMBAT:2,RESERVE:3,RALLY:4,SHOOT:5,MAGIC:6})
+  const edition = typeof module!=='undefined'?require('./editions/wfb3'):WFB3
+  const {sides,phases,PHASE,turnOrder,width,height,turns,terrain,races,armour,weapons,mounts,scoring} = edition
   const {SHOOT,MAGIC}=PHASE
-  const turnOrder=[PHASE.CHARGE,PHASE.MOVE,PHASE.SHOOT,PHASE.COMBAT,PHASE.RESERVE,PHASE.MAGIC,PHASE.RALLY]
-  const width=36, height=24, turns=6
-  const terrain=[
-    [2,11,4.3,10],[4.45,10.5,2.4,5.5],[34,1,4,3],
-    [2,22,4,4],[33.5,22,5.5,4.5],[32,11,5,4,'ruin']
-  ].map(([x,y,w,h,type='wood'])=>({x,y,w,h,a:0,type}))
   const unit=(s,id)=>s.units.find(u=>u.id===id)
   const live=s=>s.units.filter(u=>u.n>0)
   const own=(s,side=s.side)=>live(s).filter(u=>u.side===side)
@@ -19,32 +11,32 @@ const Infantry = (() => {
   const actor=s=>s.pending?.side??s.side
   const round=s=>(s.turn-1)*2+s.side
   const fmt=n=>+n.toFixed(2)+'″'
-  function regiment(id,name,portrait,weapon,x,y,files,rows,armour,shield) {
+  function regiment(id,name,portrait,weapon,x,y,files,rows,armourTier,shield) {
     const side=Number(portrait>=4),n=files*rows
-    const save=7-armour-Number(shield)
-    const points=(side?5.5:5)+[0,2,3][armour]+Number(shield)+(weapon==='spear'?1:weapon==='great'?2:0)
-    const gear=[{sword:'Swords',axe:'Axes',spear:'Spears',great:'Great axes'}[weapon],
-      ['','light armour','heavy armour'][armour],shield?'shields':''].filter(Boolean).join(', ')
-    return size({id,name,side,portrait,weapon,gear,x,y,a:side?180:0,files,n,max:n,base:(side?25:20)/25.4,
-      m:4-Math.max(0,6-save)/2,points,save,shield,ws:3,bs:3,str:3,t:side?4:3,i:side?2:3,ld:7,cl:7,
-      leader:true,contacts:{},follow:false,charged:false,unformed:false,routing:false,
-      spent:0,man:0,done:false})
+    const race=races[side],w=weapons[weapon]||{},a=armour[armourTier]
+    const save=7-armourTier-Number(shield)
+    const points=race.points+a.cost+Number(shield)+(w.cost||0)
+    const gear=[w.label,a.label,shield?'shields':''].filter(Boolean).join(', ')
+    return size({id,name,side,portrait,weapon,gear,x,y,a:side?180:0,files,n,max:n,base:race.base,
+      m:race.m-Math.max(0,6-save)/2,points,save,shield,ws:race.ws,bs:race.bs,str:race.str,
+      t:race.t,i:race.i,ld:race.ld,cl:race.cl,leader:true,contacts:{},follow:false,charged:false,
+      unformed:false,routing:false,spent:0,man:0,done:false})
   }
   // pp. 40, 63, 83, 241, 250. Double the equipped rider cost and
   // add half the attacking animal. Natural hide adds no barding weight.
   function cavalry(orc,x,y) {
     const u=orc?regiment('boars','Boar Riders',7,'mountedSpear',x,y,6,1,1,true):
       regiment('knights','Knights',3,'lance',x,y,5,1,2,true)
-    u.mount=orc?{name:'Boars',attack:'gore',m:7,i:3,ws:3,str:3}:
-      {name:'Warhorses',attack:'stomp',m:8,i:3,ws:3,str:4}
+    const mount=mounts[orc?'boar':'warhorse']
+    u.mount={name:mount.name,attack:mount.attack,m:mount.m,i:mount.i,ws:mount.ws,str:mount.str}
     u.base=25/25.4
     u.depth=50/25.4
-    u.points=2*(u.points+(orc?1:2))+3
-    u.gear=orc?'Spears, light armour, shields':'Lances, heavy armour, shields'
-    u.m=u.mount.m-(orc?1:1.5)
-    u.save-=orc?2:1
+    u.points=2*u.points+mount.halfCost
+    u.m=mount.m-mount.speedPenalty
+    u.save-=mount.saveBonus
     return size(u)
   }
+  /** @returns {BattleState} */
   function start(seed=1,scenario="field",archers=true,mounted=archers,characters=mounted,books=characters?magic.defaults:null,engines=!!books && characters) {
     const s={scenario,seed,turn:1,side:0,phase:PHASE.CHARGE,pending:null,declarations:[],winner:null,units:[
       regiment('pike','Spearmen',0,'spear',12.25,16.9,6,3,1,true),
@@ -142,11 +134,11 @@ const Infantry = (() => {
     return 1+Math.floor(s.seed*sides/4294967296)
   }
   function test(s,e,u,name,stat='ld',bonus=0) {
-    const nervous=u.mount?.attack==='gore' && ['rout','missile rout','panic'].includes(name)
     const base=stat==='ld'?testLeadership(s,u,name):stat==='cl' && u.hero?.leads?u.hero.cl:u[stat]
     if(base>leadership(u) && stat==='ld') e.notes.push('General within 12″ · +1 Leadership (p. 94).')
-    const target=base+bonus-Number(!!u.unformed)-Number(nervous)
-    if(nervous) e.notes.push('Boar Riders · −1 to '+name+' for an unruly mount (p. 241).')
+    const mods=edition.testModifiers(u,name)
+    for(const m of mods) e.notes.push(m.note)
+    const target=base+bonus-Number(!!u.unformed)+mods.reduce((sum,m)=>sum+m.mod,0)
     const rolls=[die(s),die(s)],pass=rolls[0]+rolls[1]<=target
     e.rolls.push({name:u.name+' · '+name+' ≤ '+target,rolls,pass})
     e.notes.push(u.name+' '+(pass?'pass':'fail')+' '+name+' ('+rolls.join(' + ')+' vs '+target+').')
@@ -311,14 +303,20 @@ const Infantry = (() => {
   // No scenery objectives or standards. Include the half-value final turn rally.
   const points=(s,side)=>own(s,side).reduce((n,u)=>{
     const value=u.points*(u.n-Number(!!u.hero))+(u.hero?.points||0)+artillery.value(u)
-    return n+(u.routing?0:value*(u.rallied===turns ? .5 : 1))
-  },s.slain?.[1-side]?50:0)
+    return n+(u.routing?0:value*(u.rallied===turns ? scoring.lateRallyFactor : 1))
+  },s.slain?.[1-side]?scoring.generalBonus:0)
   function finish(s,forced=false) {
     const a=points(s,0),b=points(s,1)
-    if(!s.pending && (forced || !strength(s,0) || !strength(s,1))) s.winner=Math.max(a,b)*10<=Math.min(a,b)*11?2:a>b?0:1
+    if(!s.pending && (forced || !strength(s,0) || !strength(s,1)))
+      s.winner=Math.max(a,b)<=Math.min(a,b)*(1+scoring.drawMargin)+1e-9?2:a>b?0:1
   }
 
-  // All UI, hotseat, and computer actions pass through this command boundary.
+  /**
+   * All UI, hotseat, and computer actions pass through this command boundary.
+   * @param {BattleState} state
+   * @param {Command} cmd
+   * @returns {PlayResult}
+   */
   function play(state,cmd) {
     const s=structuredClone(state),{kind,id,target}=cmd
     const u=unit(s,id),v=unit(s,target)
@@ -380,7 +378,7 @@ const Infantry = (() => {
 
   // Wire the same rule factories for browser scripts and Node tests through a shared env.
   const env={
-    sides,phases,PHASE,SHOOT,MAGIC,turnOrder,width,height,turns,terrain,
+    edition,sides,phases,PHASE,SHOOT,MAGIC,turnOrder,width,height,turns,terrain,
     unit,live,own,enemies,actor,round,fmt,regiment,cavalry,start,engaged,opponents,connect,
     disconnect,engagement,upgrade,die,test,reservable,ready,unform,scatter,pool,casualties,
     nextDecision,endPhase,strength,points,finish,play
@@ -404,7 +402,7 @@ const Infantry = (() => {
     freeHack,pursuit,rally,magic,artillery,shots,shotTargets,volley,beginCombat,challenge,
     settleCombat,plan,wrap,proj}=env
 
-  return {artillery,magic,PHASE,MAGIC,heroSlot,heroOrders,joinPath,leadership,led,officer,centre,start,play,plan,SHOOT,turnOrder,shots,shotTargets,fireRestriction,upgrade,engaged,engagement,opponents,allocations,edgeName,faceOf,phases,sides,turns,actor,unit,own,enemies,ready,live,targets,remaining,
+  return {edition,artillery,magic,PHASE,MAGIC,heroSlot,heroOrders,joinPath,leadership,led,officer,centre,start,play,plan,SHOOT,turnOrder,shots,shotTargets,fireRestriction,upgrade,engaged,engagement,opponents,allocations,edgeName,faceOf,phases,sides,turns,actor,unit,own,enemies,ready,live,targets,remaining,
     width,height,offset,proj,wrap,gap,extent,terrain,rough,fmt,chargePath,initiative,profile,rankBonus,
     toHit,toDamage,fighters,strength,points,reservable,wheel,travel}
 })()

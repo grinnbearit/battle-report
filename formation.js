@@ -1,35 +1,26 @@
 // Combat charts, weapons, mounts, edge allocation and rank closure.
-function createFormation({eps,sin,cos,offset,proj,extent,depthOf,obstruction,gap,centre,heroSlot,officer,opponents}) {
-  // Charts on pp. 62–63. 7, 8 and 9 denote a six followed by 4+, 5+ or 6+.
-  const hits=[
-    [5,5,6,6,7,7,8,8,9,9],[4,5,5,6,6,7,7,8,8,9],
-    [4,4,5,5,6,6,7,7,8,8],[3,4,4,5,5,6,6,7,7,8],
-    [3,3,4,4,5,5,6,6,7,7],[2,3,3,4,4,5,5,6,6,7],
-    [2,2,3,3,4,4,5,5,6,6],[2,2,2,3,3,4,4,5,5,6],
-    [2,2,2,2,3,3,4,4,5,5],[2,2,2,2,2,3,3,4,4,5]
-  ]
-  const toHit=(ws,def,bonus=0)=>Math.max(2,hits[ws-1][def-1]-bonus)
-  const toDamage=(str,t)=>t-str>=4?Infinity:Math.max(2,Math.min(6,4+t-str))
+function createFormation({edition,eps,sin,cos,offset,proj,extent,depthOf,obstruction,gap,centre,heroSlot,officer,opponents}) {
+  const {toHit,toDamage,rankBonus,weapons}=edition
+  const weaponOf=u=>weapons[u.weapon]||{}
+  const defendsFlank=u=>!!u.mount && (u.mount.defendsFlank ?? u.mount.attack==='stomp')
   // Attack profiles depend on the opponent. In one joined engagement
   // the same spear unit can strike at different speeds on different edges.
-  const lanceCharge=u=>u.weapon==='lance' && u.charged && !u.rounds
+  const lanceCharge=u=>!!weaponOf(u).lanceCharge && u.charged && !u.rounds
   function initiative(u,v) {
-    if(u.weapon==='spear') return u.i+Number(!u.rounds)+(v?.mount && !u.yielded?2:0)
-    if(u.weapon==='mountedSpear') return u.i+Number(!u.rounds)
-    if(lanceCharge(u)) return u.i+2
-    return u.i-Number(u.weapon==='great')
+    const w=weaponOf(u)
+    if(w.firstRoundInit) return u.i+Number(!u.rounds)*w.firstRoundInit+(w.antiMountInit && v?.mount && !u.yielded?w.antiMountInit:0)
+    if(lanceCharge(u)) return u.i+(w.chargeInit||0)
+    return u.i+(w.initMod||0)
   }
   function profile(u,v,animal=false,hack=false) {
     if(animal) return {...u.mount,bonus:0,pierce:0}
-    const lance=!hack && lanceCharge(u),great=u.weapon==='great'
-    const spear=u.weapon==='mountedSpear'
+    const w=weaponOf(u),lance=!hack && lanceCharge(u)
     const bonus=Number(!!u.mount && !lance && !v.mount && !u.pushed)
-    const str=u.str+Number(great)+(lance?2:Number(!hack && spear && u.charged))
-    const weapon=lance?'lances':spear?'spears':'hand weapons'
-    return {name:u.mount?u.name+' · '+weapon:u.name,i:initiative(u,v),ws:u.ws,str,
-      bonus,pierce:Number(great || lance)}
+    const str=u.str+(w.strMod||0)+(lance?(w.chargeStr||0):Number(!hack && !w.lanceCharge && !!w.chargeStr && u.charged)*(w.chargeStr||0))
+    const pierce=(w.pierce||0)+(lance?(w.chargePierce||0):0)
+    const label=lance?w.combatName:w.lanceCharge?'hand weapons':(w.combatName||'hand weapons')
+    return {name:u.mount?u.name+' · '+label:u.name,i:initiative(u,v),ws:u.ws,str,bonus,pierce}
   }
-  const rankBonus=(u,count)=>count>=4 ? Math.min(3,Math.floor(u.n/u.files)-1):0
   // Number bases in display order (front to back, then left to right).
   // Assign direct contact before supporting attacks. A corner base already
   // fighting to its front cannot also turn to face a new opponent (pp. 60,73).
@@ -63,7 +54,7 @@ function createFormation({eps,sin,cos,offset,proj,extent,depthOf,obstruction,gap
       g.leader=officer(u) && g.exposed.includes(centre(u))
     }
     for(const g of groups) {
-      if(u.weapon==='spear') {
+      if(weaponOf(u).support) {
         const delta=g.face===0?u.files:Math.abs(g.face)===180?-u.files:g.face>0?-1:1
         const behind=g.bases.map(i=>i+delta).filter(i=>i>=0 && i<u.n && !taken.has(i))
         for(let j=1;j<behind.length;j+=2) {
@@ -78,7 +69,7 @@ function createFormation({eps,sin,cos,offset,proj,extent,depthOf,obstruction,gap
     // other edge of a shared corner. Tusks can only reach the front.
     const used=new Set()
     for(const g of [...groups].reverse()) {
-      const canReach=u.mount && (!g.face || u.mount.attack==='stomp')
+      const canReach=u.mount && (!g.face || defendsFlank(u))
       g.mountBases=canReach?g.exposed.filter(i=>i!==heroSlot(u) && !used.has(i)):[]
       for(const i of g.mountBases) used.add(i)
       g.total=g.count+g.mountBases.length
@@ -87,7 +78,7 @@ function createFormation({eps,sin,cos,offset,proj,extent,depthOf,obstruction,gap
     return groups
   }
   function canDefendBoth(s,v,u) {
-    if(v.mount?.attack!=='stomp') return false
+    if(!defendsFlank(v)) return false
     const groups=allocations(s,v),edge=groups.find(g=>g.id===u.id)
     const front=new Set(groups.filter(g=>!g.face).flatMap(g=>g.bases))
     return edge.mountBases.filter(i=>front.has(i)).length>edge.exposed.length/2

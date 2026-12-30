@@ -5,11 +5,7 @@ function createCharacters(env) {
 
   // Standard level 10 generals (pp. 223, 229). A joined model occupies
   // one real slot in n, but keeps its own wounds, weapons and points.
-  function general(side) {
-    return {id:side?'gruk':'konrad',name:side?'Gruk Ironjaw':'Konrad Vale',side,
-      m:3.5,ws:5,bs:4,str:4,t:side?5:4,w:2,i:side?3:4,attacks:3,ld:8,cl:7,
-      save:5,shield:true,points:side?67:61,weapon:side?'axe':'sword'}
-  }
+  const general=side=>({...env.edition.generals[side]})
   const centre=u=>Math.floor((u.files-1)/2)
   const heroSlot=u=>!u.hero?-1:u.hero.rear?u.n-1:
     u.solo || u.hero.leads?centre(u):u.mount && u.files>1?u.files-1:Math.min(u.n-1,centre(u)+1)
