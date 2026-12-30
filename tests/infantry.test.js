@@ -149,28 +149,9 @@ test('p. 61 · equal initiative without a tie breaker is simultaneous',()=>{
   assert.equal(result.entry.rolls[3].rolls.length,5)
   assert.ok(result.entry.notes.includes('Simultaneous blows.'))
 })
-test('computer games terminate with reciprocal engagements and pursuers in contact',()=>{
-  for(const scenario of ['field','flank']) for(let seed=0;seed<100;seed++) {
-    let s=B.start(seed,scenario)
-    for(let steps=0;s.winner===null;steps++) {
-      assert.ok(steps<250) // Includes casting, combat magic and responses over 12 side turns.
-      const r=B.play(s,B.plan(s))
-      assert.ifError(r.error)
-      s=r.state
-      for(const u of B.live(s)) {
-        for(const v of B.opponents(s,u)) {
-          assert.ok(v.n && u.id in v.contacts)
-          near(B.gap(u,v),0)
-          assert.ok(B.fighters(u,v).front>0)
-        }
-        if(u.pursuing) {
-          const v=B.unit(s,u.pursuing)
-          assert.ok(v.n && v.routing)
-          near(B.gap(u,v),0)
-        }
-      }
-    }
-  }
+test('computer games terminate with legal formations, contacts and pursuits',()=>{
+  const {simulate}=require('../tools/simulate')
+  for(const scenario of ['field','flank']) for(let seed=0;seed<100;seed++) simulate(seed,scenario)
 })
 test('p. 142 · points account for equipment, routing, late rallies and the draw margin',()=>{
   const s=B.start(1,'field',false)

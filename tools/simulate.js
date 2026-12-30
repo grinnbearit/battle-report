@@ -1,0 +1,72 @@
+// Shared by node --test and longer runs. Keep failures reproducible from a seed.
+const assert=require('node:assert/strict')
+const B=require('../infantry')
+
+function checkPosition(s) {
+  const live=B.live(s)
+  const touching=(u,v)=>assert.ok(Math.abs(B.gap(u,v))<.0001,u.id+' separated from '+v.id)
+  if(s.pending) {
+    const p=B.unit(s,s.pending.id)
+    assert.ok(p?.n,'pending references missing or dead unit '+s.pending.id)
+  }
+  for(const [i,u] of live.entries()) {
+    assert.ok(u.n>0 && u.n<=u.max,u.id+' invalid model count '+u.n+'/'+u.max)
+    assert.ok(u.files>=1 && u.files<=u.n,u.id+' invalid frontage '+u.files+'/'+u.n)
+    if(u.hero) {
+      assert.ok(u.hero.w>0,u.id+' attached hero has no wounds')
+      assert.equal(Boolean(u.solo),u.n===1,u.id+' solo flag mismatch')
+    }
+    const w=B.extent(u,90),h=B.extent(u,0)
+    assert.ok(u.x>=w-.001 && u.x<=B.width-w+.001 &&
+      u.y>=h-.001 && u.y<=B.height-h+.001,u.id+' outside field')
+    for(const v of live.slice(i+1)) {
+      const separate=[u.a,u.a+90,v.a,v.a+90].some(a=>
+        Math.abs(B.proj(u,v,a))>=B.extent(u,a)+B.extent(v,a)-.001)
+      assert.ok(separate,u.id+' overlaps '+v.id)
+    }
+    for(const id of Object.keys(u.contacts)) {
+      const v=B.unit(s,id)
+      assert.ok(v?.n && v.side!==u.side && u.id in v.contacts,u.id+' invalid contact '+id)
+      touching(u,v)
+      assert.ok(B.fighters(u,v).front>0,u.id+' cannot fight '+id)
+    }
+    if(u.pursuing) {
+      const v=B.unit(s,u.pursuing)
+      assert.ok(v?.n && v.routing,u.id+' invalid pursuit')
+      touching(u,v)
+    }
+  }
+}
+
+function simulate(seed,scenario) {
+  let s=B.start(seed,scenario),steps=0,cmd
+  try {
+    checkPosition(s)
+    while(s.winner===null) {
+      cmd=B.plan(s)
+      assert.ok(steps<250,'battle did not end')
+      const r=B.play(s,cmd)
+      assert.ifError(r.error)
+      checkPosition(r.state)
+      s=r.state
+      steps++
+    }
+    return steps
+  } catch(error) {
+    throw new Error('Run node tools/simulate.js 1 '+seed+' '+scenario+
+      ' · action '+(steps+1)+' '+JSON.stringify(cmd),{cause:error})
+  }
+}
+
+module.exports={simulate}
+if(require.main===module) {
+  const [count='100',first='0',only]=process.argv.slice(2)
+  const scenarios=only?[only]:['field','flank']
+  if(!Number.isSafeInteger(+count) || +count<1 || !Number.isSafeInteger(+first) || +first<0 ||
+    !Number.isSafeInteger(+count + +first) || scenarios.some(s=>!['field','flank'].includes(s))) {
+    throw Error('Usage: node tools/simulate.js [count] [first seed] [field|flank]')
+  }
+  let actions=0
+  for(const scenario of scenarios) for(let i=0;i<+count;i++) actions+=simulate(+first+i,scenario)
+  console.log(count*scenarios.length+' battles, '+actions+' actions checked')
+}

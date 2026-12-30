@@ -1,0 +1,39 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const {existsSync,readFileSync}=require('node:fs')
+const {execFileSync}=require('node:child_process')
+const {join}=require('node:path')
+const {rules,chapters}=require('../field-guide')
+const {documents,coverage}=require('../export-rules')
+const root=join(__dirname,'..')
+const source=file=>readFileSync(join(root,file),'utf8')
+
+test('published reference and coverage index match the field guide',()=>{
+  for(const [file,content] of Object.entries(documents))
+    assert.ok(source(file)===content,'Refresh '+file+' with node export-rules.js')
+  assert.deepEqual(Object.keys(coverage).sort(),rules.map(r=>r.id).sort())
+  for(const {topic} of chapters) assert.ok(Object.hasOwn(coverage,topic),topic)
+  for(const [entry,suite] of Object.values(coverage)) {
+    const [file,name]=entry.split('.')
+    assert.match(source(file+'.js'),new RegExp('\\b(function|const) '+name+'\\b'),entry)
+    assert.ok(existsSync(join(root,'tests',suite+'.test.js')),suite)
+  }
+})
+
+test('offline page loads all rule factories before the engine and UI',()=>{
+  const scripts=Array.from(source('index.html').matchAll(/<script src="([^"]+)" defer>/g),m=>m[1])
+  const engine=scripts.indexOf('infantry.js')
+  assert.ok(engine>=0 && scripts.indexOf('infantry-ui.js')>engine)
+  for(const [,module] of source('infantry.js').matchAll(/require\('\.\/([\w-]+)'\)/g))
+    assert.ok(scripts.slice(0,engine).includes(module+'.js'),module)
+  for(const script of scripts) assert.ok(existsSync(join(root,script)),script)
+})
+
+test('tracked and staged files exclude local reference material',{skip:!existsSync(join(root,'.git'))},()=>{
+  const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'})
+  const paths=git('ls-files','-z').split('\0')
+  const local=/(^|\/)(?:\.local|\.?rulebook|ocr|transcript)\/|\.(?:pdf|sqlite[^/]*|db(?:-\w+)?|jsonl)$|(^|\/)(?:book|Search\.command|scan|recognize\.swift|layout\.py)$/i
+  assert.deepEqual(paths.filter(file=>local.test(file)),[])
+  const examples=['scan.pdf','scan.PDF','ocr/page.txt','transcript/INDEX.md','rulebook.sqlite3','rulebook.sqlite3-wal','pages.jsonl']
+  assert.deepEqual(git('check-ignore','--no-index',...examples).trim().split('\n'),examples)
+})

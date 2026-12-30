@@ -1,6 +1,19 @@
 .DS_Store
 .env
 .env.*
-*.pdf
-*.PDF
 node_modules/
+playwright-report/
+test-results/
+
+# Local reference material and search data must stay off Pages.
+*.[pP][dD][fF]
+*.sqlite*
+*.db
+*.db-*
+*.jsonl
+.local/
+.rulebook/
+rulebook/
+ocr/
+transcript/
+__pycache__/
