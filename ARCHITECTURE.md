@@ -21,10 +21,12 @@ console.log(B.phases[result.state.phase], result.entry.message)
 
 | File | Responsibility |
 | --- | --- |
-| [infantry.js](infantry.js) | Scenario rosters, `PHASE` constants, turn transitions, `play` command boundary, shared dice and casualties, scoring, save upgrades and `env` module wiring |
+| [types.js](types.js) | Zero-build JSDoc `@typedef` contracts for `BattleState`, `Unit`, `Hero`, `PendingDecision`, `Command`, `LogEntry` and `EditionConfig` (paired with [jsconfig.json](jsconfig.json)) |
+| [editions/wfb3.js](editions/wfb3.js) | Data-driven Third Edition tables (`PHASE`, terrain, races, armour, weapons, mounts, generals, combat charts, psychology modifiers and victory scoring) |
+| [infantry.js](infantry.js) | Scenario rosters, turn transitions, `play` command boundary, shared dice and casualties, scoring, save upgrades and `env` module wiring |
 | [geometry.js](geometry.js) | Rotated footprints, gaps, injected terrain, lines of sight and individual base positions |
 | [characters.js](characters.js) | Foot generals, attached heroes, Leadership range, unit command and joining/leaving ranks |
-| [formation.js](formation.js) | Combat tables, weapon and mount profiles, ranks, fighting-edge allocation and rank closure |
+| [formation.js](formation.js) | Weapon and mount attack profiles, ranks, fighting-edge allocation and rank closure |
 | [movement.js](movement.js) | Wheel and travel costs, manoeuvres, charge paths, declarations and charge reactions |
 | [morale.js](morale.js) | Panic, rout, fleeing, free hacks, pursuit and rallying |
 | [shooting.js](shooting.js) | Archer sight, eligible files, reaction volleys and shooting into combat |
@@ -32,8 +34,11 @@ console.log(B.phases[result.state.phase], result.entry.message)
 | [magic.js](magic.js) | Spells, targeting, casting, resistance, combat magic and wizard orders |
 | [artillery.js](artillery.js) | Machine movement, trajectories, templates, heat, crew status and aiming orders |
 | [planner.js](planner.js) | Computer orders, including responses and the specialist planners |
+| [ui-board.js](ui-board.js) | SVG battlefield renderer, overlays, viewport zoom/pan and pointer interaction |
+| [ui-panels.js](ui-panels.js) | Inspector sidebar, order controls, modals, battle report, rules reference and field school views |
+| [infantry-ui.js](infantry-ui.js) | Session state, saves, replay, tutorial lifecycle, AI scheduling and DOM input controller |
 
-The page works over `file://`. Each rules file defines a factory accepting the shared `env` context and exports it through CommonJS when available. Add its deferred script before `infantry.js` in [index.html](index.html). `infantry.js` wires the same factories in the browser and Node.
+The page works over `file://`. Edition tables live in `editions/` and each rules file defines a factory accepting the shared `env` context, exporting through CommonJS when available. Add edition and rule scripts before `infantry.js` (and UI view factories before `infantry-ui.js`) in [index.html](index.html). `infantry.js` wires the same factories in the browser and Node.
 
 Factory order matters. Destructure helpers that already exist when the factory runs. For a dependency registered later, look it up on `env` inside the order handler. For example, `movement.respond` calls `env.volley` because shooting is attached after movement.
 

@@ -26,13 +26,28 @@ test('phase names retain their saved IDs and side-turn order',()=>{
   assert.deepEqual(turnOrder,[0,1,5,2,3,6,4])
 })
 
-test('offline page loads all rule factories before the engine and UI',()=>{
+test('offline page loads edition, rule factories and UI views in order',()=>{
   const scripts=Array.from(source('index.html').matchAll(/<script src="([^"]+)" defer>/g),m=>m[1])
-  const engine=scripts.indexOf('infantry.js')
-  assert.ok(engine>=0 && scripts.indexOf('infantry-ui.js')>engine)
-  for(const [,module] of source('infantry.js').matchAll(/require\('\.\/([\w-]+)'\)/g))
+  const engine=scripts.indexOf('infantry.js'),ui=scripts.indexOf('infantry-ui.js')
+  assert.ok(engine>=0 && ui>engine)
+  for(const [,module] of source('infantry.js').matchAll(/require\('\.\/([\w/-]+)'\)/g))
     assert.ok(scripts.slice(0,engine).includes(module+'.js'),module)
+  for(const view of ['ui-board.js','ui-panels.js'])
+    assert.ok(scripts.indexOf(view)>engine && scripts.indexOf(view)<ui,view)
   for(const script of scripts) assert.ok(existsSync(join(root,script)),script)
+})
+
+test('edition config defines required tables and phase constants',()=>{
+  const WFB3=require('../editions/wfb3')
+  assert.equal(WFB3.id,'wfb3')
+  assert.ok(Object.isFrozen(WFB3.PHASE))
+  assert.equal(WFB3.races.length,2)
+  assert.equal(WFB3.generals.length,2)
+  for(const key of ['sword','axe','bow','spear','mountedSpear','lance','great'])
+    assert.ok(Object.hasOwn(WFB3.weapons,key),key)
+  for(const key of ['warhorse','boar'])
+    assert.ok(Object.hasOwn(WFB3.mounts,key),key)
+  assert.equal(typeof WFB3.testModifiers,'function')
 })
 
 test('tracked and staged files exclude local reference material',{skip:!existsSync(join(root,'.git'))},()=>{

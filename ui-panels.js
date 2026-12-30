@@ -1,0 +1,478 @@
+// Inspector sidebar, order controls, modals, battle report, rules reference and field school views.
+function createPanelsUI(ui) {
+  const {B,P,$,modal,flank,battleName,chapters,rules,home,linkFor,badge,button,tool}=ui
+  const phaseIcons=['charge','steps','fight','army','hold','shoot','magic']
+  const orderIcons={bombard:'shoot',spike:'sword',cast:'magic',augment:'shield',rest:'hold',shoot:'shoot',fire:'shoot',move:'steps',turn:'turn',charge:'charge',hold:'hold',declare:'charge',stand:'shield',evade:'steps',wheel:'turn',pursue:'charge',expand:'army',keep:'hold',fight:'fight',end:'army',start:'log'}
+  const statNames={m:'Movement in inches',ws:'Weapon skill',bs:'Ballistic skill',i:'Initiative',str:'Strength',t:'Toughness',save:'Armour save',ld:'Leadership',cl:'Cool'}
+  const number=n=>String(n).padStart(2,'0')
+
+  function portrait(u) {
+    if(u.engine) return enginePortrait(u.engine)
+    return `<div class="portrait" style="background-position:${u.portrait%4*100/3}% ${u.side*100}%"></div>`
+  }
+  function faction(side) {
+    return `<div class="faction ${side?'red':''}">${icon('army',15)}${B.sides[side]}</div>`
+  }
+  function roster() {
+    const s=ui.state()
+    return B.sides.map((name,i)=>`<div class="roster">${faction(i)}
+      ${s.units.filter(u=>u.side===i).map(u=>button('pick-'+u.id,
+        portrait(u)+(u.hero?badge(u.hero):'')+(s.units.indexOf(u)+1)+' · '+u.name+`<span class="spacer">${u.routing?'Routing':u.unformed?'Unformed':B.engaged(u)?'Melee':B.ready(s,u)?'Ready':''}</span><small>${u.n}/${u.max}</small>`,'row',u.n?'':'disabled')).join('')}</div>`).join('')
+  }
+  function entryTitle(s) { return 'Turn '+s.turn+' · '+B.phases[s.phase] }
+  function logLine(record,i) {
+    const {entry,state:s}=record
+    const glyph=entry.rolls?.length?'dice':orderIcons[entry.kind]||'log'
+    return button('record-'+i,icon(glyph,17)+`<span>${entry.kind==='end'?'<span class="eyebrow">'+entryTitle(s)+'</span>':''}${entry.message}</span>`,'log-entry'+(ui.historyIndex()===i?' now':''))
+  }
+  function dice(rolls=[]) {
+    return rolls.map(r=>`<div class="roll"><strong>${r.name} ${r.threshold?r.threshold+'+':''}</strong>
+      ${r.rolls.map((n,i)=>`<i title="${i===0 && r.marked?'Against the leader':''}" class="${i===0 && r.marked?'marked ':''}${(r.pass??(n>=r.threshold))?'pass':''}">${n}</i>`).join('')}</div>`).join('')
+  }
+  function report() {
+    const r=ui.current(),recs=ui.records()
+    return `<div class="history"><div class="eyebrow">Battle report · ${ui.historyIndex()+1} of ${recs.length}</div>
+      <h2>${entryTitle(r.state)}</h2>${faction(r.entry.side??r.state.side)}<p>${r.entry.message}</p>
+      <div class="breakdown">${ruleButton(r.state,r.entry)}${(r.entry.notes||[]).map(n=>'<p>'+n+'</p>').join('')}${dice(r.entry.rolls)}</div><div class="label">Timeline</div>
+      <div id="timeline">${recs.map(logLine).join('')}</div>
+      </div>`
+  }
+  function mountDetails(u) {
+    const m=u.mount
+    if(!m) return ''
+    return `<div class="mount">
+      <div><strong>${m.name}</strong> · 1 ${m.attack} · WS${m.ws} S${m.str} I${m.i}</div>
+      <div>Charge ${B.fmt(2*u.m)} · Save ${u.save}+ ${button('rule-cavalry',icon('book',14)+' Cavalry','cite')}</div>
+    </div>`
+  }
+  function characterPanel(u) {
+    const h=u.hero
+    if(!h || !u.n) return ''
+    const status=u.solo?'Independent':h.handover?'Handing over':h.leads?'Commanding':h.rear?'Rear rank':'Attached'
+    const canOrder=!ui.lesson() && !ui.busy() && B.heroOrders(ui.state(),u).length
+    return `<section class="general">
+      <div>${badge(h)}<strong>${h.name}</strong><span>${h.w}/2 W</span>
+        ${button(h.wizard?'rule-magic':'rule-heroes',icon('book',15),'cite','aria-label="Character rules"')}</div>
+      <div>WS${h.ws} · S${h.str} · T${h.t} · I${h.i} · A${h.attacks} · Ld${h.ld} · Sv ${h.save>6?'–':h.save+'+'}</div>
+      ${h.wizard?`<div><b>${h.mp}/${h.power} MP</b><meter min="0" max="${h.power}" value="${h.mp}"></meter>Int ${h.int} · WP ${h.wp}</div>`:''}
+      ${h.hammer||h.aura?'<div>'+[h.hammer?'Hammerhand':'',h.aura?'Aura of Resistance':''].filter(Boolean).join(' · ')+'</div>':''}
+      ${h.injured?'<div>Broken leg · M '+h.m+'″</div>':''}
+      <div>${h.wizard?'Wizard · Magic '+h.level:'General'} · ${status}${canOrder?button('command',(h.wizard?'Orders ':'Hero orders ')+icon('next',13),'cite'):''}</div>
+    </section>`
+  }
+  function commandPanel(s,u) {
+    const names={lead:'Take command',leave:'Leave unit',handover:'Hand over command',rear:'Move to rear',front:'Move to front'}
+    const actions=B.heroOrders(s,u).map(k=>button('command-'+k,names[k],'paperbtn')).join('')
+    return `<h2>${u.hero.name}</h2><p>Level 10 ${u.hero.wizard?'wizard':'general'} · ${u.hero.points} points · ${u.hero.wizard?'Staff, unarmoured. Prepared spells include '+u.hero.spells.map(k=>B.magic.spells[k].name).join(', '):'Hand weapon, light armour and shield'}.</p>
+      <p>Taking command gives ${u.name} Leadership ${u.hero.ld}. Handing command back takes until the start of your next turn.</p>
+      <p>A hero in the rear can still answer challenges. Leave before declaring charges, then select an eligible foot regiment during movement to join its ranks.</p>
+      <div class="buttons">${actions}</div>${button('rule-command',icon('book',14)+' Joining and command','cite')}`
+  }
+  function enginePanel(u) {
+    const stone=u.engine==='stone'
+    const status=u.disabled || (stone?'1″ radius':'Heat '+u.heat)
+    const problem=u.disabled?'':B.artillery.blocked(ui.state(),u)
+    return `<section class="general battery">
+      <div><strong>${status}</strong><span>${u.disabled?'Out of action':u.n===1?'Alternate turns':'Every turn'}</span>${button('rule-engines',icon('book',16),'cite','aria-label="Crew rules"')}</div>
+      <div>${stone?'12–48″ · S5 · −2 save':'48″ · S7 to 12″ · −3 save'} · D4 wounds</div>
+      ${problem?'<b>'+problem+'</b>':!u.disabled && !stone && u.heat?'<b>Burst on '+Math.max(1,7-u.heat)+'+ · skip a turn to cool</b>':''}
+    </section>`
+  }
+  function gunOrders(s,u) {
+    const stone=u.engine==='stone'
+    const point=ui.aimPoint(),shot=point && B.artillery.aim(s,u,point)
+    const targets=B.enemies(s,u).filter(v=>!B.artillery.aim(s,u,v).error)
+    const centre=targets.map(v=>button('lay-'+v.id,v.name,'paperbtn')).join('')
+    const title=point?(stone?shot.blind?'Speculative shot':'Direct shot':'Cannon line'):'Choose aim'
+    const hint=point?(shot.risk?'Friendly troops are in the line of fire. ': '')+
+      (stone?'13+ on D20 lands on target. Otherwise scatter '+(shot.blind?'2D12':'2D6')+'″. A miss can hit friends.':
+        'Two hits per rank, up to six ranks. Strength drops by one per 12″.')+' Tap the field to adjust.':
+      'Tap a point in the shaded arc or choose a unit centre below. '+(stone?'The dashed circle marks the 12″ minimum.':'The ball continues past the aim point.')
+    const actions=point?button('bombard',icon('shoot',16)+(shot.risk?'Risk friendly fire':stone?'Loose stone':'Fire cannon'),'gold')+button('unlay','Clear aim','paperbtn'):centre
+    return `<div class="orders gun-orders"><div class="label">${title}${ruleButton(s)}</div><p class="hint">${hint}</p><div class="buttons">${actions}</div></div>`
+  }
+  function contactList(u) {
+    const s=ui.state()
+    return '<div class="contacts">'+B.allocations(s,u).map(g=>
+      '<div><strong>'+B.edgeName(g.face)+'</strong> '+B.unit(s,g.id).name+'<span>'+g.total+' attack'+(g.total===1?'':'s')+'</span></div>').join('')+'</div>'
+  }
+  function prepareBooks() {
+    return `<details class="spellbooks"><summary>Prepare spells · 3 per wizard</summary>
+      <p>Choose three different spells for each wizard. Each starts with 10 magic points.</p>
+      ${B.magic.defaults.map((book,i)=>`<h3>${B.magic.wizard(i).name}</h3>
+        ${book.map((key,j)=>`<select class="book-${i}" aria-label="${B.magic.wizard(i).name} spell ${j+1}">
+          ${Object.entries(B.magic.spells).map(([k,a])=>`<option value="${k}" ${key===k?'selected':''}>${a.name} · ${a.cost} MP</option>`).join('')}
+        </select>`).join('')}`).join('')}<p role="alert"></p>
+      <details><summary>Spell effects</summary>${Object.values(B.magic.spells).map(a=>
+        `<p><strong>${a.name}</strong> · ${a.cost} MP${a.range?' · '+a.range+'″':''}<br>${a.text}</p>`).join('')}</details>
+      </details>`
+  }
+  function pointsMenu(max,id,label) {
+    return `<label class="magicpoints">${label}<select id="${id}">${Array.from({length:max+1},(_,i)=>`<option value="${i}">${i} MP</option>`).join('')}</select></label>`
+  }
+  function magicOrders(s,u) {
+    const p=s.pending,h=u.hero,combat=p?.result
+    const panel=(title,body,hint)=>`<div class="orders"><div class="label">${title}${ruleButton(s)}</div>${body}<p class="hint">${hint}</p></div>`
+    if(p?.kind==='augment') return panel('Resist Leg Breaking',
+      pointsMenu(h.mp,'defence','Augment your save')+button('augment',icon('shield')+' Roll magic save','paperbtn active'),
+      'Roll 2D6 against WP '+h.wp+'. Each point adds 1. The attacker’s commitment stays hidden until you roll.')
+    const reason=B.magic.blocked(s,u)
+    if(reason) {
+      const mage=B.magic.caster(s)
+      return panel('Magic',mage && mage!==u?button('pick-'+mage.id,icon('magic')+mage.hero.name,'paperbtn'):'',reason)
+    }
+    const spells=h.spells.map(k=>{
+      const a=B.magic.spells[k],noTarget=!B.magic.targets(s,u,k,combat?.ids).length
+      if(combat && noTarget) return ''
+      const label=h.mp<a.cost?'Low MP':noTarget?'No target':a.cost+' MP'
+      return button('spell-'+k,icon('magic',16)+a.name+'<span>'+label+'</span>','paperbtn spell',noTarget||h.mp<a.cost?'disabled':'')
+    }).join('')
+    const rest=combat?button('defer','Keep spell for later','paperbtn'):
+      B.magic.canRest(s,u)?button('rest',icon('hold',16)+' Rest · +1 MP','paperbtn'):''
+    return panel((combat?'Combat magic':'Cast once')+' · 2D6 ≤ '+B.magic.threshold(h),spells+rest,
+      combat?'Wounds count towards the combat result. Casting uses your attempt for this turn.':'Choose a spell to see its targets. You pay the cost even if the roll fails.')
+  }
+  function chooseSpell(key) {
+    const s=ui.state(),u=ui.active(),a=B.magic.spells[key]
+    const list=B.magic.targets(s,u,key,s.pending?.result?.ids)
+    const boost=a.save?pointsMenu(u.hero.mp-a.cost,'attack','Enhance attack · −1 WP per point'):''
+    openBook(a.name,`<p><strong>${u.hero.name} · ${a.cost} MP${a.range?' · '+a.range+'″':''} · p. ${a.page}</strong></p>
+      <p>${a.text}</p>${boost}
+      ${list.some(t=>t.risk)?'<p><strong>Friendly fire.</strong> Each hit could land on your own troops. Choose a marked target to accept the risk.</p>':''}
+      <h3>Choose a target</h3><p>Roll 2D6 ≤ ${B.magic.threshold(u.hero)}.${a.range?' Measure after casting.':''}</p>
+      <div class="buttons">${list.map(t=>button('cast-'+key+'-'+t.id+'-'+Number(t.character),
+        icon('magic',16)+(t.risk?'Risk fire · ':'Cast · ')+t.name+(t.sheltered?' · half range':''),'paperbtn')).join('')}</div>`)
+  }
+  function resultText() {
+    const s=ui.state()
+    return (s.winner===2?'Draw':B.sides[s.winner]+' victory')+' · '+[B.points(s,0),B.points(s,1)].join(' – ')+' pts'
+  }
+  function orders(u) {
+    const s=ui.state(),p=s.pending
+    let title='Orders',actions='',hint=''
+    const order=(kind,label,glyph,primary=false,disabled=false)=>button(kind,icon(glyph,17)+label,'paperbtn'+(primary?' active':''),disabled?'disabled':'')
+    if(s.winner!==null) {
+      hint=resultText()
+      actions=order('report','Report','log')+order('new','New battle','reset')
+    } else if(ui.busy()) hint='The Red Fang Clan is giving orders.'
+    else if(u.engine && s.phase===P.SHOOT && ui.eligible(u) && !p) return gunOrders(s,u)
+    else if(['augment','battleMagic'].includes(p?.kind) || !p && s.phase===P.MAGIC) return magicOrders(s,u)
+    else if(p) {
+      if(p.kind==='challenge') {
+        title=p.personal?'Hero challenge':'Challenge a leader'
+        actions=p.choices.map(v=>order('challenge-'+v.id,'Challenge '+v.name,'fight',true)).join('')+order('pass','Pass','next')
+        hint=p.from.name+' may call out an opponent. '+(p.personal?'The higher Initiative gets first choice.':'Leader challenges come before hero duels.')
+      }
+      if(p.kind==='answer') {
+        title='Answer the challenge'
+        actions=order('accept','Accept','fight',true)+order('refuse','Refuse','hold')+
+          (p.substitute?order('defend',u.hero.name+' steps in','shield'):'')
+        hint=p.from.name+' calls out '+p.to.name+'. Refusing costs this round’s attacks.'+
+          (p.to.role==='leader' || u.hero?.leads?' The leader’s Leadership falls to 6.':'')
+      }
+      if(p.kind==='response') {
+        title='Receive charge'
+        hint=B.unit(s,p.target).name+' are charging. Running requires a Leadership test. Failure turns flight into a rout.'
+        if(B.engaged(u)) {
+          const face=B.edgeName(B.faceOf(B.unit(s,p.target),u))
+          hint=u.name+' are already fighting. They must stand against this '+face+' charge.'
+          actions=order('stand','Receive charge','shield',true)
+        } else {
+          actions=order('stand','Stand','shield',true)+order('evade','Run away','steps',false,u.unformed)
+          if(u.engine) {
+            const charger=B.unit(s,p.target),reason=B.fireRestriction(s,u,charger)
+            const risk=!reason && B.artillery.aim(s,u,charger).risk
+            actions+=order(risk?'risk-reaction':'fire',risk?'Risk friendly fire':'Stand and shoot','shoot',!reason,!!reason)
+            if(u.engine==='cannon' && !u.disabled) actions+=order('spike','Spike & stand','sword')
+            hint=(reason||'Pass Leadership to fire along the charger’s centre line.')+(u.engine==='cannon'?' Spiking disables the gun on 2+.':'')+' Running abandons the engine.'
+          } else if(u.range) {
+            const reason=B.fireRestriction(s,u,B.unit(s,p.target))
+            actions+=order('fire','Stand and shoot','shoot',!reason,!!reason)
+            hint=B.unit(s,p.target).name+' are charging. '+(reason||'Roll 2D6 ≤ Ld '+B.leadership(u)+' to fire at −1. On failure, stand.')
+          }
+        }
+      }
+      if(p.kind==='redirect') {
+        title='Redirect charge'
+        hint='Pass Leadership to wheel towards a new enemy. Failure sends the charge straight ahead.'
+        actions=p.choices.map(id=>order('redirect-'+id,B.unit(s,id).name,'charge',true)).join('')+order('continue','Continue straight','next')
+      }
+      if(p.kind==='pursuit') {
+        title='Enemy routing'
+        hint=u.name+' get a free hack against '+B.unit(s,p.target).name+'. Restraining pursuit requires a Leadership test.'
+        actions=order('pursue','Pursue','charge',true)+order('restrain','Restrain','hold')
+      }
+      if(p.kind==='expand') {
+        title='Follow-up'
+        hint='Keep your ranks or widen the front to '+Math.min(u.files+4,u.n)+' files without a test.'
+        actions=order('keep','Keep ranks','hold',true)+order('expand','Expand','expand')
+      }
+    } else if(s.phase===P.RALLY) {
+      title='Rallying'
+      hint=ui.current().entry.message
+    } else if(!ui.eligible(u)) {
+      const ready=B.own(s).find(f=>B.ready(s,f))
+      if(ready) {
+        hint=u.side!==s.side?'Enemy regiment. Return to your army to issue orders.':
+          B.engaged(u)?'Locked in combat.':u.unformed?'Reforming after a failed charge or pursuit.':'No further orders for this unit.'
+        actions=order('next','Next regiment','next',true)
+      } else hint=['Finish declarations to resolve charges.','No units left to move.','No unresolved engagements.','No further reserve moves.','','Shooting complete. End shooting to fight.'][s.phase]
+    } else if(u.engine && s.phase===P.MOVE) {
+      title=B.fmt(B.remaining(u))+' left · Crew movement'
+      actions=order('move','Drag','steps',false,B.remaining(u)<.01)+order('face','Pivot','turn')+order('hold','Hold','hold',true)
+      hint='Open ground only. No reserve moves. '+(u.engine==='stone'?'Any move or pivot prevents fire this turn.':'This wheeled gun may still fire after moving.')
+    } else if(s.phase===P.CHARGE) {
+      title='Declare a charge'
+      const targets=B.targets(s,u)
+      const pinned=targets.find(v=>B.engaged(v) && B.faceOf(u,v))
+      actions=targets.map(v=>{
+        const face=B.edgeName(B.faceOf(u,v))
+        const label=B.engaged(v)?v.name+' · '+face:v.name
+        return order('target-'+v.id,label,'charge',true)
+      }).join('')
+      if(pinned && Object.values(pinned.contacts).includes(0)) {
+        title='Declare a '+B.edgeName(B.faceOf(u,pinned))+' charge'
+        hint=pinned.name+' are fighting to their front. '+(pinned.mount?.attack==='stomp'?
+          'Warhorses defending the second edge can prevent panic.':'A clean hit tests Cool '+(pinned.cl-Number(!!pinned.mount))+'.')
+      } else hint=targets.length?'Choose a target or finish declarations. Range is checked after both sides commit.':'No visible targets. Finish declarations to move.'
+    } else if(s.phase===P.SHOOT) {
+      const targets=B.shotTargets(s,u)
+      title='Choose a target'
+      actions=targets.map(v=>order('shoot-'+v.id,v.name+(B.engaged(v)?' · melee':''),'shoot',!B.engaged(v))).join('')
+      actions+=targets.filter(v=>v.hero && !v.solo && B.shots(s,u,v,true).length)
+        .map(v=>order('single-'+v.id,'Aim at '+v.hero.name,'shoot')).join('')
+      hint=targets.length?((u.spent>0 || u.man?'Moved · −1 to hit. ':'')+'Estimate range before firing. Over 12″ gives −1. Shots beyond 24″ miss.'):'No clear line of sight in the 90° arc. End shooting to continue.'
+    } else if(s.phase===P.COMBAT) {
+      title='Hand-to-hand'
+      const group=B.engagement(s,u)
+      if(group.length>2) {
+        title='Combined combat'
+        hint=group.map(f=>f.name+' · '+B.allocations(s,f).reduce((n,g)=>n+g.total,0)).join('<br>')+'<br>Attacks before casualties. One result for all.'
+      } else {
+        const [enemy]=B.opponents(s,u),f=B.fighters(u,enemy)
+        const preview=(a,b,group)=>{
+          const rider=B.profile(a,b)
+          return a.name+' · '+group.count+' at I'+rider.i+' S'+rider.str+
+            (group.mountBases.length?' + '+group.mountBases.length+' '+a.mount.attack+' at I'+a.mount.i+' S'+a.mount.str:'')
+        }
+        hint=u.mount||enemy.mount?preview(u,enemy,f)+'<br>'+preview(enemy,u,B.fighters(enemy,u)):
+          enemy.name+' · '+f.front+' in contact'+(f.support?' + '+f.support+' supporting spears':'')+'. Initiative '+B.initiative(u,enemy)+' vs '+B.initiative(enemy,u)+'.'
+      }
+      if(group.some(f=>f.hero)) hint='Settle challenges before rolling for the whole engagement. Each hero uses a separate profile.'
+      actions=order('fight',s.characters?'Begin combat':'Resolve combat','fight',true)
+    } else {
+      title=B.fmt(B.remaining(u))+' left · '+u.man+'/3 manoeuvres'
+      actions=order('move','Advance','steps',true,B.remaining(u)<.001)+order('wheel','Wheel','turn',false,u.man>=3||B.remaining(u)<.001)+
+        order('options','Manoeuvre','army',false,u.man>=3)+order('hold','Halt','hold')
+      hint='Advance straight ahead. The first simple manoeuvre is free. Further ones require a Leadership test.'
+    }
+    if(u.solo && ui.eligible(u) && !p && [P.MOVE,P.RESERVE].includes(s.phase)) {
+      const allies=B.own(s).filter(v=>B.joinPath(s,u,v))
+      title=B.fmt(B.remaining(u))+' left · Independent'
+      actions=allies.map(v=>order('join-'+v.id,'Join '+v.name,'army',true)).join('')+
+        order('move','Advance','steps',!allies.length,B.remaining(u)<.001)+order('face','Turn freely','turn')+order('hold','Halt','hold')
+      hint='Turn freely or move towards a friendly unit. Join when in reach and its ranks have room.'
+    }
+    return `<div class="orders"><div class="label">${title}${ruleButton(s)}</div>${actions?'<div class="buttons">'+actions+'</div>':''}<p class="hint">${hint}</p></div>`
+  }
+  function phaseButton(s) {
+    if(ui.lesson()) return lessonAction()
+    const fighting=s.phase===P.COMBAT && B.own(s).some(f=>B.ready(s,f))
+    const title=ui.busy()?'Enemy orders':s.pending?'Choose response':fighting?(s.characters?'Begin combat':'Resolve combat'):
+      ['Finish declarations','End movement','End combat','End reserves','End turn','End shooting','End magic'][s.phase]
+    return button('end',title+icon('next',19),'gold',ui.busy()||s.pending?'disabled':'')
+  }
+  function actionPanel(kind,u) {
+    const back=['back','backWheel','pivot'].includes(kind)
+    const linear=['move','back'].includes(kind)
+    const max=linear?B.remaining(u)/(back?2:1):
+      Math.min(180,B.remaining(u)/(u.w*(kind==='backWheel'?2:1))*180/Math.PI)
+    const label={move:'Advance',wheel:'Wheel',back:'Move backwards',backWheel:'Wheel backwards',pivot:'Wheel from centre'}[kind]
+    const desc=linear?'Distance in inches':'Angle in degrees'
+    return `<h2>${label}</h2><p>${back?'Complex manoeuvre · Leadership test required. Half speed.':linear?
+      'Move the regiment straight ahead. Movement stops at obstructions.':'The inside corner stays fixed. The outside corner spends movement along the arc.'}</p>
+      <label>${desc}<input id="amount" type="number" min="0.01" max="${max}" step="any" value="${linear?max:Math.min(Math.floor(max),30)||+max.toFixed(4)}"></label>
+      <p>Maximum ${+max.toFixed(2)}${linear?'″':'°'} on open ground.</p>
+      ${linear?button('issue-'+kind,label+' '+icon('next'),'gold'):
+        '<div class="buttons">'+button('left-'+kind,icon('prev')+' Left','paperbtn')+button('issue-'+kind,'Right '+icon('next'),'paperbtn active')+'</div>'}`
+  }
+  function optionsPanel(u) {
+    const opt=(kind,label,disabled=false)=>button(kind,label,'paperbtn',disabled?'disabled':'')
+    const restricted=!B.led(u) || u.man>0 || u.files===1 || B.remaining(u)<.01
+    const max=Math.min(4,Math.max(u.n-u.files,u.files-2))
+    return `<h2>Manoeuvres</h2>
+      <div class="label">Turn</div><div class="turns">${opt('turnL','Left 90°')}${opt('turnR','Right 90°')}${opt('turnA','About 180°')}</div>
+      <div class="label">Change frontage · ${u.files} files</div>
+      <div class="turns">${Array.from({length:Math.max(0,max)},(_,i)=>opt('narrow'+(i+1),'−'+(i+1),u.files-i-1<2||B.rough(u))).join('')}</div>
+      <div class="turns">${Array.from({length:Math.max(0,max)},(_,i)=>opt('widen'+(i+1),'+'+(i+1),u.files+i+1>u.n||B.rough(u))).join('')}</div>
+      <div class="label">Complex · Leadership test</div>
+      <div class="turns">${opt('back','Backwards',restricted)}${opt('backWheel','Back wheel',restricted||u.spent>0)}${opt('pivot','Centre pivot',restricted||u.spent>0)}</div>
+      <p>Turns change facing in place. Wheeling costs movement. A complex manoeuvre uses all three manoeuvres. Failure also costs the reserve move.</p>`
+  }
+  function ruleButton(s,entry) {
+    const act=ui.active(),les=ui.lesson()
+    const fighter=entry?.kind==='fight'?B.unit(s,entry.id):!entry && !s.pending && s.phase===P.COMBAT?act:null
+    const mounted=fighter && B.engagement(s,fighter).find(u=>u.mount)
+    const spellTopic={leg:'leg',fireball:'fireball',enthuse:'enchantment',dispirit:'enchantment',cure:'personal',hammer:'personal',aura:'personal'}
+    const weapon=entry?.kind==='spike'?'spike':entry?.engine ||
+      (!entry && act?.engine && (s.pending?.kind==='response'?'spike':s.phase===P.SHOOT?act.engine:'engines'))
+    const topic=les?.topic||weapon||spellTopic[entry?.spell]||
+      (s.pending?.kind==='augment' || ['augment','rest'].includes(entry?.kind)?'resistance':null)||
+      (s.pending?.kind==='battleMagic' || entry?.kind==='defer'?'fireball':null)||
+      (['challenge','answer'].includes(s.pending?.kind) ||
+      ['challenge','accept','defend','pass','refuse'].includes(entry?.kind)?'challenges':null)||
+      (['join','lead','leave','handover','front','rear'].includes(entry?.kind)?'command':null)||(mounted && (mounted.weapon==='lance'?'lances':'boars'))||({fire:'reaction',shoot:'shoot',fight:'result',evade:'reaction',
+      stand:'charge',pursue:'rout',restrain:'rout',wheel:'move',turn:'form',reform:'form'})[entry?.kind]||
+      ({response:'reaction',redirect:'reaction',pursuit:'rout',expand:'result'})[s.pending?.kind]||
+      ['charge','move','fight','reserve','reserve','shoot','magic'][s.phase]
+    const r=rules.find(r=>r.id===topic)
+    const page=B.magic.spells[entry?.spell]?.page||({cannon:110,stone:108,spike:110,magic:147,fireball:153,leg:155,enchantment:153,personal:153,resistance:148,charge:57,shoot:50,reaction:59,rout:66,lances:86,boars:87,heroes:90,command:93,challenges:94})[topic]||r.pages.split(/[–,]/)[0]
+    return button('rule-'+topic,icon('book',14)+' p. '+page,'cite','title="'+r.title+'"')
+  }
+  function openBook(title,body) {
+    ui.stopReplay()
+    ui.clearAuto()
+    modal.className='book'
+    modal.innerHTML=tool('close','Close','close','close')+
+      '<div class="eyebrow">Battle Report &nbsp; / &nbsp; Third edition</div><h2>'+title+'</h2>'+body
+    if(!modal.open) modal.showModal()
+    modal.scrollTop=0
+  }
+  function showReference(topic) {
+    openBook('Rules reference',`<div class="bookbar"><input type="search" aria-label="Search rules" placeholder="Search rules or printed page…" id="lookup">
+      ${button('tutorial',icon('play',16)+'Tutorial','paperbtn')}</div>
+      <section id="articles"></section>`)
+    const draw=(query='',focus='')=>{
+      const q=query.trim().toLowerCase()
+      const matches=rules.filter(r=>[r.title,r.pages,r.rule,r.game].join(' ').toLowerCase().includes(q)||
+        r.pages.split(', ').some(range=>{const [a,b=a]=range.split('–').map(Number);return +q>=a && +q<=b}))
+      $('#articles').innerHTML=matches.map(r=>{
+        const related=chapters.find(c=>c.topic===r.id)
+        return `<details id="article-${r.id}" ${r.id===focus||matches.length===1?'open':''}>
+          <summary><span>${r.title}</span><small>${r.pages}</small></summary>
+          <div><div class="eyebrow">Third edition · printed pages ${r.pages}</div><p>${r.rule}</p>
+          <div class="eyebrow">In this game</div><p>${r.game}</p>
+          ${related?'<a href="'+linkFor(related.id)+'">Play chapter · '+related.title+' →</a>':''}</div></details>`
+      }).join('')||'<p>No matching rules. Try “panic”, “bow” or “59”.</p>'
+      if(focus) $('#article-'+focus)?.scrollIntoView({block:'nearest'})
+    }
+    draw('',topic)
+    $('#lookup').oninput=e=>draw(e.target.value)
+  }
+  function showChapters() {
+    const done=ui.completed(),les=ui.lesson()
+    openBook('Field school',`<div class="bookbar"><span>${done.length} of ${chapters.length} chapters complete</span>${button('guide',icon('book',16)+'Rules','paperbtn')}</div>
+      <p>Command both sides in short, playable lessons. Fixed dice let you repeat each example. Your battle stays saved separately.</p>
+      <div class="chapters">${chapters.map((c,i)=>`<a href="${linkFor(c.id)}"><b>${number(i+1)}</b>
+        <span><strong>${c.title}</strong><small>${c.summary}</small></span>
+        ${done.includes(c.id)?'<span class="passed" aria-label="Completed">'+icon('check')+'</span>':icon(c.glyph,24)}</a>`).join('')}</div>
+      ${les?'<a class="exit" href="'+home+'">← Return to battle</a>':''}`)
+  }
+  function lessonAction(compact=true) {
+    const les=ui.lesson(),step=les.steps[ui.last()],next=chapters[chapters.indexOf(les)+1]
+    if(step) return button('lesson-step',(compact?'Play step':step.label)+icon('next',17),'gold')
+    return '<a class="gold" href="'+(next?linkFor(next.id):home)+'">'+(next?'Next chapter':'Return to battle')+icon('next',17)+'</a>'
+  }
+  function renderLesson() {
+    const panel=$('#lesson'),les=ui.lesson()
+    panel.hidden=!les||ui.reviewing()
+    if(panel.hidden) return
+    const i=chapters.indexOf(les),step=les.steps[ui.last()]
+    panel.innerHTML=`<div class="eyebrow">Chapter ${number(i+1)} / ${number(chapters.length)} &nbsp; · &nbsp; ${step?'Step '+(ui.last()+1)+' of '+les.steps.length:'Complete'}</div>
+      <h2>${les.title}</h2><p>${step?.text||les.result}</p>
+      ${lessonAction(false)}
+      <div class="lesson-nav">${button('tutorial','Chapters')}<a href="${linkFor(les.id)}">Restart</a>${ruleButton(ui.state())}</div>`
+  }
+  function renderAside() {
+    renderLesson()
+    const u=ui.active(),t=ui.tab()
+    $('#tabs').style.display=$('#log').style.display=ui.reviewing()?'none':''
+    $('#tabs').innerHTML=button('unit',icon('shield')+'Unit details',t==='unit'?'selected':'')+
+      button('armies',icon('army')+'Armies',t==='armies'?'selected':'')
+    if(ui.reviewing()) {
+      $('#inspector').innerHTML=report()
+      const tl=$('#timeline')
+      tl.scrollTop=tl.querySelector('.now').offsetTop-tl.firstElementChild.offsetTop-tl.clientHeight/2
+      return
+    }
+    const values={...u,ld:B.leadership(u),cl:u.hero?.leads?u.hero.cl:u.cl,
+      m:u.m+'″',save:u.save>6?'–':u.save+'+'}
+    const stats=Object.keys(statNames).map((k,i)=>`<div class="stat" title="${statNames[k]}">
+      <span>${['M','WS','BS','I','S','T','Sv','Ld','Cl'][i]}</span>${values[k]}</div>`).join('')
+    $('#inspector').innerHTML=t==='armies'?roster():`
+      <div class="identity">${portrait(u)}<div>${faction(u.side)}
+        <h2>${u.name}</h2><div class="subtitle">${u.engine?u.n+'/3 crew':u.files+' × '+u.rows+' &nbsp;·&nbsp; '+u.n+'/'+u.max+' models'}</div></div></div>
+      <div class="stats">${stats}</div>
+      <div class="gear">${icon(u.range?'shoot':'sword',17)}${u.gear}</div>
+      ${!u.solo && (u.enthuse||u.dispirit)?'<div class="hint">'+[u.enthuse?'Enthuse +1 Ld':'',u.dispirit?'Dispirit −1 Ld':''].filter(Boolean).join(' · ')+'</div>':''}
+      ${mountDetails(u)}
+      ${characterPanel(u)}
+      ${u.engine?enginePanel(u):''}
+      ${!B.led(u) && !u.engine?'<p class="hint">Leader slain · one simple manoeuvre only.</p>':''}
+      ${B.engaged(u) && !u.routing?contactList(u):''}
+      ${ui.lesson()?'':orders(u)}`
+    $('#log').innerHTML=`<h3>${icon('log',22)} Battle log<span class="spacer"></span>${tool('report','Open battle report','expand')}</h3>
+      <div class="entries">${ui.records().map(logLine).reverse().join('')}</div>`
+  }
+  function renderFooter() {
+    const s=ui.state()
+    if(ui.reviewing()) {
+      const idx=ui.historyIndex(),isPlaying=ui.playing()
+      $('footer').innerHTML=`${tool('backEvent','Previous event','prev','replay-btn',idx?'':'disabled')}
+        ${tool('play',isPlaying?'Pause':'Play',isPlaying?'pause':'play','replay-btn')}
+        ${tool('forward','Next event','next','replay-btn',idx<ui.last()?'':'disabled')}
+        <input type="range" min="0" max="${ui.last()}" value="${idx}" id="scrub" aria-label="Battle timeline">
+        ${button('return','Return to battle','gold')}`
+      return
+    }
+    const sequence=B.turnOrder.filter(i=>(i!==B.MAGIC || s.magic) && (i!==B.SHOOT || s.emplacements || s.units.some(u=>u.range)))
+    $('footer').innerHTML=`<div class="turn" >${banner(B.actor(s))}<div><div class="eyebrow">Turn ${s.turn} / 6</div>
+      <h2>${B.sides[B.actor(s)]}</h2></div></div>
+      <div class="phases">${s.winner!==null?'<h2>'+resultText()+'</h2>':sequence.map(i=>`<div class="phase ${s.phase===i?'current':''}">
+      ${icon(sequence.indexOf(i)<sequence.indexOf(s.phase)?'check':phaseIcons[i],21)}${B.phases[i]}</div>`).join('<i></i>')}</div>
+      ${s.winner!==null?button('report','Battle report '+icon('log'),'gold'):phaseButton(s)}`
+  }
+  function aim(id,aimHero=false) {
+    const v=B.unit(ui.state(),id)
+    if(!B.engaged(v)) return ui.commit({kind:'shoot',id:ui.selected(),target:id,aimHero})
+    const names=B.engagement(ui.state(),v).map(f=>f.name).join(', ')
+    modal.className=''
+    modal.innerHTML=tool('close','Close','close','close')+
+      '<div class="eyebrow">Friendly fire · p. 56</div><h2>Shoot into combat?</h2><p>Every hit may strike any regiment in this fight, including your own troops.</p><p>'+names+'.</p>'+
+      button((aimHero?'riskhero-':'risk-')+id,icon('shoot')+'Fire into combat','gold')+button('close','Cancel','exit')
+    modal.showModal()
+  }
+  function showDialog(which) {
+    modal.className=''
+    if(which==='tutorial') return showChapters()
+    if(which==='guide') return showReference()
+    if(ui.lesson() && which==='new') return showChapters()
+
+    const u=ui.active(),s=ui.state(),ai=ui.computer()
+    if(which==='command') return openBook(u.hero.wizard?'Wizard orders':'Hero orders',commandPanel(s,u))
+    const content={
+      face:`<h2>Turn freely</h2><label>Degrees<input id="amount" type="number" min="0" max="180" value="90" required></label>
+        <div class="buttons">${button('left-turn','Left','paperbtn')}${button('issue-turn','Right','paperbtn active')}</div>`,
+      scenario:`<h2>${battleName}</h2><p>Alderheim guards the road against the Red Fang Clan. ${s.characters?'Konrad Vale joins the Spearmen and Gruk Ironjaw joins the Orc Warriors. Each crown marks a general.':'This earlier deployment has no generals. Choose New battle to include them.'} ${s.magic?'Stars mark the wizards in the Swordsmen and Black Tusks.':'Choose New battle to add wizards.'} ${s.emplacements?'The Cannon and Stone Thrower fire during Shooting.':'Choose New battle to include war machines.'} A gold weapon marks the ordinary officer.</p>
+        <p>Score surviving troops after six turns. Each slain enemy general earns 50 points. A lead of more than 10% wins, otherwise the game is drawn (p. 142). Routers score nothing. Troops rallied on turn six count half. Break or destroy the entire opposing force to win early.</p>
+        ${B.sides.map((name,i)=>'<h3>'+name+'</h3><p>'+B.strength(s,i)+' troops standing · '+B.points(s,i)+' points</p>').join('')}
+        <p>36″ × 24″ table. Woods slow movement. The ruined tower is impassable. The cart track and rocks are decorative.</p>
+        <p><a href="prototype.html">Open the original prototype</a> · separate save</p>`,
+      new:`<h2>New battle</h2>
+        <a class="scenario-link" href="${flank?'index.html':'index.html?battle=flank'}">${icon('charge',23)}<span><strong>${flank?'Thornford':'Flank attack'}</strong><small>${flank?'Open the original deployment':'Join a fight on the orcs’ flank'} · separate save</small></span>${icon('next')}</a>
+        <p>Restart ${battleName} with generals, wizards and war machines? This replaces the current report.</p>
+        ${prepareBooks()}
+        <label><input type="radio" name="ai" value="yes" ${ai?'checked':''}>Command Alderheim against the computer</label>
+        <label><input type="radio" name="ai" value="no" ${!ai?'checked':''}>Two players on this device</label>
+        ${button('start','Start battle '+icon('next'),'gold')}`,
+      result:`<h2>${resultText()}</h2><p>Survivor points and bonuses for slain enemy generals. A lead of 10% or less is a draw.</p>${button('report','Review battle '+icon('log'),'gold')}`
+    }
+    modal.innerHTML=tool('close','Close','close','close')+'<div class="eyebrow">Third edition · '+(content[which]?battleName:u.name)+'</div>'+
+      (content[which] || (which==='options'?optionsPanel(u):actionPanel(which,u)))
+    if(!modal.open) modal.showModal()
+    modal.scrollTop=0
+  }
+
+  return {renderAside,renderFooter,renderLesson,showDialog,showReference,showChapters,chooseSpell,
+    openBook,aim,resultText}
+}
