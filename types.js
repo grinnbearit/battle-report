@@ -22,6 +22,7 @@
  * @property {number} i
  * @property {number} ws
  * @property {number} str
+ * @property {number} [halfCost]
  * @property {number} [speedPenalty]
  * @property {number} [saveBonus]
  * @property {boolean} [unruly]
@@ -190,9 +191,27 @@
  * @property {string} description
  * @property {string} deployment
  * @property {string} opening
- * @property {[string, string]} [sides]
+ * @property {[string, string]} sides
+ * @property {number} width
+ * @property {number} height
+ * @property {TerrainFeature[]} terrain
+ * @property {[string, string]} [generals] Profile IDs for the shared roster.
+ * @property {[string, string]} [wizards] Profile IDs in spellbook order.
+ * @property {Array<{engine: 'cannon' | 'stone', side: 0 | 1, x: number, y: number, a: number, id?: string}>} [engines]
  * @property {() => Unit[]} [roster] Fixed forces with their own deployment.
  * @property {(units: {pike: Unit, guard: Unit, orc: Unit, tusk: Unit, bow: Unit | false, redbow: Unit | false}, mounted: boolean, books: string[][] | null) => void} [place]
+ */
+
+/**
+ * @typedef {Object} StartOptions
+ * @property {number} [seed]
+ * @property {Scenario['id']} [scenario]
+ * @property {boolean} [archers]
+ * @property {boolean} [mounted]
+ * @property {boolean} [characters]
+ * @property {string[][] | null} [books]
+ * @property {boolean} [engines]
+ * @property {{standards?: boolean, hatred?: boolean, animosity?: boolean}} [rules]
  */
 
 /**
@@ -281,17 +300,17 @@
  * @typedef {Object} EditionConfig
  * @property {string} id
  * @property {string} name
- * @property {[string, string]} sides
  * @property {string[]} phases
  * @property {Readonly<{CHARGE: number, MOVE: number, COMBAT: number, RESERVE: number, RALLY: number, SHOOT: number, MAGIC: number}>} PHASE
  * @property {number[]} turnOrder
- * @property {number} width
- * @property {number} height
- * @property {TerrainFeature[]} terrain
- * @property {Object<string, any>} races
+ * @property {Object<string, any>[]} races
+ * @property {(id: string) => any} race
  * @property {Object<string, any>} weapons
  * @property {Object<string, MountProfile>} mounts
- * @property {Object<string, any>} generals
+ * @property {Object<string, any>[]} generals
+ * @property {Object<string, any>} spells
+ * @property {Object<string, any>[]} wizards
+ * @property {Object<string, any>} engines
  * @property {number[][]} hitTable
  * @property {(ws: number, def: number, bonus?: number) => number} toHit
  * @property {(str: number, t: number) => number} toDamage

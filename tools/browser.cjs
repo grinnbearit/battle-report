@@ -50,6 +50,21 @@ async function exercise(page) {
     await click('start')
   }
   await page.goto(url.href,navigation)
+  trace('Scenario board dimensions')
+  const resized=await page.evaluate(()=>{
+    Object.assign(scenario,{width:48,height:30})
+    render()
+    const r=world.getBoundingClientRect()
+    const p=board.position({clientX:r.left+r.width*.75,clientY:r.top+r.height/2})
+    return [field.viewBox.baseVal.width,field.viewBox.baseVal.height,r.width/r.height,
+      parseFloat($('#scale div').style.width)/r.width,p.x,p.y]
+  })
+  assert.deepEqual(resized.map(n=>+n.toFixed(3)),[1600,1000,1.6,.125,36,15])
+  await click('scenario')
+  assert.match(await page.locator('#modal').textContent(),/48″ × 30″/)
+  await click('close')
+  await page.reload(navigation)
+  assert.equal(await page.locator('#field').getAttribute('aria-label'),'36 by 24 inch field')
   trace('Two-turn scenario')
   const counter=page.locator('footer .turn .eyebrow')
   assert.equal(await counter.textContent(),'Turn 1 / 6')
@@ -140,7 +155,8 @@ async function exercise(page) {
   await page.locator('[data-id=stone]').click()
   const point=await page.evaluate(()=>{
     const {left,top,width,height}=world.getBoundingClientRect()
-    return [left+width*14.5/B.width,top+height*17.29/B.height]
+    const board=B.boardOf(state())
+    return [left+width*14.5/board.width,top+height*17.29/board.height]
   })
   await page.mouse.click(...point)
   await click('bombard')

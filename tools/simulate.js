@@ -5,7 +5,7 @@ const B=require('../infantry')
 function checkPosition(s) {
   assert.ok(Number.isSafeInteger(s.turnLimit) && s.turnLimit>=1,'invalid turnLimit '+s.turnLimit)
   assert.ok(s.turn>=1 && s.turn<=s.turnLimit,'turn '+s.turn+' exceeds limit '+s.turnLimit)
-  const live=B.live(s)
+  const live=B.live(s),{width,height}=B.boardOf(s)
   const touching=(u,v)=>assert.ok(Math.abs(B.gap(u,v))<.0001,u.id+' separated from '+v.id)
   if(s.pending) {
     const p=B.unit(s,s.pending.id)
@@ -33,8 +33,8 @@ function checkPosition(s) {
       assert.equal(Boolean(u.solo),u.n===1,u.id+' solo flag mismatch')
     }
     const w=B.extent(u,90),h=B.extent(u,0)
-    assert.ok(u.x>=w-.001 && u.x<=B.width-w+.001 &&
-      u.y>=h-.001 && u.y<=B.height-h+.001,u.id+' outside field')
+    assert.ok(u.x>=w-.001 && u.x<=width-w+.001 &&
+      u.y>=h-.001 && u.y<=height-h+.001,u.id+' outside field')
     for(const v of live.slice(i+1)) {
       const separate=[u.a,u.a+90,v.a,v.a+90].some(a=>
         Math.abs(B.proj(u,v,a))>=B.extent(u,a)+B.extent(v,a)-.001)
@@ -56,7 +56,7 @@ function checkPosition(s) {
 }
 
 function simulate(seed,scenario,standards=false,hatred=false,animosity=false) {
-  let s=B.start(seed,scenario,true,true,true,B.magic.defaults,true,standards,hatred,animosity),steps=0,cmd
+  let s=B.start({seed,scenario,rules:{standards,hatred,animosity}}),steps=0,cmd
   const maxSteps=Math.max(250,s.turnLimit*45)
   try {
     checkPosition(s)

@@ -153,6 +153,14 @@ test('pp. 106–107 · a stone can disable a gun even if the crew survives',()=>
   assert.equal(unit(after,'cannon').disabled,'Disabled')
   assert.equal(B.points(after,0),30)
 })
+test('surviving crews keep their original names when they abandon their machines',()=>{
+  const s=B.start()
+  for(const [id,name] of [['cannon','Gunners'],['stone','Orc crew']]) {
+    const crew=unit(s,id)
+    A.abandon(s,{notes:[]},crew)
+    assert.equal(crew.name,name)
+  }
+})
 test('pp. 106–107 · soft cover, crew rout and alternate turns for the last gunner',()=>{
   const s=B.start(),bows=unit(s,'redbow'),gun=unit(s,'cannon')
   s.side=1

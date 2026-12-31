@@ -1,22 +1,28 @@
 // Printed pp. 105–110. Coordinates are tabletop inches, clockwise from north.
 // The same geometry drives the aiming overlay, computer orders and shot report.
-function createArtillery({width,height,round,die,live,own,regiment,size,baseAt,heroSlot,
-  lane,interval,terrain,extent,offset,bearing,proj,wrap,gap,rough,obstruction,engaged,engagement,
-  opponents,disconnect,closeRanks,clearPursuit,toDamage,pool,test,casualties,loseHero,breakUnits,magic,fmt}) {
-  const names={cannon:'Cannon',stone:'Stone Thrower'}
-  function deploy(s) {
+function createArtillery(env) {
+  const {edition,round,die,live,own,regiment,size,baseAt,heroSlot,
+    lane,interval,extent,offset,bearing,proj,wrap,gap,rough,obstruction,engaged,engagement,
+    opponents,disconnect,closeRanks,clearPursuit,toDamage,pool,test,casualties,loseHero,breakUnits,magic,fmt}=env
+  const profiles=edition.engines
+  function deploy(s,placements=env.scenarioFor(s.scenario).engines) {
+    if(!placements?.length) return
     s.emplacements=[]
-    for(const side of [0,1]) {
-      const engine=side?'stone':'cannon'
-      const u=regiment(engine,names[engine],side?4:1,side?'axe':'sword',side?4.95:28.85,side?4.3:16.8,3,1,0,false)
-      Object.assign(u,{engine,leader:false,points:u.points+5,m:3,depth:1.55,a:side?145:-30,
+    for(const {engine,side,x,y,a,id=engine} of placements) {
+      const spec=profiles[engine]
+      if(!spec) throw Error('Unknown engine profile: '+engine)
+      const u=regiment(id,spec.name,spec.portrait,spec.weapon,x,y,spec.crewCount,1,0,false,{side,race:spec.race})
+      Object.assign(u,{engine,leader:false,points:u.points+spec.crewBonusPoints,m:spec.m,depth:spec.depth,a,
         gear:'Hand weapons · Unarmoured crew',heat:0})
       s.units.push(size(u))
     }
   }
-  const value=u=>!u.engine || u.disabled?0:u.engine==='stone'?15:30
+  const value=u=>!u.engine || u.disabled?0:(profiles[u.engine]?.value??0)
   const origin=u=>u.engine==='cannon'?offset(u,u.h/2):{x:u.x,y:u.y}
-  const inside=p=>Number.isFinite(p?.x) && Number.isFinite(p.y) && p.x>=0 && p.y>=0 && p.x<=width && p.y<=height
+  const inside=(s,p)=>{
+    const {width,height}=env.boardOf(s)
+    return Number.isFinite(p?.x) && Number.isFinite(p.y) && p.x>=0 && p.y>=0 && p.x<=width && p.y<=height
+  }
   const distance=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)
   const contains=(v,p,r=0)=>Math.hypot(...[v.a,v.a+90].map(a=>Math.max(0,Math.abs(proj(v,p,a))-extent(v,a))))<=r+1e-6
   function blocked(s,u) {
@@ -37,7 +43,7 @@ function createArtillery({width,height,round,die,live,own,regiment,size,baseAt,h
     for(let i=1;i<=steps;i++) {
       const part=value*i/steps
       const p=turn?{...u,a:wrap(u.a+part)}:{...u,...offset(u,part)}
-      if(rough(p) || obstruction(s,p,1)) return 'The engine needs a clear path on open ground.'
+      if(rough(p,s) || obstruction(s,p,1)) return 'The engine needs a clear path on open ground.'
     }
     if(turn) u.a=wrap(u.a+value)
     else {
@@ -55,7 +61,7 @@ function createArtillery({width,height,round,die,live,own,regiment,size,baseAt,h
   function trace(s,u,p) {
     const start=origin(u),a=bearing(start,p),end=offset(start,48,a)
     const events=[],woods=[]
-    for(const t of terrain) {
+    for(const t of env.terrainOf(s)) {
       const cut=interval(start,end,t)
       if(!cut) continue
       const [d,exit]=cut.map(n=>n*48)
@@ -106,7 +112,7 @@ function createArtillery({width,height,round,die,live,own,regiment,size,baseAt,h
     }).filter(t=>t.bases.length)
   }
   function aim(s,u,p) {
-    if(!inside(p)) return {error:'Choose a point on the battlefield.'}
+    if(!inside(s,p)) return {error:'Choose a point on the battlefield.'}
     const start=origin(u),d=distance(start,p)
     if(!d || Math.abs(wrap(bearing(start,p)-u.a))>45.000001) return {error:'Choose a point inside the 90° arc.'}
     if(u.engine==='cannon') {
@@ -114,7 +120,7 @@ function createArtillery({width,height,round,die,live,own,regiment,size,baseAt,h
       return {...path,risk:path.hits.some(t=>t.v.side===u.side)}
     }
     if(d<12-1e-6 || d>48) return {error:'Aim between 12″ and 48″ from the thrower.'}
-    const blockers=[...terrain,...live(s).filter(v=>v!==u && !contains(v,p))]
+    const blockers=[...env.terrainOf(s),...live(s).filter(v=>v!==u && !contains(v,p))]
     const blind=!lane(u,start,p,blockers)
     const hits=template(s,p)
     return {start,d,blind,hits,risk:hits.some(t=>t.v.side===u.side)}
@@ -231,8 +237,8 @@ function createArtillery({width,height,round,die,live,own,regiment,size,baseAt,h
       s.emplacements.push({x:u.x,y:u.y,a:u.a,w:u.w||u.base,h:u.h||u.depth,engine:u.engine,side:u.side,captured})
       e.notes.push(u.name+(captured?' captured.':' abandoned.'))
     }
-    if(u.n) u.name=u.engine==='stone'?'Orc crew':'Gunners'
-    u.m=4
+    if(u.n) u.name=profiles[u.engine].crewName
+    u.m=edition.race(u.race)?.m??4
     delete u.engine
   }
   function update(s,e) {
@@ -243,7 +249,7 @@ function createArtillery({width,height,round,die,live,own,regiment,size,baseAt,h
     }
     for(const t of s.emplacements) if(!t.captured && own(s,1-t.side).some(v=>!v.routing && gap(t,v)<1e-5)) {
       t.captured=true
-      e.notes.push(names[t.engine]+' captured by the enemy.')
+      e.notes.push(profiles[t.engine].name+' captured by the enemy.')
     }
   }
   function plan(s,u) {

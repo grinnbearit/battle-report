@@ -1,7 +1,8 @@
 // Missile targeting and volleys for the shooting phase and charge reactions.
-function createShooting({edition,eps,wrap,bearing,proj,terrain,live,own,enemies,round,fmt,gap,heroSlot,loseHero,engaged,
-  opponents,disconnect,engagement,test,lane,baseAt,clearPursuit,toDamage,pool,
-  casualties,breakUnits,closeRanks,magic,scatter}) {
+function createShooting(env) {
+  const {edition,eps,wrap,bearing,proj,live,own,enemies,round,fmt,gap,heroSlot,loseHero,engaged,
+    opponents,disconnect,engagement,test,lane,baseAt,clearPursuit,toDamage,pool,
+    casualties,breakUnits,closeRanks,magic,scatter}=env
   // Movement counters reset before reserves. Keep the side-turn stamps for
   // the whole of the enemy turn, even across a saved charge response (p. 87).
   function missileRestriction(s,u) {
@@ -15,7 +16,7 @@ function createShooting({edition,eps,wrap,bearing,proj,terrain,live,own,enemies,
   function shots(s,u,v,aimHero=false) {
     if(!u?.range || !v?.n || !u.n || u.side===v.side || engaged(u) || u.routing || u.pursuing || u.unformed) return []
     if(missileRestriction(s,u)) return []
-    const blockers=[...terrain,...live(s).filter(f=>f!==u && f!==v)]
+    const blockers=[...env.terrainOf(s),...live(s).filter(f=>f!==u && f!==v)]
     const character=aimHero || v.solo
     if(character && (!v.hero || v.n-1>=5)) return []
     const sheltered=character && (!v.solo || own(s,v.side).some(f=>

@@ -6,7 +6,7 @@ Start with the [implementation index](COVERAGE.md). Find a topic by name or prin
 
 ```js
 const B = require('./infantry')
-const s = B.start(33, 'field')
+const s = B.start({seed: 33, scenario: 'field'})
 const result = B.play(s, {kind: 'end'})
 if (result.error) throw Error(result.error)
 console.log(B.phases[result.state.phase], result.entry.message)
@@ -21,11 +21,11 @@ console.log(B.phases[result.state.phase], result.entry.message)
 
 | File | Responsibility |
 | --- | --- |
-| [types.js](types.js) | Zero-build JSDoc `@typedef` contracts for `BattleState`, `Unit`, `Hero`, `PendingDecision`, `Command`, `LogEntry` and `EditionConfig` (paired with [jsconfig.json](jsconfig.json)) |
-| [editions/wfb3.js](editions/wfb3.js) | Data-driven Third Edition tables (`PHASE`, terrain, races, armour, weapons, mounts, generals, combat charts, psychology modifiers and victory scoring) |
+| [types.js](types.js) | Zero-build JSDoc `@typedef` contracts for `BattleState`, `Unit`, `Hero`, `PendingDecision`, `Command`, `LogEntry`, `Scenario`, `StartOptions` and `EditionConfig` (paired with [jsconfig.json](jsconfig.json)) |
+| [editions/wfb3.js](editions/wfb3.js) | Data-driven Third Edition tables (`PHASE`, races, armour, weapons, mounts, generals, wizards, spells, artillery profiles, combat charts, psychology modifiers and victory scoring) |
 | [infantry.js](infantry.js) | Regiment and cavalry construction, turn transitions, `play` command boundary, shared dice and casualties, scoring, save upgrades and `env` module wiring |
-| [scenarios.js](scenarios.js) | `start`, preset rosters, turn limits, deployment positions and contacts, scenario names, links, opening reports and save keys |
-| [geometry.js](geometry.js) | Rotated footprints, gaps, injected terrain, lines of sight and individual base positions |
+| [scenarios.js](scenarios.js) | `start`, board dimensions and terrain, preset rosters, turn limits, placements and contacts, side and scenario names, links, opening reports and save keys |
+| [geometry.js](geometry.js) | Rotated footprints, gaps, scenario terrain, lines of sight and individual base positions |
 | [characters.js](characters.js) | Foot generals, attached heroes, Leadership range, unit command and joining/leaving ranks |
 | [standards.js](standards.js) | Preset bearers, legal positions, capture and recovery, carrier changes, rout drops and trophy points |
 | [formation.js](formation.js) | Weapon and mount attack profiles, ranks, fighting-edge allocation and rank closure |
@@ -53,7 +53,7 @@ Keep DOM access in the UI. The [original prototype](prototype.html) has separate
 ## State conventions
 
 - Phase IDs are stored in saves and named in `PHASE` (`CHARGE: 0`, `MOVE: 1`, `COMBAT: 2`, `RESERVE: 3`, `RALLY: 4`, `SHOOT: 5`, `MAGIC: 6`). Follow `turnOrder` and `endPhase`. Empty phases can be skipped. `round(s)` counts individual side turns from zero.
-- Positions are in inches from the top left of a 36 × 24 table. A formation rotates around its centre. Facing 0° points up and 90° points right. Use `gap` for edge distances and `baseAt` for individual models. A contact maps an opponent ID to the edge on this unit. Update both directions using `connect` and `disconnect`.
+- Positions are in inches from the top left of the scenario’s table. A formation rotates around its centre. Facing 0° points up and 90° points right. Use `gap` for edge distances and `baseAt` for individual models. A contact maps an opponent ID to the edge on this unit. Update both directions using `connect` and `disconnect`.
 - Use `die` for rolls. Tests and lessons can supply `s.dice` in consumption order. The seeded generator takes over once that queue empties. Keep previews free of changes to the live position.
 - `Infantry.scenarioFor(id)` resolves the `battle` query parameter and defaults to Thornford. Keep `Infantry.scenarios` in menu order and store only the ID in `s.scenario`. Place formations before attaching heroes so extra ranks preserve the front edge. [Scenario tests](tests/scenarios.test.js) cover both full and earlier deployments.
 - Replay derives the highlighted unit from the current record. The live selection and aim stay in memory. Entering a lesson pauses the battle, including any replay position, until tutorial exit.
@@ -75,13 +75,13 @@ Trial saves use `sessionStorage` under the scenario save key with a `-trial-v1` 
 
 ### Orc animosity (R7b)
 
-The tenth `start` argument, `withAnimosity`, enables `s.animosity` only in Bolt Pass. Omission keeps it off, including for saves with hatred enabled. [Animosity](animosity.js) rolls after turn-start panic and saves compulsory orders in `s.quarrel` until movement begins. Both rolls use the same position.
+`rules.animosity` (legacy argument 10) enables `s.animosity` only in Bolt Pass. Omission keeps it off, including for saves with hatred enabled. [Animosity](animosity.js) rolls after turn-start panic and saves compulsory orders in `s.quarrel` until movement begins. Both rolls use the same position.
 
 Only the pair in `s.brawl` may have friendly contacts. Keep ownership unchanged and score by regiment. A pending `brawl` uses the Orc player's `fight` order in either combat phase. [Formation](formation.js) excludes the leaders from attack counts. [Combat](combat.js) resolves ordinary blows, then animosity handles the winner's Leadership test. A Dwarf approach ends the brawl and stamps the current side-turn on both regiments. A rout from the brawl carries `brawlRout` until the first eligible rally. See [animosity tests](tests/animosity.test.js).
 
 ### Dwarf hatred (R7a)
 
-Only Bolt Pass honours the ninth `start` argument, `withHatred`. Missing `s.hatred` means off. New regiments carry the edition race ID in `u.race`. Earlier snapshots need neither field.
+Only Bolt Pass honours `rules.hatred` (legacy argument 9). Missing `s.hatred` means off. New regiments carry the edition race ID in `u.race`. Earlier snapshots need neither field.
 
 When the player commits to ending declarations or shooting, `psychology.check` tests idle units in roster order. Charge reach uses a copy of the attacker and the normal approach path. A failed test stores the nearest eligible IDs in `pending.choices`. The regular `declare` or `shoot` order resumes the phase end after that unit. This preserves passed tests across reloads and lets later shots use the updated board. Compulsory pursuit uses the existing pursuit decision. See [hatred tests](tests/hatred.test.js).
 
@@ -93,7 +93,7 @@ For stationary missile weapons, `shifted` and `lastShot` store side-turn numbers
 
 ### Regimental standards (R5)
 
-In Thornford and Flank attack the eighth argument to `start` enables the four preset standards. Leave `s.standards` absent on earlier saves and on ordinary deployments. The fixed lesson needs only `u.standardSlot`. In the preset, each flag records its original regiment name, ID and side even after that regiment disappears. A foreign carrier uses the flag’s `slot`. Only an owner with its own standard earns the bearer premium.
+In Thornford and Flank attack `rules.standards` (legacy argument 8) enables the four preset standards. Leave `s.standards` absent on earlier saves and on ordinary deployments. The fixed lesson needs only `u.standardSlot`. In the preset, each flag records its original regiment name, ID and side even after that regiment disappears. A foreign carrier uses the flag’s `slot`. Only an owner with its own standard earns the bearer premium.
 
 [Combat](combat.js) collects attack counts after challenges and before any dice. A `capture` response records the advancing regiment before rout tests. A queued `flagFight` waits for pursuit and frontage choices. The extra round uses `s.flagFight` to persist its claims through further decisions. See [the seven rulings](STANDARDS.md) and [their tests](tests/standards.test.js).
 
@@ -101,12 +101,26 @@ In Thornford and Flank attack the eighth argument to `start` enables the four pr
 
 [Third Edition](editions/wfb3.js) is the only ruleset wired into [infantry.js](infantry.js). The table distinguishes the settings an edition controls from the choices made for an army or a battle.
 
-| Owner | What belongs there | Where the current code mixes responsibilities |
+| Owner | What belongs there | Current implementation |
 | --- | --- | --- |
 | Edition | Phase transitions, combat charts, weapon effects, test modifiers, spell rules and default scoring | `turnOrder` lists the phases, but `endPhase` decides the next phase, handles skips and applies effects. [Movement](movement.js) and the engine both check the 6″ reserve threshold. [Shooting](shooting.js) applies the edition’s missile strength and short-range penetration. |
-| Army for a given edition | Troop and hero profiles, unit costs, base sizes, mounts, equipment choices and available spells | `WFB3` holds races, generals and mounts. `regiment` derives side from portrait number. [Magic](magic.js) selects wizard profiles by side. [Artillery](artillery.js) assigns an engine to each side. An explicit army ID would let either side field the same army. |
-| Scenario | Side names, selected forces, deployment, first player, dimensions, terrain placement, turn limit, objectives and save key | [Scenarios](scenarios.js) defines the turn limit, opening positions and reports. `WFB3` still supplies the board and default side names. Artillery positions live in `deploy`. [Panels](ui-panels.js) repeat the board dimensions and scoring values. |
-| Shared engine and UI | Seeded rolls, geometry, command validation boundary, snapshot history, replay and rendering | Bind the rules and scenario once per battle. Keep saved phase IDs stable and separate from their order. Use the chosen settings for hints, labels and overlays. |
+| Army for a given edition | Troop and hero profiles, unit costs, base sizes, mounts, equipment choices and available spells | `WFB3` supplies reusable profiles. Each regiment takes an explicit side and race ID. A hero leaving the ranks gets its race and portrait from its profile ID. |
+| Scenario | Side names, selected forces, deployment, dimensions, terrain, turn limit and save key | [Scenarios](scenarios.js) chooses the board, generals, wizards and artillery placements. Bolt Pass supplies a fixed roster. |
+| Shared engine and UI | Seeded rolls, geometry, validation, history, replay and rendering | The engine and UI resolve the board and sides from the displayed snapshot’s scenario ID. |
+
+### Scenario setup (A1)
+
+```js
+const battle = B.start({
+  seed: 7,
+  scenario: 'crossbows',
+  rules: {hatred: true, animosity: true}
+})
+```
+
+Use named options for new callers. The positional form still accepts the original ten arguments. For Thornford and Flank attack, `archers` defaults to true, `mounted` follows `archers`, and `characters` follows `mounted`. With characters enabled, the default spellbooks come from the selected wizards. Pass `books: null` to omit them. Engines default to enabled when both books and characters are present. [Scenario tests](tests/scenarios.test.js) cover smaller rosters and reassigned profiles.
+
+Use `B.boardOf(s)` for dimensions and terrain, `B.terrainOf(s)` for obstacles, `B.rough(u, s)` for woods and `B.sideNames(s)` for labels. The legacy `B.width`, `B.height`, `B.terrain` and `B.sides` describe the default table. All current scenarios use the same 36 × 24 artwork. The [browser suite](tools/browser.cjs) also checks pointer coordinates, the ruler and the viewport on a temporary 48 × 30 table. Keep board geometry stable for saved scenario IDs because snapshots reference that definition.
 
 ### Configuring the turn limit
 

@@ -257,7 +257,7 @@ const FieldGuide=(()=>{
   ].map(([id,title,topic,glyph,summary,steps,result])=>({id,title,topic,glyph,summary,steps,result}))
   function setup(B,id) {
     if(id==='quarrel') {
-      const s=B.start(7,'crossbows',false,false,false,null,false,false,false,true)
+      const s=B.start({seed:7,scenario:'crossbows',rules:{animosity:true}})
       s.phase=B.PHASE.RALLY
       Object.assign(B.unit(s,'boyzWest'),{x:10,y:4,a:90})
       Object.assign(B.unit(s,'boyzEast'),{x:17,y:4,a:-90})
@@ -265,7 +265,7 @@ const FieldGuide=(()=>{
       return s
     }
     if(id==='grudge') {
-      const s=B.start(7,'crossbows',false,false,false,null,false,false,true)
+      const s=B.start({seed:7,scenario:'crossbows',rules:{hatred:true}})
       B.unit(s,'boyzWest').y+=9
       // Two Cool tests, seven blows, four wounds, four saves, one reply, rout.
       s.dice=[5,6,4,5, 6,6,6,6,1,1,1, 6,6,6,6, 1,1,1,1, 1,6,6,...Array(32).fill(1)]
@@ -287,7 +287,7 @@ const FieldGuide=(()=>{
       return s
     }
     if(['cannon','heat','stone','blind','spike'].includes(id)) {
-      const s=B.start(9,'field',false,false,false,null,true)
+      const s=B.start({seed:9,archers:false,engines:true})
       const deployment=s.units
       const place=(id,y,a)=>Object.assign(deployment.find(f=>f.id===id),{x:18,y,a})
       const gun=place('cannon',22,0),orc=place('orc',14,180)
@@ -327,7 +327,7 @@ const FieldGuide=(()=>{
       return s
     }
     if(['fireball','resist','recover','battle-magic'].includes(id)) {
-      const s=B.start(33,'field',false,false,false,B.magic.defaults)
+      const s=B.start({seed:33,archers:false,books:B.magic.defaults})
       const a=B.unit(s,'guard'),b=B.unit(s,'tusk')
       s.units=[a,b]
       a.x=b.x=18
@@ -348,7 +348,9 @@ const FieldGuide=(()=>{
       }
       return s
     }
-    const s=B.start(33,['flank','rout'].includes(id)?'flank':'field',['shoot','reaction'].includes(id),['lances','boars'].includes(id),['command','duel','intervene'].includes(id),null)
+    const s=B.start({seed:33,scenario:['flank','rout'].includes(id)?'flank':'field',
+      archers:['shoot','reaction'].includes(id),mounted:['lances','boars'].includes(id),
+      characters:['command','duel','intervene'].includes(id),books:null})
     const roll=Array(140).fill(1)
     s.dice=roll
     const play=(kind,id,target)=>B.play(s,{kind,id,target}).state

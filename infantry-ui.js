@@ -17,8 +17,6 @@ const insignia='<svg viewBox="-12 -12 24 24" width="20" height="20" fill="curren
 const sigil='<polygon points="'+star(8,4,10)+'"/>'
 const badge=h=>h.wizard?insignia.replace(crown,sigil):insignia
 const col=side=>side?'#8e3026':'#204e7b'
-const px=1200/B.width
-const coord=u=>[u.x*px,u.y*px]
 let records=[],computer=true,selected,mode,tab='unit',measure=false,points=[],historyIndex=null
 let overview=false,autoTimer,noticeTimer,playing=false,playTimer
 const reviewing=()=>historyIndex!==null
@@ -37,7 +35,7 @@ const tool=(action,title,glyph,cls='',extra='')=>button(action,icon(glyph),cls,`
 
 const ui={
   B,P,$,table,world,field,modal,scenario,battleName,chapters,rules,home,linkFor,
-  crown,insignia,sigil,badge,col,px,coord,button,tool,
+  crown,insignia,sigil,badge,col,button,tool,
   state,current,last,active,reviewing,busy,eligible,
   records:()=>records,
   trial:()=>trial,
@@ -81,10 +79,11 @@ function save() {
   }
   try {localStorage.setItem(key,JSON.stringify({records,computer}))} catch {notice('Session only. Local save unavailable.')}
 }
-function reset(ai,books=B.magic.defaults,standards=false,hatred=false,animosity=false) {
+function reset(ai,books=B.magic.defaultBooks(scenario),standards=false,hatred=false,animosity=false) {
   clearTrialSave()
   computer=ai
-  const s=B.start(crypto.getRandomValues(new Uint32Array(1))[0],scenario.id,true,true,true,books,!!books,standards,hatred,animosity)
+  const s=B.start({seed:crypto.getRandomValues(new Uint32Array(1))[0],scenario:scenario.id,
+    books,engines:!!books,rules:{standards,hatred,animosity}})
   records=[{state:s,entry:{kind:'start',message:scenario.deployment+(s.animosity?' Orc animosity is in play.':'')+(s.hatred?' Dwarf hatred is in play.':'')+(s.standards?' Four front-rank standards are in play.':'')}},
     {state:s,entry:{kind:'end',message:scenario.opening}}]
   stopReplay()
@@ -377,7 +376,7 @@ document.addEventListener('click',e=>{
     case 'discard-trial':leaveTrial();break
     case 'start': {
       if(trial || lesson) return
-      const books=scenario.roster?null:B.magic.defaults.map((_,i)=>Array.from(modal.querySelectorAll('.book-'+i),f=>f.value))
+      const books=scenario.wizards?.length?scenario.wizards.map((_,i)=>Array.from(modal.querySelectorAll('.book-'+i),f=>f.value)):null
       if(books && !books.every(B.magic.valid)) {
         $('.spellbooks').open=true
         $('.spellbooks [role=alert]').textContent='Choose three different spells for each wizard.'

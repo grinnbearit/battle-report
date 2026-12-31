@@ -5,13 +5,6 @@ const WFB3 = (() => {
   const PHASE = Object.freeze({CHARGE:0,MOVE:1,COMBAT:2,RESERVE:3,RALLY:4,SHOOT:5,MAGIC:6})
   const phases = ['Charges','Movement','Combat','Reserves','Rallying','Shooting','Magic']
   const turnOrder = [PHASE.CHARGE,PHASE.MOVE,PHASE.SHOOT,PHASE.COMBAT,PHASE.RESERVE,PHASE.MAGIC,PHASE.RALLY]
-  const sides = ['Alderheim','Red Fang Clan']
-  const width = 36, height = 24
-  const terrain = [
-    [2,11,4.3,10],[4.45,10.5,2.4,5.5],[34,1,4,3],
-    [2,22,4,4],[33.5,22,5.5,4.5],[32,11,5,4,'ruin']
-  ].map(([x,y,w,h,type='wood'])=>({x,y,w,h,a:0,type}))
-
   // Basic race profiles (pp. 223, 229, 213).
   const races = [
     {id:'human',points:5,base:20/25.4,m:4,ws:3,bs:3,str:3,t:3,i:3,ld:7,cl:7},
@@ -43,11 +36,38 @@ const WFB3 = (() => {
   }
   // Standard level 10 generals (pp. 223, 229).
   const generals = [
-    {id:'konrad',name:'Konrad Vale',side:0,m:3.5,ws:5,bs:4,str:4,t:4,w:2,i:4,attacks:3,
+    {race:'human',portrait:1,id:'konrad',name:'Konrad Vale',side:0,m:3.5,ws:5,bs:4,str:4,t:4,w:2,i:4,attacks:3,
       ld:8,cl:7,save:5,shield:true,points:61,weapon:'sword'},
-    {id:'gruk',name:'Gruk Ironjaw',side:1,m:3.5,ws:5,bs:4,str:4,t:5,w:2,i:3,attacks:3,
+    {race:'orc',portrait:4,id:'gruk',name:'Gruk Ironjaw',side:1,m:3.5,ws:5,bs:4,str:4,t:5,w:2,i:3,attacks:3,
       ld:8,cl:7,save:5,shield:true,points:67,weapon:'axe'}
   ]
+  // Level 1 Battle Magic spells and preset wizards (pp. 145–156).
+  const spells = {
+    fireball:{name:'Fire Ball',cost:1,page:153,range:24,text:'D3 automatic S3 hits. Only riding animals give a 6+ save.'},
+    dispirit:{name:'Dispirit',cost:2,page:153,range:24,save:true,text:'An enemy unit tests Will Power or loses 1 Leadership for the battle.'},
+    enthuse:{name:'Enthuse',cost:2,page:153,range:24,text:'Give a friendly unit +1 Leadership for the battle.'},
+    hammer:{name:'Hammerhand',cost:2,page:154,text:'Double your attacks at S5 until wounded.'},
+    aura:{name:'Aura of Resistance',cost:1,page:153,text:'Gain a personal 5+ armour save.'},
+    cure:{name:'Cure Light Injury',cost:1,page:153,text:'Heal one wound on yourself or a character in contact. Failure wounds the caster.'},
+    leg:{name:'Leg Breaking',cost:1,page:155,range:24,save:true,text:'One T4 or weaker model tests Will Power. Remove a trooper or halve a character’s pace. A second break stops them.'}
+  }
+  const wizards = [
+    {race:'human',portrait:1,id:'elsa',name:'Elsa Stern',side:0,wizard:true,m:4,ws:4,bs:3,str:4,t:3,w:2,i:4,attacks:1,
+      ld:8,cl:8,int:9,wp:9,save:7,shield:false,points:85,weapon:'staff',level:1,power:10,mp:10,
+      defaultSpells:['fireball','enthuse','dispirit']},
+    {race:'orc',portrait:4,id:'murg',name:'Murg Ashfang',side:1,wizard:true,m:4,ws:4,bs:3,str:4,t:4,w:2,i:3,attacks:1,
+      ld:8,cl:8,int:7,wp:9,save:7,shield:false,points:91,weapon:'staff',level:1,power:10,mp:10,
+      defaultSpells:['fireball','hammer','leg']}
+  ]
+  // War machines (pp. 105–110).
+  const engines = {
+    cannon:{id:'cannon',name:'Cannon',race:'human',weapon:'sword',portrait:1,
+      crewName:'Gunners',crewCount:3,crewBonusPoints:5,value:30,m:3,depth:1.55},
+    stone:{id:'stone',name:'Stone Thrower',race:'orc',weapon:'axe',portrait:4,
+      crewName:'Orc crew',crewCount:3,crewBonusPoints:5,value:15,m:3,depth:1.55}
+  }
+  const raceMap = new Map(races.map(r=>[r.id,r]))
+  const race = id => raceMap.get(id)
 
   // Charts on pp. 62–63. 7, 8 and 9 denote a six followed by 4+, 5+ or 6+.
   const hitTable = [
@@ -72,8 +92,8 @@ const WFB3 = (() => {
 
   const scoring = Object.freeze({generalBonus:50,standardBonus:50,lateRallyFactor:.5,drawMargin:.1})
 
-  return {id:'wfb3',name:'Third edition',PHASE,phases,turnOrder,sides,width,height,
-    terrain,races,armour,weapons,mounts,generals,hitTable,toHit,toDamage,rankBonus,
-    testModifiers,scoring}
+  return {id:'wfb3',name:'Third edition',PHASE,phases,turnOrder,
+    races,race,armour,weapons,mounts,generals,spells,wizards,engines,
+    hitTable,toHit,toDamage,rankBonus,testModifiers,scoring}
 })()
 if(typeof module!=='undefined') module.exports=WFB3

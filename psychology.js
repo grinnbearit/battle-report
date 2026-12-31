@@ -1,10 +1,9 @@
 // Warhammer Fantasy Battle Third Edition, pp. 71–73, 213, 293, 296.
 function createPsychology({edition,PHASE,ready,targets,canCharge,shots,enemies,opponents,gap,eps,test}) {
-  const races=new Map(edition.races.map(r=>[r.id,r]))
   function hates(s,u,v) {
     if(!s.hatred || !u || !v || u.side===v.side) return false
-    const family=races.get(u.race)?.hates
-    return !!family && family===races.get(v.race)?.family
+    const family=edition.race(u.race)?.hates
+    return !!family && family===edition.race(v.race)?.family
   }
 
   // Check reach only after committing to end declarations or shooting.
@@ -24,7 +23,7 @@ function createPsychology({edition,PHASE,ready,targets,canCharge,shots,enemies,o
     // so a reload cannot repeat a passed test or reuse a stale shot target.
     const first=after?s.units.indexOf(after)+1:0
     for(const u of s.units.slice(first)) {
-      if(!ready(s,u) || !races.get(u.race)?.hates) continue
+      if(!ready(s,u) || !edition.race(u.race)?.hates) continue
       const options=nearest(s,u,charge)
       if(!options.length) continue
       const action=charge?'charge':'shoot'

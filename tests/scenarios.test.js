@@ -177,3 +177,82 @@ test('p. 142 · points account for equipment, routing, late rallies and the draw
   orcs.rallied=s.turnLimit
   assert.equal(B.points(s,1),234.75)
 })
+
+test('options-object start matches legacy positional arguments and resolves scenario terrain',t=>{
+  assert.deepEqual(
+    B.start({seed:33,scenario:'field',rules:{standards:true}}),
+    B.start(33,'field',true,true,true,B.magic.defaults,true,true)
+  )
+  assert.deepEqual(
+    B.start({seed:7,scenario:'crossbows',rules:{hatred:true,animosity:true}}),
+    B.start(7,'crossbows',true,true,true,B.magic.defaults,true,false,true,true)
+  )
+  assert.deepEqual(
+    B.start({seed:1,scenario:'field',archers:false}),
+    B.start(1,'field',false)
+  )
+  const bolt=B.scenarioFor('crossbows')
+  const originalTerrain=bolt.terrain
+  t.after(()=>{bolt.terrain=originalTerrain})
+  bolt.terrain=[{x:11,y:20,w:6,h:6,a:0,type:'wood'}]
+  const s=B.start({seed:1,scenario:'crossbows'})
+  assert.equal(B.terrainOf(s).length,1)
+  assert.equal(B.rough(B.unit(s,'boltsWest'),s),true)
+  assert.equal(B.rough(B.unit(s,'boltsEast'),s),false)
+})
+
+test('a scenario can assign profiles and engine positions independently of side',t=>{
+  const layout=B.scenarioFor('field'),original={...layout}
+  t.after(()=>Object.assign(layout,original))
+  Object.assign(layout,{
+    width:48,height:30,terrain:[],generals:['gruk','konrad'],wizards:['murg','elsa'],
+    engines:[{id:'otherGun',engine:'cannon',side:1,x:40,y:26,a:0}]
+  })
+  const s=B.start({seed:0})
+  assert.equal(s.seed,0)
+  const gun=B.unit(s,'otherGun')
+  assert.deepEqual([gun.side,gun.race,gun.x,gun.y,gun.a],[1,'human',40,26,0])
+  assert.ifError(B.artillery.aim(s,gun,{x:40,y:10}).error)
+  assert.ok(B.artillery.aim(s,gun,{x:49,y:10}).error)
+  assert.equal(B.unit(s,'stone'),undefined)
+  const wizard=B.unit(s,'guard').hero
+  assert.deepEqual(B.magic.wizard(0),wizard)
+  assert.deepEqual([wizard.id,wizard.side,wizard.spells],['murg',0,['fireball','hammer','leg']])
+  for(const [id,hero] of [['pike','gruk'],['guard','murg']]) {
+    const result=B.play(s,{kind:'leave',id})
+    assert.ifError(result.error)
+    const solo=B.unit(result.state,hero)
+    assert.deepEqual([solo.side,solo.race,solo.portrait],[0,'orc',4])
+  }
+  const flank=B.start({scenario:'flank'})
+  assert.equal(B.boardOf(flank).width,36)
+  assert.equal(B.unit(flank,'guard').hero.id,'elsa')
+})
+
+test('scenario terrain blocks only the affected firing lane, including after reload',t=>{
+  const bolt=B.scenarioFor('crossbows'),original=bolt.terrain
+  t.after(()=>{bolt.terrain=original})
+  assert.notEqual(original,B.scenarioFor('field').terrain)
+  bolt.terrain=[{x:11,y:13,w:7,h:2,a:0,type:'ruin'}]
+  const s=B.upgrade(JSON.parse(JSON.stringify(B.start({scenario:'crossbows'}))))
+  const shots=lane=>B.shots(s,B.unit(s,'bolts'+lane),B.unit(s,'boyz'+lane)).length
+  assert.equal(shots('West'),0)
+  assert.equal(shots('East'),7)
+})
+
+test('invalid board dimensions, profiles and spellbooks are rejected',t=>{
+  const field=B.scenarioFor('field'),original={...field}
+  t.after(()=>Object.assign(field,original))
+  assert.throws(()=>B.start({books:[null,null]}),/three different/)
+  Object.assign(field,{generals:['missing','gruk']})
+  assert.throws(()=>B.start({}),/Unknown general profile/)
+  Object.assign(field,original,{wizards:['missing','murg']})
+  assert.throws(()=>B.start({}),/Unknown wizard profile/)
+  Object.assign(field,original,{engines:[{engine:'trebuchet',side:0,x:10,y:10,a:0}]})
+  assert.throws(()=>B.start({}),/Unknown engine profile/)
+  Object.assign(field,original)
+  for(const [width,height] of [[0,24],[36,-1],[Infinity,24],[36,'24']]) {
+    Object.assign(field,{width,height})
+    assert.throws(()=>B.start({}),RangeError)
+  }
+})

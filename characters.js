@@ -5,7 +5,12 @@ function createCharacters(env) {
 
   // Standard level 10 generals (pp. 223, 229). A joined model occupies
   // one real slot in n, but keeps its own wounds, weapons and points.
-  const general=side=>({...env.edition.generals[side]})
+  function general(id,side) {
+    const template=env.edition.generals.find(h=>h.id===id)
+    if(!template) throw Error('Unknown general profile: '+id)
+    const {portrait,race,...profile}=template
+    return {...profile,side:side??profile.side}
+  }
   const centre=u=>Math.floor((u.files-1)/2)
   const heroSlot=u=>!u.hero?-1:u.hero.rear?u.n-1:
     u.solo || u.hero.leads?centre(u):u.mount && u.files>1?u.files-1:Math.min(u.n-1,centre(u)+1)
@@ -41,7 +46,12 @@ function createCharacters(env) {
     Object.assign(u,offset(u,(old-u.h)/2))
   }
   function single(h) {
-    const f=regiment(h.id,h.name,h.side?4:1,h.weapon,0,0,1,1,1,true)
+    // Recover the profile by ID so older saves need no new hero fields.
+    const profiles=h.wizard?env.edition.wizards:env.edition.generals
+    const template=profiles.find(p=>p.id===h.id)
+    if(!template) throw Error('Unknown hero profile: '+h.id)
+    const {portrait,race}=template
+    const f=regiment(h.id,h.name,portrait,h.weapon,0,0,1,1,1,true,{side:h.side,race})
     const {m,ws,bs,str,t,i,ld,cl,save,shield,points}=h
     return {...f,m,ws,bs,str,t,i,ld,cl,save,shield,points,hero:h,solo:true,
       gear:h.wizard?'Staff · Unarmoured':'Hand weapon, light armour, shield'}

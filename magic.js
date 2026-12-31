@@ -1,24 +1,27 @@
 // Third edition Battle Magic, pp. 145–156. The engine supplies its own
 // geometry, seeded dice and casualty handling for both lessons and battles.
-function createMagic({round,die,live,own,unit,gap,baseAt,heroSlot,engaged,engagement,opponents,
-  lane,terrain,proj,scatter,pool,toDamage,casualties,loseHero,disconnect,closeRanks,breakUnits,test,clearPursuit}) {
-  const spells={
-    fireball:{name:'Fire Ball',cost:1,page:153,range:24,text:'D3 automatic S3 hits. Only riding animals give a 6+ save.'},
-    dispirit:{name:'Dispirit',cost:2,page:153,range:24,save:true,text:'An enemy unit tests Will Power or loses 1 Leadership for the battle.'},
-    enthuse:{name:'Enthuse',cost:2,page:153,range:24,text:'Give a friendly unit +1 Leadership for the battle.'},
-    hammer:{name:'Hammerhand',cost:2,page:154,text:'Double your attacks at S5 until wounded.'},
-    aura:{name:'Aura of Resistance',cost:1,page:153,text:'Gain a personal 5+ armour save.'},
-    cure:{name:'Cure Light Injury',cost:1,page:153,text:'Heal one wound on yourself or a character in contact. Failure wounds the caster.'},
-    leg:{name:'Leg Breaking',cost:1,page:155,range:24,save:true,text:'One T4 or weaker model tests Will Power. Remove a trooper or halve a character’s pace. A second break stops them.'}
-  }
-  const defaults=[['fireball','enthuse','dispirit'],['fireball','hammer','leg']]
+function createMagic(env) {
+  const {edition,round,die,live,own,unit,gap,baseAt,heroSlot,engaged,engagement,opponents,
+    lane,proj,scatter,pool,toDamage,casualties,loseHero,disconnect,closeRanks,breakUnits,test,clearPursuit}=env
+  const spells=edition.spells
+  const defaultBooks=layout=>layout.wizards?.map(id=>[...wizardProfile(id).defaultSpells])??null
   const valid=list=>Array.isArray(list) && list.length===3 && new Set(list).size===3 &&
     list.every(k=>Object.hasOwn(spells,k))
-  function wizard(side,list=defaults[side]) {
-    if(!valid(list)) throw Error('Prepare three different level 1 battle spells.')
-    return {id:side?'murg':'elsa',name:side?'Murg Ashfang':'Elsa Stern',side,wizard:true,
-      m:4,ws:4,bs:3,str:4,t:side?4:3,w:2,i:side?3:4,attacks:1,ld:8,cl:8,int:side?7:9,wp:9,
-      save:7,shield:false,points:side?91:85,weapon:'staff',level:1,power:10,mp:10,spells:[...list]}
+  function wizardProfile(id) {
+    const template=edition.wizards.find(w=>w.id===id)
+    if(!template) throw Error('Unknown wizard profile: '+id)
+    return template
+  }
+  function wizard(id,list,side) {
+    // Legacy callers select a slot in the default deployment.
+    if(typeof id==='number') {
+      side=id
+      id=env.scenarioFor().wizards[side]
+    }
+    const {defaultSpells,portrait,race,...profile}=wizardProfile(id)
+    const chosen=list===undefined?defaultSpells:list
+    if(!valid(chosen)) throw Error('Prepare three different level 1 battle spells.')
+    return {...profile,side:side??profile.side,spells:[...chosen]}
   }
   const caster=s=>own(s).find(u=>u.hero?.wizard)
   const threshold=h=>Math.max(h.int,h.mp)
@@ -52,7 +55,7 @@ function createMagic({round,die,live,own,unit,gap,baseAt,heroSlot,engaged,engage
     if(inFight && !opponents(s,u).includes(v)) return
     if(!inFight && heroSlot(u)>=u.files) return
     if(character && !v.solo && !inFight && v.n-1>=5) return
-    const blockers=[...terrain,...live(s).filter(f=>f!==u && f!==v)]
+    const blockers=[...env.terrainOf(s),...live(s).filter(f=>f!==u && f!==v)]
     const bases=character?[baseAt(v,heroSlot(v))]:Array.from({length:v.n},(_,i)=>baseAt(v,i))
     return bases.filter(q=>{
       if(inFight) return !character || gap(p,q)<1e-6
@@ -259,6 +262,6 @@ function createMagic({round,die,live,own,unit,gap,baseAt,heroSlot,engaged,engage
     }
     return combat?{kind:'defer',id:u.id}:{kind:'end'}
   }
-  return {spells,defaults,valid,wizard,caster,threshold,blocked,canRest,wounded,targets,cast,augment,plan,will}
+  return {spells,defaultBooks,get defaults(){return defaultBooks(env.scenarioFor())},valid,wizard,caster,threshold,blocked,canRest,wounded,targets,cast,augment,plan,will}
 }
 if(typeof module!=='undefined') module.exports=createMagic

@@ -1,9 +1,9 @@
 # Battle Report handoff
 
-**R8b · Alternate orders complete.** In [Full timeline](README.md#try-alternate-orders), select the event before an order and choose **Try from here**. Trials preserve the original battle and its save. No unfinished R8b files.
+**A1 · Complete and reviewed.** [Scenario setup](ARCHITECTURE.md#scenario-setup-a1) now owns board geometry and deployments. Edition profiles supply unit identities. Named battle options preserve positional calls and historical rosters. No unfinished A1 files.
 
-Neon verified the compulsory Dwarf charge at Bolt Pass seed 47, event 65, and reloaded at the Orc response. Finished trials now offer **Trial report** and compare **Final scores** when both battles end.
+Neon verified profile selection, board sizing and saved games. Bolt Pass retains two-regiment animosity. Generalized animosity remains deferred.
 
-**Checks passed** — 167 Node tests, generated rules, 1,200 simulations and Chrome across 26 chapters and 81 steps, including mobile, trial reloads and blocked tab storage.
+**Checks passed** — 172 Node tests, generated rules, 2,400 simulations (266,496 orders) and offline Chrome including a 48 × 30 board, saves, trials and mobile. All 240 comparison battles (28,060 orders) and 81 tutorial steps matched R8b.
 
 **Next** — For [R8c](ROADMAP.md#r8c--proposed), compare four-file Orc openings with the current approach at Bolt Pass using identical seeds and both faction rules.

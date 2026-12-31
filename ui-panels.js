@@ -9,8 +9,8 @@ function createPanelsUI(ui) {
 
   function portrait(u) {
     if(u.engine) return enginePortrait(u.engine)
-    if(u.weapon==='crossbow') return dwarfPortrait
-    return `<div class="portrait" style="background-position:${u.portrait%4*100/3}% ${u.side*100}%"></div>`
+    if(u.race==='dwarf' || !u.race && u.weapon==='crossbow') return dwarfPortrait
+    return `<div class="portrait" style="background-position:${u.portrait%4*100/3}% ${Math.floor(u.portrait/4)*100}%"></div>`
   }
   function faction(side) {
     return `<div class="faction ${side?'red':''}">${icon('army',15)}${B.sideNames(ui.state())[side]}</div>`
@@ -130,10 +130,11 @@ function createPanelsUI(ui) {
       '<div><strong>'+B.edgeName(g.face)+'</strong> '+B.unit(s,g.id).name+'<span>'+g.total+' attack'+(g.total===1?'':'s')+'</span></div>').join('')+'</div>'
   }
   function prepareBooks() {
+    if(!scenario.wizards?.length) return ''
     return `<details class="spellbooks"><summary>Prepare spells · 3 per wizard</summary>
       <p>Choose three different spells for each wizard. Each starts with 10 magic points.</p>
-      ${B.magic.defaults.map((book,i)=>`<h3>${B.magic.wizard(i).name}</h3>
-        ${book.map((key,j)=>`<select class="book-${i}" aria-label="${B.magic.wizard(i).name} spell ${j+1}">
+      ${scenario.wizards.map(id=>B.magic.wizard(id)).map(({name,spells},i)=>`<h3>${name}</h3>
+        ${spells.map((key,j)=>`<select class="book-${i}" aria-label="${name} spell ${j+1}">
           ${Object.entries(B.magic.spells).map(([k,a])=>`<option value="${k}" ${key===k?'selected':''}>${a.name} · ${a.cost} MP</option>`).join('')}
         </select>`).join('')}`).join('')}<p role="alert"></p>
       <details><summary>Spell effects</summary>${Object.values(B.magic.spells).map(a=>
@@ -416,13 +417,14 @@ function createPanelsUI(ui) {
   }
   function optionsPanel(u) {
     const opt=(kind,label,disabled=false)=>button(kind,label,'paperbtn',disabled?'disabled':'')
+    const inWoods=B.rough(u,ui.state())
     const restricted=!B.led(u) || u.man>0 || u.files===1 || B.remaining(u)<.01
     const max=Math.min(4,Math.max(u.n-u.files,u.files-2))
     return `<h2>Manoeuvres</h2>
       <div class="label">Turn</div><div class="turns">${opt('turnL','Left 90°')}${opt('turnR','Right 90°')}${opt('turnA','About 180°')}</div>
       <div class="label">Change frontage · ${u.files} files</div>
-      <div class="turns">${Array.from({length:Math.max(0,max)},(_,i)=>opt('narrow'+(i+1),'−'+(i+1),u.files-i-1<2||B.rough(u))).join('')}</div>
-      <div class="turns">${Array.from({length:Math.max(0,max)},(_,i)=>opt('widen'+(i+1),'+'+(i+1),u.files+i+1>u.n||B.rough(u))).join('')}</div>
+      <div class="turns">${Array.from({length:Math.max(0,max)},(_,i)=>opt('narrow'+(i+1),'−'+(i+1),u.files-i-1<2||inWoods)).join('')}</div>
+      <div class="turns">${Array.from({length:Math.max(0,max)},(_,i)=>opt('widen'+(i+1),'+'+(i+1),u.files+i+1>u.n||inWoods)).join('')}</div>
       <div class="label">Complex · Leadership test</div>
       <div class="turns">${opt('back','Backwards',restricted)}${opt('backWheel','Back wheel',restricted||u.spent>0)}${opt('pivot','Centre pivot',restricted||u.spent>0)}</div>
       <p>Turns change facing in place. Wheeling costs movement. A complex manoeuvre uses all three manoeuvres. Failure also costs the reserve move.</p>`
@@ -650,7 +652,7 @@ function createPanelsUI(ui) {
         <p>Score surviving troops after both armies finish turn ${s.turnLimit??B.turns}.${s.characters?' Each slain enemy general earns 50 points.':''} A lead of more than 10% wins, otherwise the game is drawn (p. 142). Routers score nothing. Troops rallied on turn ${s.turnLimit??B.turns} count half. Break or destroy the entire opposing force to win early.</p>
         ${B.sideNames(s).map((name,i)=>'<h3>'+name+'</h3><p>'+B.strength(s,i)+' troops standing · '+B.points(s,i)+' points</p>').join('')}
         ${flagSummary(s)}
-        <p>36″ × 24″ table. Woods slow movement. The ruined tower is impassable. The cart track and rocks are decorative.</p>
+        <p>${layout.width}″ × ${layout.height}″ table. Woods slow movement. The ruined tower is impassable. The cart track and rocks are decorative.</p>
         <p><a href="prototype.html">Open the original prototype</a> · separate save</p>`,
       new:`<h2>New battle</h2>
         ${B.scenarios.filter(other=>other.id!==scenario.id).map(other=>

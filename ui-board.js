@@ -1,22 +1,36 @@
 // Battlefield SVG renderer, overlays, viewport zoom/pan and pointer interaction.
 function createBoardUI(ui) {
-  const {B,P,$,table,world,field,crown,sigil,col,px,coord,button,tool}=ui
+  const {B,P,$,table,world,field,crown,sigil,col,button,tool}=ui
+  // Fixed SVG units per tabletop inch keep counters, text and overlays in scale.
+  const px=100/3,coord=u=>[u.x*px,u.y*px]
+  let inchesWide,inchesHigh,viewWidth,viewHeight,reach
   let zoom=1,pan={x:0,y:0},drag=null,trueScale=true,grid=false
 
   function fit() {zoom=1;pan={x:0,y:0};sizeBoard()}
   function sizeBoard() {
+    const board=B.boardOf(ui.state())
+    inchesWide=board.width
+    inchesHigh=board.height
+    viewWidth=inchesWide*px
+    viewHeight=inchesHigh*px
+    reach=Math.hypot(viewWidth,viewHeight)
+    field.setAttribute('viewBox',`0 0 ${viewWidth} ${viewHeight}`)
+    field.setAttribute('aria-label',`${inchesWide} by ${inchesHigh} inch field`)
+    const ratio=inchesWide/inchesHigh
     // Compact screens dock the controls above the playing surface.
     const bar=matchMedia('(max-width:800px), (max-aspect-ratio:1/1)').matches?36:0
     const w=table.clientWidth,h=table.clientHeight-bar
-    const width=trueScale?Math.min(w,h*1.5):Math.max(w,h*1.18)
-    const height=trueScale?width/1.5:Math.max(h,w/1.94)
+    // Preserve the original fill-mode stretch limits relative to the 3:2 artwork.
+    const stretch=ratio/(3/2)
+    const width=trueScale?Math.min(w,h*ratio):Math.max(w,h*1.18*stretch)
+    const height=trueScale?width/ratio:Math.max(h,w/1.94/stretch)
     const clamp=(n,d)=>Math.sign(n)*Math.min(Math.abs(n),Math.max(0,d/2))
     pan.x=clamp(pan.x,width*zoom-w)
     pan.y=clamp(pan.y,height*zoom-h)
     world.style.width=width+'px'
     world.style.height=height+'px'
     world.style.transform=`translate(${(w-width*zoom)/2+pan.x}px,${bar+(h-height*zoom)/2+pan.y}px) scale(${zoom})`
-    $('#scale div').style.width=width*zoom/6+'px'
+    $('#scale div').style.width=width*zoom*6/inchesWide+'px'
   }
   function changeZoom(step,x=0,y=0) {
     const original=zoom
@@ -41,9 +55,9 @@ function createBoardUI(ui) {
       }
       options.push([w+r+12,0],[-w-r-12,0])
       // Leave the numbered disc clear of the double frame at the table edge.
-      const [dx,dy]=options.find(([a,b])=>x+a-r>=0 && x+a+r<=1200 && y+b>=25 && y+b<=775 &&
+      const [dx,dy]=options.find(([a,b])=>x+a-r>=0 && x+a+r<=viewWidth && y+b>=25 && y+b<=viewHeight-25 &&
         !occupied.some(t=>Math.abs(x+a-t.x)<t.w+r+3 && Math.abs(y+b-t.y)<t.h+14)) ||
-        [0,y<400?h+23:-h-23]
+        [0,y<viewHeight/2?h+23:-h-23]
       occupied.push({x:x+dx,y:y+dy,w:r,h:11})
       return {dx,dy}
     })
@@ -113,7 +127,7 @@ function createBoardUI(ui) {
   function gunOverlay(u) {
     const {x,y}=B.artillery.origin(u),stone=u.engine==='stone',r=12*px,k=r/Math.sqrt(2)
     return `<g pointer-events="none" transform="translate(${x*px} ${y*px}) rotate(${u.a})">
-      <path d="M-1500-1500L0 0 1500-1500" fill="${col(u.side)}" fill-opacity=".1" stroke="${col(u.side)}" stroke-width="3" stroke-dasharray="9 5"/>
+      <path d="M${-reach} ${-reach}L0 0 ${reach} ${-reach}" fill="${col(u.side)}" fill-opacity=".1" stroke="${col(u.side)}" stroke-width="3" stroke-dasharray="9 5"/>
       ${stone?`<path d="M0 0L${-k} ${-k}A${r} ${r} 0 0 1 ${k} ${-k}Z" fill="#43241122" stroke="#6e2419" stroke-width="3" stroke-dasharray="6 6"/>`:''}</g>`
   }
   function batteryOverlay(s,entry) {
@@ -134,7 +148,7 @@ function createBoardUI(ui) {
     if((s.phase===P.SHOOT && ui.eligible(u) || s.pending?.kind==='response' && u.range) && u.range) {
       const [x,y]=coord(u),w=(u.w-u.base)*px/2,h=(u.h-u.base)*px/2
       return `<g transform="translate(${x} ${y}) rotate(${u.a}) translate(0 ${-h})" pointer-events="none">
-        <path d="M${-w-1550} -1550 L${-w} 0 H${w} L${w+1550} -1550" fill="${col(u.side)}" fill-opacity=".11" stroke="${col(u.side)}" stroke-width="2.7" stroke-dasharray="9 5"/></g>`
+        <path d="M${-w-reach} ${-reach} L${-w} 0 H${w} L${w+reach} ${-reach}" fill="${col(u.side)}" fill-opacity=".11" stroke="${col(u.side)}" stroke-width="2.7" stroke-dasharray="9 5"/></g>`
     }
     const lines=s.declarations.map(d=>{
       const from=B.unit(s,d.id),to=B.unit(s,d.target)
@@ -158,16 +172,18 @@ function createBoardUI(ui) {
   }
   function renderField() {
     const s=ui.state(),entry=ui.current().entry,sel=ui.selected()
+    const board=B.boardOf(s)
+    if(board.width!==inchesWide || board.height!==inchesHigh) sizeBoard()
     const units=B.live(s).sort((a,b)=>(a.id===sel)-(b.id===sel))
     const labels=labelPositions(units)
     field.innerHTML=`<defs>
-      <clipPath id="plate"><rect width="1200" height="800"/></clipPath>
+      <clipPath id="plate"><rect width="${viewWidth}" height="${viewHeight}"/></clipPath>
       <pattern id="grid" width="${px}" height="${px}" patternUnits="userSpaceOnUse"><path d="M0 ${px}V0H${px}" fill="none" stroke="#4e3a21" stroke-width="1.5" opacity=".43"/></pattern>
       <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#396796"/><stop offset="1" stop-color="#16395e"/></linearGradient>
       <linearGradient id="red" x2="0" y2="1"><stop stop-color="#b64232"/><stop offset="1" stop-color="#81231f"/></linearGradient>
       <filter id="shadow" x="-25%" y="-30%" width="150%" height="170%"><feGaussianBlur stdDeviation="3"/></filter>
       <marker id="head" markerWidth="5" markerHeight="5" refX="4" refY="2" orient="auto"><path d="m0 0 4 2-4 2Z" fill="#29221a"/></marker></defs>
-      ${grid?''+B.terrain.map(t=>`<rect x="${(t.x-t.w/2)*px}" y="${(t.y-t.h/2)*px}" width="${t.w*px}" height="${t.h*px}" fill="#42352033" stroke="#4a3b2677" stroke-dasharray="5 4"/>`).join(''):''}
+      ${grid?board.terrain.map(t=>`<rect x="${(t.x-t.w/2)*px}" y="${(t.y-t.h/2)*px}" width="${t.w*px}" height="${t.h*px}" transform="rotate(${t.a} ${t.x*px} ${t.y*px})" fill="#42352033" stroke="#4a3b2677" stroke-dasharray="5 4"/>`).join(''):''}
       ${ui.reviewing() && entry.arrow?line(entry.arrow,'#251e15',true):''}
       <g clip-path="url(#plate)">${overlay(ui.active())}</g>
       ${(s.emplacements||[]).map(t=>`<g transform="translate(${t.x*px} ${t.y*px}) rotate(${t.a}) scale(1.25)" color="#534432" opacity=".7">
@@ -191,7 +207,7 @@ function createBoardUI(ui) {
   }
   function position(e) {
     const r=world.getBoundingClientRect()
-    return {x:(e.clientX-r.left)/r.width*B.width,y:(e.clientY-r.top)/r.height*B.height}
+    return {x:(e.clientX-r.left)/r.width*inchesWide,y:(e.clientY-r.top)/r.height*inchesHigh}
   }
   function bindBoard() {
     table.addEventListener('pointerdown',e=>{
@@ -207,7 +223,7 @@ function createBoardUI(ui) {
         if(Math.hypot(dx,dy)>3) drag.moved=true
         if(drag.moving && drag.moved) {
           const r=world.getBoundingClientRect()
-          drag.dest={x:ui.active().x+dx/r.width*B.width,y:ui.active().y+dy/r.height*B.height}
+          drag.dest={x:ui.active().x+dx/r.width*inchesWide,y:ui.active().y+dy/r.height*inchesHigh}
           preview(drag.dest)
         } else if(drag.moved) {
           pan={x:drag.pan.x+dx,y:drag.pan.y+dy}

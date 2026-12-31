@@ -1,6 +1,6 @@
 // Rout, panic, fleeing, free hacks, pursuit and rallying (pp. 66–73).
 function createMorale(env) {
-  const {width,height,terrain,eps,wrap,offset,overlaps,gap,off,speed,obstruction,
+  const {eps,wrap,offset,overlaps,gap,off,speed,obstruction,
     unit,live,own,enemies,round,fmt,engaged,opponents,disconnect,test,unform,
     casualties,nextDecision,heroSlot,heroProfile,loseHero,profile,allocations}=env
 
@@ -13,23 +13,25 @@ function createMorale(env) {
       }
     }
   }
-  const nearestEdge=u=>[u.y,width-u.x,height-u.y,u.x]
-    .map((d,i)=>({d,a:i*90})).sort((a,b)=>a.d-b.d)[0].a
+  const nearestEdge=(u,s)=>{
+    const {width:w,height:h}=env.boardOf(s)
+    return [u.y,w-u.x,h-u.y,u.x].map((d,i)=>({d,a:i*90})).sort((a,b)=>a.d-b.d)[0].a
+  }
   function flee(s,u,a,e,pursuers=[],secondHack) {
     if(u.side===s.side && env.edition.weapons[u.weapon]?.stationary) u.shifted=round(s)
     const origin={...u}
     u.a=wrap(a)
     let distance=0,spent=0
     while(spent<2*u.m-eps) {
-      const d=Math.min(.05,(2*u.m-spent)*speed(u)/u.m)
-      spent+=d*u.m/speed(u)
+      const d=Math.min(.05,(2*u.m-spent)*speed(u,s)/u.m)
+      spent+=d*u.m/speed(u,s)
       distance+=d
       Object.assign(u,offset(origin,distance,a))
-      if(off(u)) break
+      if(off(u,s)) break
     }
     // Routers can pass through friends, but cannot finish on top of them.
     // When the straight lane ends inside a formation try a clear lane alongside.
-    if(!off(u) && obstruction(s,u)) {
+    if(!off(u,s) && obstruction(s,u)) {
       let free=null
       for(let d=.1;d<=distance && !free;d+=.1) {
         for(const sign of [-1,1]) {
@@ -46,7 +48,7 @@ function createMorale(env) {
       }
       if(free) Object.assign(u,free)
     }
-    const leaving=off(u)
+    const leaving=off(u,s)
     e.notes.push(u.name+' flee '+fmt(distance)+'.')
     // Advance the pursuers together, checking the swept footprints. If one
     // halts at the board edge it becomes an obstruction to the others.
@@ -61,7 +63,7 @@ function createMorale(env) {
       do {
         changed=false
         for(const [f,p] of moves) {
-          if(off(p) || (!leaving && overlaps(u,p)) || terrain.some(t=>t.type==='ruin' && overlaps(t,p)) ||
+          if(off(p,s) || (!leaving && overlaps(u,p)) || env.terrainOf(s).some(t=>t.type==='ruin' && overlaps(t,p)) ||
              live(s).some(t=>t!==u && t!==f && overlaps(moves.get(t)??t,p))) {
             moves.delete(f)
             f.pursuing=null
@@ -117,7 +119,7 @@ function createMorale(env) {
     const routes=[]
     for(const v of broken) {
       const foes=opponents(s,v).sort((a,b)=>Math.abs(v.contacts[a.id])-Math.abs(v.contacts[b.id]))
-      const direction=foes.length?wrap(v.a+v.contacts[foes[0].id]+180):nearestEdge(v)
+      const direction=foes.length?wrap(v.a+v.contacts[foes[0].id]+180):nearestEdge(v,s)
       const route={id:v.id,direction,chasing:[],choices:[]}
       for(const u of foes) {
         const g=attacks.get(u.id).find(g=>g.id===v.id)

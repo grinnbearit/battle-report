@@ -1,6 +1,6 @@
 // Ordinary manoeuvres, movement costs, charge geometry, declarations and charge reactions.
 function createMovement(env) {
-  const {PHASE,sideNames,rad,eps,sin,cos,wrap,offset,bearing,proj,extent,terrain,unit,live,own,
+  const {PHASE,sideNames,rad,eps,sin,cos,wrap,offset,bearing,proj,extent,unit,live,own,
     enemies,round,fmt,overlaps,gap,rough,speed,obstruction,size,led,engaged,connect,test,
     unform,edgeBases,canDefendBoth}=env
   const remaining=u=>Math.max(0,u.m-u.spent)
@@ -24,7 +24,7 @@ function createMovement(env) {
       (zones.some(zone=>overlaps(p,zone))?'protected 4″ zone':'')
     const steps=Math.max(1,Math.ceil(cost*24),rotation?Math.ceil(Math.abs(d)*1.5):1)
     for(let i=1;i<=steps;i++) {
-      const rate=cost*multiplier*u.m/speed(current)
+      const rate=cost*multiplier*u.m/speed(current,s)
       const next=Math.min(i/steps,t+(budget-used)/rate)
       let p=at(next)
       stop=blocked(p)
@@ -61,7 +61,7 @@ function createMovement(env) {
     const clearance=s.phase===PHASE.RESERVE?4:1
     if(kind==='hold') {u.done=true;e.message=u.name+' halt.';return}
     if(!Number.isFinite(value) || !value || !(complex || simple || kind==='move')) return 'Choose a valid order.'
-    if((complex || simple) && (u.man>=3 || u.man>0 && (!led(u) || rough(u)))) return 'No further manoeuvres permitted.'
+    if((complex || simple) && (u.man>=3 || u.man>0 && (!led(u) || rough(u,s)))) return 'No further manoeuvres permitted.'
     if(complex && (u.man || !led(u) || u.files===1)) return 'A complex manoeuvre must be the first, with a leader and multiple files.'
     if(complex && kind!=='back' && u.spent>eps) return 'This wheel must be the only movement.'
     const original={...u}
@@ -73,7 +73,7 @@ function createMovement(env) {
       size(p)
       desc='turn '+(value===180?'about':value<0?'left':'right')
     } else if(kind==='reform') {
-      if(rough(u)) return 'No frontage changes in woods.'
+      if(rough(u,s)) return 'No frontage changes in woods.'
       if(!Number.isInteger(value) || Math.abs(value)>4 || u.files+value<2 || u.files+value>u.n) return 'Change frontage by up to four models.'
       p.files+=value
       size(p)
@@ -123,10 +123,10 @@ function createMovement(env) {
   function visible(s,u,v) {
     if(!u.solo && proj(u,v,u.a)<=0) return false
     const ray={...u,w:.005,h:Math.hypot(u.x-v.x,u.y-v.y),x:(u.x+v.x)/2,y:(u.y+v.y)/2,a:bearing(u,v)}
-    return ![...terrain,...live(s)].some(t=>{
+    return ![...env.terrainOf(s),...live(s)].some(t=>{
       if(t===u || t===v || !overlaps(ray,t)) return false
       if(t.type!=='wood') return true
-      if(rough(u) && gap(u,v)<=2) return false
+      if(rough(u,s) && gap(u,v)<=2) return false
       const edge=offset(v,2,bearing(v,u))
       return !overlaps(t,v) || overlaps(t,{...edge,w:.01,h:.01,a:0})
     })
@@ -258,7 +258,7 @@ function createMovement(env) {
       u.spent=u.man=0
       if(u.routing && u.broke<round(s)) {
         const chasers=live(s).filter(f=>f.pursuing===u.id)
-        env.flee(s,u,chasers.length?u.a:env.nearestEdge(u),e,chasers)
+        env.flee(s,u,chasers.length?u.a:env.nearestEdge(u,s),e,chasers)
       }
     }
     env.animosity.move(s,e)

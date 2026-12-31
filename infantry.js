@@ -2,7 +2,7 @@
 // Distances in tabletop inches. The position is the centre of the ranked bases.
 const Infantry = (() => {
   const edition = typeof module!=='undefined'?require('./editions/wfb3'):WFB3
-  const {sides,phases,PHASE,turnOrder,width,height,terrain,races,armour,weapons,mounts,scoring} = edition
+  const {phases,PHASE,turnOrder,armour,weapons,mounts,scoring} = edition
   const {SHOOT,MAGIC}=PHASE
   const unit=(s,id)=>s.units.find(u=>u.id===id)
   const hasStandard=u=>Boolean(u && !u.solo && !u.engine && Number.isInteger(u.standardSlot) &&
@@ -12,10 +12,11 @@ const Infantry = (() => {
   const enemies=(s,u)=>own(s,1-u.side)
   const actor=s=>s.pending?.side??s.side
   const round=s=>(s.turn-1)*2+s.side
-  const sideNames=s=>scenarioFor(s.scenario).sides||sides
+  const sideNames=s=>scenarioFor(s.scenario).sides
   const fmt=n=>+n.toFixed(2)+'″'
-  function regiment(id,name,portrait,weapon,x,y,files,rows,armourTier,shield,options={}) {
-    const {side=Number(portrait>=4),race=races[side]}=options
+  function regiment(id,name,portrait,weapon,x,y,files,rows,armourTier,shield,{side,race:raceId}) {
+    const race=edition.race(raceId)
+    if(!race || (side!==0 && side!==1)) throw Error('Invalid race or side for '+id)
     const n=files*rows,w=weapons[weapon]||{},a=armour[armourTier]
     const save=7-armourTier-Number(shield)
     const points=race.points+a.cost+Number(shield)+(w.cost||0)
@@ -30,8 +31,8 @@ const Infantry = (() => {
   // pp. 40, 63, 83, 241, 250. Double the equipped rider cost and
   // add half the attacking animal. Natural hide adds no barding weight.
   function cavalry(orc,x,y) {
-    const u=orc?regiment('boars','Boar Riders',7,'mountedSpear',x,y,6,1,1,true):
-      regiment('knights','Knights',3,'lance',x,y,5,1,2,true)
+    const u=orc?regiment('boars','Boar Riders',7,'mountedSpear',x,y,6,1,1,true,{side:1,race:'orc'}):
+      regiment('knights','Knights',3,'lance',x,y,5,1,2,true,{side:0,race:'human'})
     const mount=mounts[orc?'boar':'warhorse']
     u.mount={name:mount.name,attack:mount.attack,m:mount.m,i:mount.i,ws:mount.ws,str:mount.str}
     u.base=25/25.4
@@ -100,7 +101,7 @@ const Infantry = (() => {
   }
   function reservable(s,u) {
     return !u.engine && !(weapons[u.weapon]?.stationary && u.lastShot===round(s)) &&
-      !engaged(u) && !u.routing && !u.pursuing && !u.unformed && !u.noReserve && !rough(u) &&
+      !engaged(u) && !u.routing && !u.pursuing && !u.unformed && !u.noReserve && !rough(u,s) &&
       !live(s).some(v=>v!==u && (v.side!==u.side || v.routing) && gap(u,v)<=4+eps)
   }
   function ready(s,u) {
@@ -404,7 +405,7 @@ const Infantry = (() => {
 
   // Wire the same rule factories for browser scripts and Node tests through a shared env.
   const env={
-    edition,sides,sideNames,phases,PHASE,SHOOT,MAGIC,turnOrder,width,height,terrain,
+    edition,sideNames,phases,PHASE,SHOOT,MAGIC,turnOrder,
     unit,hasStandard,live,own,enemies,actor,round,fmt,regiment,cavalry,engaged,opponents,friendlyFire,connect,
     disconnect,engagement,upgrade,die,test,reservable,ready,unform,scatter,pool,casualties,
     nextDecision,endPhase,strength,points,finish,play
@@ -425,14 +426,16 @@ const Infantry = (() => {
   const animosity=env.animosity=(typeof module!=='undefined'?require('./animosity'):createAnimosity)(env)
   attach(typeof module!=='undefined'?require('./planner'):createPlanner)
 
-  const {eps,offset,extent,gap,rough,obstruction,size,scenarios,scenarioFor,start,legacyTurns,centre,heroSlot,officer,led,
+  const {eps,offset,extent,gap,rough,obstruction,size,scenarios,scenarioFor,boardOf,terrainOf,start,legacyTurns,centre,heroSlot,officer,led,
     leadership,testLeadership,single,heroOrders,command,joinPath,join,toHit,toDamage,
     initiative,profile,rankBonus,allocations,fighters,remaining,wheel,travel,manoeuvre,targets,
     edgeName,faceOf,chargePath,nextDeclaration,respond,redirect,fireRestriction,nearbyPanic,
     freeHack,pursuit,rally,magic,artillery,shots,shotTargets,volley,beginCombat,challenge,
     settleCombat,plan,wrap,proj}=env
 
-  return {edition,scenarios,scenarioFor,standards,artillery,magic,PHASE,MAGIC,heroSlot,heroOrders,joinPath,leadership,led,officer,centre,hasStandard,friendlyFire,start,play,plan,SHOOT,turnOrder,shots,shotTargets,fireRestriction,upgrade,engaged,engagement,opponents,allocations,edgeName,faceOf,phases,sides,turns:legacyTurns,round,actor,unit,own,enemies,ready,live,targets,remaining,
+  // Preserve the original default-deployment aliases for existing callers.
+  const {sides,width,height,terrain}=scenarioFor()
+  return {edition,scenarios,scenarioFor,boardOf,terrainOf,standards,artillery,magic,PHASE,MAGIC,heroSlot,heroOrders,joinPath,leadership,led,officer,centre,hasStandard,friendlyFire,start,play,plan,SHOOT,turnOrder,shots,shotTargets,fireRestriction,upgrade,engaged,engagement,opponents,allocations,edgeName,faceOf,phases,sides,turns:legacyTurns,round,actor,unit,own,enemies,ready,live,targets,remaining,
     psychology,sideNames,width,height,offset,proj,wrap,gap,extent,terrain,rough,fmt,chargePath,initiative,profile,rankBonus,
     toHit,toDamage,fighters,strength,points,reservable,wheel,travel}
 })()

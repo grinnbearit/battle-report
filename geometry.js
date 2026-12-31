@@ -1,5 +1,6 @@
 // Oriented footprints, terrain, lines of sight and occupied bases.
-function createGeometry({width,height,terrain,live}) {
+function createGeometry(env) {
+  const {live}=env
   const rad=Math.PI/180, eps=1e-6
   const sin=a=>Math.sin(a*rad),cos=a=>Math.cos(a*rad)
   const wrap=a=>((a%360)+540)%360-180
@@ -22,15 +23,16 @@ function createGeometry({width,height,terrain,live}) {
       Math.max(0,Math.abs(proj(b,p,b.a+90))-b.w/2))
     return Math.min(...corners(u).map(p=>toBox(p,v)),...corners(v).map(p=>toBox(p,u)))
   }
-  function off(u) {
-    return u.x<extent(u,90)-eps || u.x>width-extent(u,90)+eps ||
-      u.y<extent(u,0)-eps || u.y>height-extent(u,0)+eps
+  function off(u,s) {
+    const b=env.boardOf(s)
+    return u.x<extent(u,90)-eps || u.x>b.width-extent(u,90)+eps ||
+      u.y<extent(u,0)-eps || u.y>b.height-extent(u,0)+eps
   }
-  const rough=u=>terrain.some(t=>t.type==='wood' && overlaps(u,t))
-  const speed=u=>rough(u) && !u.solo?Math.ceil(u.m)/2:u.m // p.40, halve then round up to half-inches
+  const rough=(u,s)=>env.terrainOf(s).some(t=>t.type==='wood' && overlaps(u,t))
+  const speed=(u,s)=>rough(u,s) && !u.solo?Math.ceil(u.m)/2:u.m // p.40, halve then round up to half-inches
   function obstruction(s,u,clearance=0,except=null) {
-    if(off(u)) return 'field edge'
-    if(terrain.some(t=>t.type==='ruin' && overlaps(u,t))) return 'ruins'
+    if(off(u,s)) return 'field edge'
+    if(env.terrainOf(s).some(t=>t.type==='ruin' && overlaps(u,t))) return 'ruins'
     for(const v of live(s)) {
       if(v.id===u.id || v.id===except) continue
       if(overlaps(u,v)) return v.name
@@ -96,7 +98,7 @@ function createGeometry({width,height,terrain,live}) {
     const centre=offset(offset(u,u.h/2-(row+.5)*depthOf(u)),(i%u.files-(n-1)/2)*u.base,u.a+90)
     return {...centre,w:u.base,h:depthOf(u),a:u.a}
   }
-  return {rad,eps,sin,cos,wrap,offset,bearing,proj,extent,terrain,overlaps,gap,off,rough,speed,
+  return {rad,eps,sin,cos,wrap,offset,bearing,proj,extent,overlaps,gap,off,rough,speed,
     obstruction,depthOf,size,interval,lane,baseAt}
 }
 if(typeof module!=='undefined') module.exports=createGeometry

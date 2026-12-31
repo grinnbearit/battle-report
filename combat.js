@@ -1,6 +1,6 @@
 // Challenges, attacks in Initiative order, strike resolution, settlement and push-backs.
 function createCombat(env) {
-  const {eps,sideNames,unit,live,round,fmt,offset,off,overlaps,rough,terrain,size,obstruction,gap,
+  const {eps,sideNames,unit,live,round,fmt,offset,off,overlaps,rough,size,obstruction,gap,
     centre,heroSlot,officer,led,heroProfile,loseHero,engaged,opponents,disconnect,engagement,
     test,baseAt,toHit,toDamage,profile,rankBonus,allocations,fighters,pool,casualties,
     nextDecision,closeRanks,magic,artillery,hasStandard,standards}=env
@@ -43,7 +43,7 @@ function createCombat(env) {
       const step=i/50
       const blocked=group.some(f=>{
         const p={...f,...offset(f,step,a)}
-        return off(p) || terrain.some(t=>t.type==='ruin' && overlaps(p,t)) || others.some(t=>overlaps(p,t))
+        return off(p,s) || env.terrainOf(s).some(t=>t.type==='ruin' && overlaps(p,t)) || others.some(t=>overlaps(p,t))
       })
       if(blocked) break
       d=step
@@ -67,7 +67,7 @@ function createCombat(env) {
         continue
       }
       f.follow=true
-      if(led(f) && Object.values(f.contacts).includes(0) && f.files<f.n && !rough(f)) {
+      if(led(f) && Object.values(f.contacts).includes(0) && f.files<f.n && !rough(f,s)) {
         const p=size({...f,files:Math.min(f.n,f.files+4)})
         Object.assign(p,offset(f,(f.h-p.h)/2))
         if(!obstruction(s,p,0)) s.decisions.push({kind:'expand',id:f.id,side:f.side})
