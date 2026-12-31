@@ -14,6 +14,16 @@ Open **Battle report** and select **Turning points** to see the events that shap
 
 At Bolt Pass, follow **See Reserves** from an Orc quarrel to see who lost a move. You can also trace a compulsory charge back to a failed test, or a missed chance to stand and shoot back to a crossbow volley or move. **Return to battle** resumes the live position.
 
+### Try alternate orders
+
+In **Full timeline**, select the event immediately **before** the order you want to change. Choose **Try from here → Start trial**. At Bolt Pass, for instance, select the start of Shooting and aim Crossbows West at the other regiment.
+
+- Command either army or choose **Computer order** for one action. Pending decisions still apply. Repeating the same orders gives the same rolls. A different order can change which dice are used later.
+- **Compare** shows the first event on each path and points after the same number of orders. If the trial runs beyond the original history, it shows each side’s latest position. Once both battles finish, it compares final scores.
+- **Restart trial** tries the same starting position again. **End trial → Return to original report** discards the trial and returns to the selected event. **Return to battle** resumes the original game.
+
+A trial leaves your original save intact. It can survive a reload in the same tab when browser storage is available. Closing the tab ends the trial. You can have one trial at a time per scenario. Tutorials and trials have no **Try from here** button.
+
 ## Bolt Pass
 
 Choose **New battle → [Bolt Pass](index.html?battle=crossbows)** for a six-turn game with its own save. The Dwarfs act first. You can command both armies or play against the computer.

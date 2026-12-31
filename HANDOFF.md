@@ -1,9 +1,9 @@
 # Battle Report handoff
 
-**R8a · Turning points complete.** Open the [battle report](README.md#reviewing-a-battle) during play or after victory. Highlights link to existing snapshots, rules and later consequences. No save migration or unfinished R8a files.
+**R8b · Alternate orders complete.** In [Full timeline](README.md#try-alternate-orders), select the event before an order and choose **Try from here**. Trials preserve the original battle and its save. No unfinished R8b files.
 
-Neon verified [Bolt Pass](https://grinnbearit.github.io/battle-report/?battle=crossbows) seeds 47 and 2 with both faction rules. The report credits Orc animosity correctly and separates brawls from opposing melee. Seeds 5 and 50 cover multiple pursuits and close charges.
+Neon verified the compulsory Dwarf charge at Bolt Pass seed 47, event 65, and reloaded at the Orc response. Finished trials now offer **Trial report** and compare **Final scores** when both battles end.
 
-**Checks passed** — 163 Node tests, generated rules, a 500-report link audit, 1,200 simulated battles and offline Chrome across 26 chapters, 81 steps, saved replays and mobile layouts.
+**Checks passed** — 167 Node tests, generated rules, 1,200 simulations and Chrome across 26 chapters and 81 steps, including mobile, trial reloads and blocked tab storage.
 
-**Next** — Choose between [R8b and R8c](ROADMAP.md#r8-follow-ups--proposed) before starting implementation.
+**Next** — For [R8c](ROADMAP.md#r8c--proposed), compare four-file Orc openings with the current approach at Bolt Pass using identical seeds and both faction rules.

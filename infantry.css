@@ -228,3 +228,24 @@
 .third .related{gap:4px;color:var(--blue);font:700 12px var(--ui)}
 .third .related:hover{text-decoration:underline}
 .third .breakdown .related{display:flex;margin:0 0 8px}
+
+/* Alternate orders */
+.third .report-action{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.third .report-action .paperbtn{min-height:30px;font-size:13px;padding:0 9px;color:var(--blue);border-color:var(--blue)}
+.third .report-action .paperbtn:hover{background:var(--blue);color:white}
+.third .report-action small{font-style:italic;color:var(--muted)}
+.third #trial:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:5px 10px;background:var(--blue);color:var(--paper);font:700 12px var(--ui)}
+.third #trial button{min-height:32px;padding:0 4px;gap:3px;color:#ffe0a2}
+.third #trial button:hover{text-decoration:underline}
+.third #trial:not([hidden])~#inspector:has(.history){flex:1;min-height:0}
+.third .original-order{padding:11px 14px;border-left:3px solid var(--blue);background:#2345650d;margin:10px 0;line-height:1.4}
+.third .original-order .eyebrow{color:var(--blue);margin-bottom:4px}
+.third .comparison{width:100%;border-collapse:collapse;font-size:15px;margin:10px 0 16px;font-variant-numeric:tabular-nums}
+.third .comparison th,.third .comparison td{text-align:right;padding:7px 4px;border-bottom:1px solid var(--line)}
+.third .comparison th:first-child{text-align:left}
+.third .comparison thead,.third .comparison th{font:700 13px var(--ui)}
+.third .comparison tr>:last-child{color:var(--blue);font-weight:700}
+.third header #new[data-do=compare]{background:var(--blue);font-size:13px}
+@media(max-width:800px),(max-aspect-ratio:1/1){
+ .third header #new[data-do=compare] svg{display:none}
+}

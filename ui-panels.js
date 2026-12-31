@@ -57,11 +57,15 @@ function createPanelsUI(ui) {
     const summary=battleReport.summarize(recs)
     const tabs=button('turning-points','Turning points','','aria-pressed="'+overview+'"')+
       button('timeline','Full timeline','','aria-pressed="'+!overview+'"')
-    const head=`<div class="history"><div class="eyebrow">Battle report · ${i+1} of ${recs.length}</div>
+    const title=ui.trial()?'Trial report':'Battle report'
+    const head=`<div class="history"><div class="eyebrow">${title} · ${i+1} of ${recs.length}</div>
       <div class="report-tabs">${tabs}</div>`
     if(overview) return head+turningPoints(recs,summary)+'</div>'
     const cause=summary.links.get(i)?.find(link=>link.to<i)
-    return head+`<h2>${entryTitle(r.state)}</h2>${faction(battleReport.side(r))}<p>${r.entry.message}</p>
+    const fork=ui.trial() || ui.lesson()?'':r.state.winner===null?
+      button('try',icon('turn',15)+'Try from here','paperbtn','title="Try alternate orders after this event"'):
+      '<small>Choose an earlier event to try another order.</small>'
+    return head+`<h2>${entryTitle(r.state)}</h2><div class="report-action">${faction(battleReport.side(r))}${fork}</div><p>${r.entry.message}</p>
       <div class="breakdown">${ruleButton(r.state,r.entry,cause?.topic)}${related(summary.links,i)}${(r.entry.notes||[]).map(n=>'<p>'+n+'</p>').join('')}${dice(r.entry.rolls)}</div>
       <div id="timeline">${recs.map(logLine).join('')}</div>
       </div>`
@@ -229,7 +233,7 @@ function createPanelsUI(ui) {
     const order=(kind,label,glyph,primary=false,disabled=false)=>button(kind,icon(glyph,17)+label,'paperbtn'+(primary?' active':''),disabled?'disabled':'')
     if(s.winner!==null) {
       hint=resultText()
-      actions=order('report','Report','log')+order('new','New battle','reset')
+      actions=order('report','Report','log')+(ui.trial()?order('compare','Compare','army'):order('new','New battle','reset'))
     } else if(ui.busy()) hint='Enemy orders · '+B.sideNames(s)[1]
     else if(u.engine && s.phase===P.SHOOT && ui.eligible(u) && !p) return gunOrders(s,u)
     else if(['augment','battleMagic'].includes(p?.kind) || !p && s.phase===P.MAGIC) return magicOrders(s,u)
@@ -508,8 +512,25 @@ function createPanelsUI(ui) {
       ${lessonAction(false)}
       <div class="lesson-nav">${button('tutorial','Chapters')}<a href="${linkFor(les.id)}">Restart</a>${ruleButton(ui.state())}</div>`
   }
+  function renderTrial() {
+    const panel=$('#trial'),trial=ui.trial()
+    panel.hidden=!trial
+    if(ui.lesson()) return
+    const header=$('#new')
+    if(trial || header.dataset.do==='compare') {
+      const text=trial?'End trial':'New battle'
+      header.dataset.do=trial?'compare':'new'
+      header.setAttribute('aria-label',text)
+      header.innerHTML=icon(trial?'prev':'reset',17)+text
+    }
+    if(!trial) return
+    const computer=!ui.reviewing() && ui.state().winner===null?
+      button('computer-order',icon('play',13)+'Computer order','','title="Let the computer take one order for the acting side"'):''
+    panel.innerHTML=`<span>Trial from #${trial.historyIndex+1}</span>${computer}${button('compare','Compare')}`
+  }
   function renderAside() {
     renderLesson()
+    renderTrial()
     const u=ui.active(),t=ui.tab()
     $('#tabs').style.display=$('#log').style.display=ui.reviewing()?'none':''
     $('#tabs').innerHTML=button('unit',icon('shield')+'Unit details',t==='unit'?'selected':'')+
@@ -561,7 +582,7 @@ function createPanelsUI(ui) {
         ${playbackButton()}
         ${tool('forward','Next event','next','replay-btn',idx<ui.last()?'':'disabled')}
         <input type="range" min="0" max="${ui.last()}" value="${idx}" id="scrub" aria-label="Battle timeline">
-        ${button('return','Return to battle','gold')}`
+        ${button('return',ui.trial()?'Return to trial':'Return to battle','gold')}`
       return
     }
     const sequence=B.turnOrder.filter(i=>(i!==B.MAGIC || s.magic) && (i!==B.SHOOT || s.emplacements || s.units.some(u=>u.range)))
@@ -569,7 +590,7 @@ function createPanelsUI(ui) {
       <h2>${B.sideNames(s)[B.actor(s)]}</h2></div></div>
       <div class="phases">${s.winner!==null?'<h2>'+resultText()+'</h2>':sequence.map(i=>`<div class="phase ${s.phase===i?'current':''}">
       ${icon(sequence.indexOf(i)<sequence.indexOf(s.phase)?'check':phaseIcons[i],21)}${B.phases[i]}</div>`).join('<i></i>')}</div>
-      ${s.winner!==null?button('report','Battle report '+icon('log'),'gold'):phaseButton(s)}`
+      ${s.winner!==null?button('report',(ui.trial()?'Trial report ':'Battle report ')+icon('log'),'gold'):phaseButton(s)}`
   }
   function aim(id,aimHero=false) {
     const v=B.unit(ui.state(),id)
@@ -581,16 +602,45 @@ function createPanelsUI(ui) {
       button((aimHero?'riskhero-':'risk-')+id,icon('shoot')+'Fire into combat','gold')+button('close','Cancel','exit')
     modal.showModal()
   }
+  function trialPrompt(s) {
+    const i=ui.historyIndex(),recs=ui.records(),next=recs[ui.trials.nextOrder(recs,i)]?.entry.message
+    return `<h2>Try alternate orders</h2>
+      <p><strong>After event ${i+1} · ${entryTitle(s)}</strong><br>Next to act · ${B.sideNames(s)[B.actor(s)]}${s.pending?' · Decision pending':''}</p>
+      ${next?'<div class="original-order"><div class="eyebrow">Original next event</div>'+next+'</div>':''}
+      <p>Command both armies or let the computer take one order at a time. Repeating the same orders gives the same dice rolls.</p>
+      <p>Your original battle stays intact. The trial lasts only in this tab.</p>
+      ${button('begin-trial','Start trial '+icon('next'),'gold')}`
+  }
+  function compareTrial() {
+    const {records:original,historyIndex:i}=ui.trial()
+    const {orders,aligned,final,current:s,reference:end,originalNext,trialNext}=ui.trials.compare(original,i,ui.records())
+    const next=(label,text)=>`<div class="original-order"><div class="eyebrow">${label} · Next event</div>${text}</div>`
+    const heading=final?'Final scores':!aligned?'Latest positions':!orders?'Starting position':'After '+orders+(orders===1?' order':' orders')
+    const status=s=>s.winner===null?entryTitle(s):verdict(s)
+    return `<h2>Trial from event ${i+1}</h2>
+      ${next('Original',originalNext||'No further orders recorded.')}
+      ${next('Trial',trialNext||'No orders yet.')}
+      <h3>${heading}</h3>
+      <table class="comparison"><thead><tr><th>Points</th><th>Original</th><th>Trial</th></tr></thead>
+      <tbody><tr><th>Progress</th><td>${status(end)}</td><td>${status(s)}</td></tr>
+      ${B.sideNames(s).map((army,k)=>`<tr><th>${army}</th><td>${B.points(end,k)}</td><td>${B.points(s,k)}</td></tr>`).join('')}</tbody></table>
+      <p>Restarting or returning to the original report discards this trial.</p>
+      ${button('discard-trial',icon('prev')+'Return to original report','gold')}
+      ${button('retry-trial',icon('reset',16)+'Restart trial','exit')}`
+  }
   function showDialog(which) {
     modal.className=''
     if(which==='tutorial') return showChapters()
     if(which==='guide') return showReference()
     if(ui.lesson() && which==='new') return showChapters()
+    if(ui.trial() && which==='new') which='compare'
     pausePlayback()
 
     const u=ui.active(),s=ui.state(),ai=ui.computer(),layout=B.scenarioFor(s.scenario)
     if(which==='command') return openBook(u.hero.wizard?'Wizard orders':'Hero orders',commandPanel(s,u))
     const content={
+      try:which==='try'?trialPrompt(s):'',
+      compare:which==='compare'?compareTrial():'',
       face:`<h2>Turn freely</h2><label>Degrees<input id="amount" type="number" min="0" max="180" value="90" required></label>
         <div class="buttons">${button('left-turn','Left','paperbtn')}${button('issue-turn','Right','paperbtn active')}</div>`,
       scenario:`<h2>${layout.name}</h2>${layout.roster?`<p>${layout.deployment} ${layout.opening}</p>
@@ -614,7 +664,7 @@ function createPanelsUI(ui) {
         <label><input type="radio" name="ai" value="yes" ${ai?'checked':''}>Command ${B.sideNames(s)[0]} against the computer</label>
         <label><input type="radio" name="ai" value="no" ${!ai?'checked':''}>Two players on this device</label>
         ${button('start','Start battle '+icon('next'),'gold')}`,
-      result:`<h2>${resultText()}</h2><p>Survivor points${s.characters?' and bonuses for slain enemy generals':''}. A lead of 10% or less is a draw.</p>${flagSummary(s)}${button('report','Review battle '+icon('log'),'gold')}`
+      result:`<h2>${resultText()}</h2><p>Survivor points${s.characters?' and bonuses for slain enemy generals':''}. A lead of 10% or less is a draw.</p>${flagSummary(s)}${button('report',(ui.trial()?'Review trial ':'Review battle ')+icon('log'),'gold')}${ui.trial()?button('compare','Compare with original','exit'):''}`
     }
     modal.innerHTML=tool('close','Close','close','close')+'<div class="eyebrow">Third edition · '+(which==='scenario'?layout.name:content[which]?battleName:u.name)+'</div>'+
       (content[which] || (which==='options'?optionsPanel(u):actionPanel(which,u)))

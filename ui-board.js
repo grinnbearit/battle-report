@@ -186,7 +186,7 @@ function createBoardUI(ui) {
       <div class="cluster">${tool('terrain','Show terrain boundaries','grid',grid?'on':'')}
       ${ui.reviewing() && recs[ui.last()].state.winner!==null?tool('ruler','Measure the recorded position','ruler',ui.measure()?'on':''):tool('scenario','Scenario and rules','info')}</div>`
     $('#scale').hidden=!ui.reviewing() || recs[ui.last()].state.winner===null
-    $('#undo').innerHTML=!ui.reviewing() && !ui.busy() && !ui.state().pending && ui.current().entry.kind==='declare'?
+    $('#undo').innerHTML=ui.canWithdraw()?
       button('undo',icon('undo',17)+'Withdraw declaration'):''
   }
   function position(e) {

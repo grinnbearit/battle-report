@@ -264,7 +264,17 @@
  */
 
 /**
- * @typedef {{state: BattleState, entry: LogEntry} | {error: string}} PlayResult
+ * @typedef {{state: BattleState, entry: LogEntry}} BattleRecord
+ * @typedef {BattleRecord | {error: string}} PlayResult
+ */
+
+/**
+ * @typedef {Object} TrialSave
+ * @property {number} index Selected event in the original history, starting at zero.
+ * @property {number} length Original record count.
+ * @property {BattleRecord} anchor Original event at index.
+ * @property {BattleRecord} latest Last event in the original battle.
+ * @property {BattleRecord[]} tail Trial events after the selected event.
  */
 
 /**

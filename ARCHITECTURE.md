@@ -39,6 +39,7 @@ console.log(B.phases[result.state.phase], result.entry.message)
 | [artillery.js](artillery.js) | Machine movement, trajectories, templates, heat, crew status and aiming orders |
 | [planner.js](planner.js) | Computer orders, including responses and the specialist planners |
 | [ui-board.js](ui-board.js) | SVG battlefield renderer, overlays, viewport zoom/pan and pointer interaction |
+| [trial.js](trial.js) | Copy a recorded position, compare alternate orders and restore a trial in the current tab |
 | [report.js](report.js) | Read-only turning points, faction attribution and links between saved events |
 | [ui-panels.js](ui-panels.js) | Inspector sidebar, order controls, modals, battle report, rules reference and field school views |
 | [infantry-ui.js](infantry-ui.js) | Session state, saves, replay, tutorial lifecycle, AI scheduling and DOM input controller |
@@ -57,6 +58,14 @@ Keep DOM access in the UI. The [original prototype](prototype.html) has separate
 - `Infantry.scenarioFor(id)` resolves the `battle` query parameter and defaults to Thornford. Keep `Infantry.scenarios` in menu order and store only the ID in `s.scenario`. Place formations before attaching heroes so extra ranks preserve the front edge. [Scenario tests](tests/scenarios.test.js) cover both full and earlier deployments.
 - Replay derives the highlighted unit from the current record. The live selection and aim stay in memory. Entering a lesson pauses the battle, including any replay position, until tutorial exit.
 - Local storage holds `{records, computer}` under `thornford-3e-v1`, `thornford-flank-v1` and `bolt-pass-3e-v1`. Run `upgrade` on every restored snapshot. Preserve the roster of an older battle when adding a unit. `changeLesson` pauses the battle and `save` skips lessons. Only completion IDs go in `thornford-lessons-v1`.
+
+### Alternate orders (R8b)
+
+[Trials](trial.js) copy the history through the selected event, including its seed, pending actor and decision. The controller keeps the original session in memory, pauses automation and uses the normal command path for both players. **Computer order** issues one planner command. Withdrawal cannot remove an order from the copied history. A tutorial pauses the trial and restores it on exit.
+
+Trial saves use `sessionStorage` under the scenario save key with a `-trial-v1` suffix. The original `localStorage` save stays unchanged. Resume checks the original length, selected event and latest event before appending the separately stored trial orders. If tab storage is unavailable, the trial runs in memory. Returning to the original report removes the trial save.
+
+[Trial tests](tests/trial.test.js) cover deterministic replay, pending choices, score comparisons and stale saves. For comparison, the second opening caption counts as zero orders. Compare equal order counts when possible and use final results once both games finish.
 
 ### Turning points (R8a)
 
@@ -167,6 +176,6 @@ node tools/browser.cjs
 
 With Chrome installed, skip the Chromium download and run `BROWSER_CHANNEL=chrome node tools/browser.cjs`. Use `VERBOSE=1` for progress. On slow machines, `NAVIGATION_TIMEOUT_MS=90000` extends the default 30-second navigation timeout without changing control timeouts.
 
-The browser runs in a fresh profile. It checks deployment links and independent saves, replay pauses for dialogs, an aimed shot across replay and tutorial exit, artillery, a saved charge reaction, rules search, tutorial commands against the Node engine, lesson progress, battle restoration and narrow screens.
+The browser runs in a fresh profile. It checks deployment links and independent saves, replay pauses for dialogs, an aimed shot across replay and tutorial exit, artillery, a saved charge reaction, rules search, tutorial commands against the Node engine, lesson progress, battle restoration, trial restarts, alternate orders and narrow screens.
 
 After Pages finishes publishing, run `node tools/browser.cjs https://grinnbearit.github.io/battle-report/`. The trailing slash selects the project directory. This also compares the deployed game scripts, styles, board artwork and reference documents with the checkout.

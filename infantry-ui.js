@@ -4,13 +4,14 @@ const $=selector=>document.querySelector(selector)
 const table=$('#table'),world=$('#world'),field=$('#field'),modal=$('#modal')
 const scenario=B.scenarioFor(new URLSearchParams(location.search).get('battle'))
 const {chapters,rules}=FieldGuide
-let lesson,pausedBattle,aimPoint
+let lesson,pausedBattle,aimPoint,trial
 const home='#battle'
 const linkFor=id=>'#lesson='+id
 const progressKey='thornford-lessons-v1'
 let completed=[]
 try {completed=chapters.filter(c=>JSON.parse(localStorage.getItem(progressKey)||'[]').includes(c.id)).map(c=>c.id)} catch {}
 const {saveKey:key,name:battleName}=scenario
+const trials=createTrials(B),trialKey=key+'-trial-v1'
 const crown='<path d="M-10-6-5-2 0-9 5-2 10-6 7 5H-7ZM-7 7H7V9H-7Z"/>'
 const insignia='<svg viewBox="-12 -12 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">'+crown+'</svg>'
 const sigil='<polygon points="'+star(8,4,10)+'"/>'
@@ -28,6 +29,8 @@ const state=()=>current().state
 const displayedUnit=()=>reviewing()?current().entry.id||firstReady():selected
 const active=()=>B.unit(state(),displayedUnit())
 const busy=()=>!reviewing() && computer && B.actor(state())===1 && state().winner===null
+const canWithdraw=()=>!reviewing() && !busy() && !state().pending && current().entry.kind==='declare' &&
+  (!trial || last()>trial.historyIndex)
 const eligible=u=>!busy() && !reviewing() && B.ready(state(),u)
 const button=(action,label,cls='',extra='')=>`<button data-do="${action}" class="${cls}" ${extra}>${label}</button>`
 const tool=(action,title,glyph,cls='',extra='')=>button(action,icon(glyph),cls,`aria-label="${title}" title="${title}" ${extra}`)
@@ -37,6 +40,9 @@ const ui={
   crown,insignia,sigil,badge,col,px,coord,button,tool,
   state,current,last,active,reviewing,busy,eligible,
   records:()=>records,
+  trial:()=>trial,
+  trials,
+  canWithdraw,
   historyIndex:()=>historyIndex,
   overview:()=>overview,
   selected:displayedUnit,
@@ -59,11 +65,24 @@ const ui={
 const board=createBoardUI(ui)
 const panels=createPanelsUI(ui)
 
+function clearTrialSave() {
+  try {sessionStorage.removeItem(trialKey)} catch {}
+}
 function save() {
   if(lesson) return
+  if(trial) {
+    try {
+      sessionStorage.setItem(trialKey,trials.pack(trial.records,trial.historyIndex,records))
+    } catch {
+      clearTrialSave()
+      notice('Trial in memory only. Reloading will end it.')
+    }
+    return
+  }
   try {localStorage.setItem(key,JSON.stringify({records,computer}))} catch {notice('Session only. Local save unavailable.')}
 }
 function reset(ai,books=B.magic.defaults,standards=false,hatred=false,animosity=false) {
+  clearTrialSave()
   computer=ai
   const s=B.start(crypto.getRandomValues(new Uint32Array(1))[0],scenario.id,true,true,true,books,!!books,standards,hatred,animosity)
   records=[{state:s,entry:{kind:'start',message:scenario.deployment+(s.animosity?' Orc animosity is in play.':'')+(s.hatred?' Dwarf hatred is in play.':'')+(s.standards?' Four front-rank standards are in play.':'')}},
@@ -129,6 +148,40 @@ function review(i,auto=false,summary=false) {
     const head=$('.history'),top=head.getBoundingClientRect().top
     if(top<0 || top>innerHeight/2) head.scrollIntoView({block:'start'})
   }
+}
+// Trials and tutorials pause the live controls as well as the saved position.
+function captureSession() {
+  return {records,computer,selected,mode,tab,aimPoint,historyIndex,overview,grid:board.getGrid()}
+}
+function restoreSession(session) {
+  ({records,computer,selected,mode,tab,aimPoint,historyIndex,overview}=session)
+  board.setGrid(session.grid)
+}
+function startTrial(index,branch=trials.fork(records,index)) {
+  if(!branch || trial || lesson) return
+  clearTimeout(autoTimer)
+  stopReplay()
+  trial={...captureSession(),historyIndex:index,overview:false}
+  records=branch
+  computer=false
+  historyIndex=null
+  overview=false
+  board.fit()
+  select(firstReady())
+  $('aside').scrollTop=0
+  window.scrollTo(0,0)
+  save()
+}
+function leaveTrial(retry=false) {
+  if(!trial) return
+  modal.close()
+  stopReplay()
+  clearTrialSave()
+  restoreSession(trial)
+  trial=null
+  if(retry) return startTrial(historyIndex)
+  board.fit()
+  review(historyIndex)
 }
 function commit(cmd) {
   if(lesson) {
@@ -296,6 +349,7 @@ document.addEventListener('click',e=>{
     case 'spike':case 'continue':case 'fire':case 'hold':case 'fight':case 'stand':case 'evade':case 'keep':case 'expand':case 'pursue':case 'restrain':
       commit({id:selected,kind:action});break
     case 'undo':{
+      if(!canWithdraw()) return
       const id=records.pop().entry.id
       save()
       select(id)
@@ -308,7 +362,21 @@ document.addEventListener('click',e=>{
     }
     case 'move':case 'wheel':case 'options':case 'back':case 'backWheel':case 'pivot':
     case 'command':case 'face':case 'new':case 'scenario':case 'guide':panels.showDialog(action);break
+    case 'try':
+      if(reviewing() && !trial && !lesson && state().winner===null) panels.showDialog('try')
+      break
+    case 'begin-trial':
+      modal.close()
+      if(reviewing()) startTrial(historyIndex)
+      break
+    case 'computer-order':
+      if(trial && !reviewing() && state().winner===null) commit(B.plan(state()))
+      break
+    case 'compare':if(trial) panels.showDialog('compare');break
+    case 'retry-trial':leaveTrial(true);break
+    case 'discard-trial':leaveTrial();break
     case 'start': {
+      if(trial || lesson) return
       const books=scenario.roster?null:B.magic.defaults.map((_,i)=>Array.from(modal.querySelectorAll('.book-'+i),f=>f.value))
       if(books && !books.every(B.magic.valid)) {
         $('.spellbooks').open=true
@@ -360,8 +428,9 @@ function changeLesson() {
   if(modal.open) modal.close()
   clearTimeout(autoTimer)
   stopReplay()
-  if(!lesson) pausedBattle={records,computer,selected,mode,tab,aimPoint,historyIndex,overview,grid:board.getGrid(),
+  if(!lesson) pausedBattle={...captureSession(),trial,
     button:$('#new').outerHTML,scenario:$('#scenario').innerHTML}
+  trial=null
   lesson=chapter
   document.body.classList.toggle('learning',!!lesson)
   historyIndex=null
@@ -375,8 +444,8 @@ function changeLesson() {
     records=[{state:s,entry:{kind:'start',message:lesson.summary}}]
     select(lesson.steps[0].cmd.id??firstReady())
   } else {
-    ({records,computer,selected,mode,tab,aimPoint,historyIndex,overview}=pausedBattle)
-    board.setGrid(pausedBattle.grid)
+    restoreSession(pausedBattle)
+    trial=pausedBattle.trial
     $('#new').outerHTML=pausedBattle.button
     $('#scenario').innerHTML=pausedBattle.scenario
     refreshSelection()
@@ -395,8 +464,23 @@ try {
     for(const r of records) B.upgrade(r.state)
     computer=saved.computer
     select(firstReady())
-    scheduleAI()
   }
 } catch {reset(true)}
+
+// A bad or unavailable tab save must never reset the original battle.
+try {
+  const saved=trials.resume(records,sessionStorage.getItem(trialKey))
+  if(saved) startTrial(saved.index,saved.records)
+  else clearTrialSave()
+} catch {
+  clearTrialSave()
+  if(trial) {
+    restoreSession(trial)
+    trial=null
+    historyIndex=null
+    refreshSelection()
+  }
+}
+scheduleAI()
 
 changeLesson()
