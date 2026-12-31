@@ -1,9 +1,20 @@
-// Bow targeting and volleys for the shooting phase and charge reactions.
-function createShooting({eps,wrap,bearing,proj,terrain,live,own,enemies,round,fmt,gap,heroSlot,loseHero,engaged,
+// Missile targeting and volleys for the shooting phase and charge reactions.
+function createShooting({edition,eps,wrap,bearing,proj,terrain,live,own,enemies,round,fmt,gap,heroSlot,loseHero,engaged,
   opponents,disconnect,engagement,test,lane,baseAt,clearPursuit,toDamage,pool,
   casualties,breakUnits,closeRanks,magic,scatter}) {
+  // Movement counters reset before reserves. Keep the side-turn stamps for
+  // the whole of the enemy turn, even across a saved charge response (p. 87).
+  function missileRestriction(s,u) {
+    if(!edition.weapons[u.weapon]?.stationary) return ''
+    const reaction=u.side!==s.side,turn=round(s)-Number(reaction)
+    if(u.shifted===turn || u.chargedTurn===turn)
+      return reaction?'Crossbows moved last turn. They cannot stand and shoot.':'Crossbows cannot move and shoot.'
+    if(reaction && u.lastShot===turn) return 'Crossbows fired last turn. They cannot stand and shoot.'
+    return ''
+  }
   function shots(s,u,v,aimHero=false) {
     if(!u?.range || !v?.n || !u.n || u.side===v.side || engaged(u) || u.routing || u.pursuing || u.unformed) return []
+    if(missileRestriction(s,u)) return []
     const blockers=[...terrain,...live(s).filter(f=>f!==u && f!==v)]
     const character=aimHero || v.solo
     if(character && (!v.hero || v.n-1>=5)) return []
@@ -28,12 +39,17 @@ function createShooting({eps,wrap,bearing,proj,terrain,live,own,enemies,round,fm
   const shotTargets=(s,u)=>enemies(s,u).filter(v=>shots(s,u,v).length)
   function volley(s,e,u,v,reaction=false,aimHero=false) {
     const group=engagement(s,v),lines=shots(s,u,v,aimHero)
+    const weapon=edition.weapons[u.weapon],label=weapon.missileName
+    if(weapon.stationary && !reaction) {
+      u.lastShot=round(s)
+      e.notes.push('Crossbows fired. No reserve move this turn or reaction fire next enemy turn (p. 87).')
+    }
     const moved=!reaction && (u.spent>eps || u.man>0)
     const shotsByType=new Map(),hitsByUnit=new Map()
     const inRange=lines.filter(l=>l.sheltered?l.d<=u.range/2+eps:reaction || l.d<=u.range+eps)
     if(lines.some(l=>l.sheltered)) e.notes.push('Troops shelter the character. Only shots within half range count (p. 92).')
     e.arrow=[u.x,u.y,v.x,v.y]
-    e.notes.push(u.name+' · BS'+u.bs+' · '+lines.length+' with sight, '+inRange.length+' firing. Bow '+fmt(u.range)+', S3.')
+    e.notes.push(u.name+' · BS'+u.bs+' · '+lines.length+' with sight, '+inRange.length+' firing. '+label+' '+fmt(u.range)+', S'+weapon.missileStr+'.')
     if(lines.length) e.notes.push('Ranges by file · '+lines.map(l=>fmt(reaction?Math.min(l.d,u.range):l.d)).join(', ')+'.')
     if(group.length>1) e.notes.push('Fire into combat · each hit is shared by lot among '+group.map(f=>f.name).join(', ')+'.')
     for(const l of inRange) {
@@ -42,31 +58,33 @@ function createShooting({eps,wrap,bearing,proj,terrain,live,own,enemies,round,fm
       if(moved) reasons.push('movement')
       if(v.rapidTurn===round(s)) reasons.push('rapid target')
       if(reaction) reasons.push('charging target')
-      if(l.d>u.range/2+eps) reasons.push('long range')
+      const long=l.d>u.range/2+eps
+      if(long) reasons.push('long range')
       if(l.cover) reasons.push('woods')
       if(v.engine && v.disabled!=='Burst') reasons.push('engine cover')
       const key=reasons.join(', ')+l.rear
-      if(!shotsByType.has(key)) shotsByType.set(key,{reasons,rear:l.rear,count:0})
+      if(!shotsByType.has(key)) shotsByType.set(key,{reasons,rear:l.rear,pierce:long?0:weapon.shortPierce||0,count:0})
       shotsByType.get(key).count++
     }
-    for(const {count,reasons,rear} of shotsByType.values()) {
+    for(const {count,reasons,rear,pierce} of shotsByType.values()) {
       const threshold=Math.max(2,7-u.bs+reasons.length)
       e.notes.push(count+' shot'+(count===1?'':'s')+' · '+threshold+'+ to hit'+(reasons.length?' · −1 '+reasons.join(', −1 '):'')+'.')
-      let hits=pool(s,e,'Bow · hit',count,Math.min(6,threshold))
+      if(pierce) e.notes.push('Half range or closer · −'+pierce+' to armour saves (p. 87).')
+      let hits=pool(s,e,label+' · hit',count,Math.min(6,threshold))
       if(threshold>6) hits=pool(s,e,'Confirm',hits,threshold-3)
       for(let i=0;i<hits;i++) {
         const target=group.length>1?scatter(s,e,group):v
         const noShield=(target===v && aimHero?target.hero:target).shield && (target===v?rear:Math.abs(wrap(bearing(target,u)-target.a))>=135)
-        const key=target.id+noShield
-        if(!hitsByUnit.has(key)) hitsByUnit.set(key,{target,noShield,count:0})
+        const key=target.id+':'+noShield+':'+pierce
+        if(!hitsByUnit.has(key)) hitsByUnit.set(key,{target,noShield,pierce,count:0})
         hitsByUnit.get(key).count++
       }
     }
     const losses=new Map()
-    for(const {target,noShield,count} of hitsByUnit.values()) {
+    for(const {target,noShield,pierce,count} of hitsByUnit.values()) {
       const victim=target===v && aimHero?target.hero:target
-      const wounds=pool(s,e,victim.name+' · damage',count,toDamage(3,victim.t))
-      const save=victim.save+Number(noShield)
+      const wounds=pool(s,e,victim.name+' · damage',count,toDamage(weapon.missileStr,victim.t))
+      const save=victim.save+Number(noShield)+pierce
       if(noShield) e.notes.push(target.name+' · rear shots ignore shields.')
       const saved=save<=6?pool(s,e,victim.name+' · save',wounds,save):0
       losses.set(target,(losses.get(target)||0)+wounds-saved)
@@ -109,6 +127,6 @@ function createShooting({eps,wrap,bearing,proj,terrain,live,own,enemies,round,fm
     }
     e.notes.push(e.message)
   }
-  return {shots,shotTargets,volley}
+  return {missileRestriction,shots,shotTargets,volley}
 }
 if(typeof module!=='undefined') module.exports=createShooting

@@ -65,7 +65,7 @@ function save() {
 function reset(ai,books=B.magic.defaults,standards=false) {
   computer=ai
   const s=B.start(crypto.getRandomValues(new Uint32Array(1))[0],scenario.id,true,true,true,books,!!books,standards)
-  records=[{state:s,entry:{kind:'start',message:scenario.deployment+(standards?' Four front-rank standards are in play.':'')}},
+  records=[{state:s,entry:{kind:'start',message:scenario.deployment+(s.standards?' Four front-rank standards are in play.':'')}},
     {state:s,entry:{kind:'end',message:scenario.opening}}]
   stopReplay()
   historyIndex=null
@@ -301,13 +301,13 @@ document.addEventListener('click',e=>{
     case 'move':case 'wheel':case 'options':case 'back':case 'backWheel':case 'pivot':
     case 'command':case 'face':case 'new':case 'scenario':case 'guide':panels.showDialog(action);break
     case 'start': {
-      const books=B.magic.defaults.map((_,i)=>Array.from(modal.querySelectorAll('.book-'+i),f=>f.value))
-      if(!books.every(B.magic.valid)) {
+      const books=scenario.roster?null:B.magic.defaults.map((_,i)=>Array.from(modal.querySelectorAll('.book-'+i),f=>f.value))
+      if(books && !books.every(B.magic.valid)) {
         $('.spellbooks').open=true
         $('.spellbooks [role=alert]').textContent='Choose three different spells for each wizard.'
         return
       }
-      reset(modal.querySelector('[name=ai]:checked').value==='yes',books,$('#standards').checked)
+      reset(modal.querySelector('[name=ai]:checked').value==='yes',books,$('#standards')?.checked)
       modal.close()
       break
     }

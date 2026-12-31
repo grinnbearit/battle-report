@@ -8,6 +8,6 @@ Use short preset scenarios to explore how older editions play. Introduce faction
 
 ## Next design decision
 
-- **R6 · Army selection.** Choose a preset matchup that teaches a specific tactic or faction rule. Define the forces, points, deployment and save behaviour. Leave individual unit purchasing for a later decision.
+Review [Bolt Pass](README.md#bolt-pass) after playtesting. Decide whether to add faction psychology or keep the preset focused on crossbow tactics. Individual unit purchasing remains deferred.
 
 Move selected work into the handoff by ID. Remove completed items here and keep remaining IDs stable.

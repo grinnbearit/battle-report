@@ -40,7 +40,8 @@ function createBoardUI(ui) {
         for(const dx of [0,-w*.6,w*.6]) options.push([dx,dy])
       }
       options.push([w+r+12,0],[-w-r-12,0])
-      const [dx,dy]=options.find(([a,b])=>x+a-r>=0 && x+a+r<=1200 && y+b>=12 && y+b<=788 &&
+      // Leave the numbered disc clear of the double frame at the table edge.
+      const [dx,dy]=options.find(([a,b])=>x+a-r>=0 && x+a+r<=1200 && y+b>=25 && y+b<=775 &&
         !occupied.some(t=>Math.abs(x+a-t.x)<t.w+r+3 && Math.abs(y+b-t.y)<t.h+14)) ||
         [0,y<400?h+23:-h-23]
       occupied.push({x:x+dx,y:y+dy,w:r,h:11})

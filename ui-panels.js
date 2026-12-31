@@ -8,14 +8,15 @@ function createPanelsUI(ui) {
 
   function portrait(u) {
     if(u.engine) return enginePortrait(u.engine)
+    if(u.weapon==='crossbow') return dwarfPortrait
     return `<div class="portrait" style="background-position:${u.portrait%4*100/3}% ${u.side*100}%"></div>`
   }
   function faction(side) {
-    return `<div class="faction ${side?'red':''}">${icon('army',15)}${B.sides[side]}</div>`
+    return `<div class="faction ${side?'red':''}">${icon('army',15)}${B.sideNames(ui.state())[side]}</div>`
   }
   function roster() {
     const s=ui.state()
-    return B.sides.map((name,i)=>`<div class="roster">${faction(i)}
+    return B.sideNames(s).map((name,i)=>`<div class="roster">${faction(i)}
       ${s.units.filter(u=>u.side===i).map(u=>button('pick-'+u.id,
         portrait(u)+(u.hero?badge(u.hero):'')+(s.units.indexOf(u)+1)+' · '+u.name+`<span class="spacer">${u.routing?'Routing':u.unformed?'Unformed':B.engaged(u)?'Melee':B.ready(s,u)?'Ready':''}</span><small>${u.n}/${u.max}</small>`,'row',u.n?'':'disabled')).join('')}</div>`).join('')
   }
@@ -145,7 +146,7 @@ function createPanelsUI(ui) {
   }
   function resultText() {
     const s=ui.state()
-    return (s.winner===2?'Draw':B.sides[s.winner]+' victory')+' · '+[B.points(s,0),B.points(s,1)].join(' – ')+' pts'
+    return (s.winner===2?'Draw':B.sideNames(s)[s.winner]+' victory')+' · '+[B.points(s,0),B.points(s,1)].join(' – ')+' pts'
   }
   function flagSummary(s) {
     if(!s.standards) return ''
@@ -153,7 +154,7 @@ function createPanelsUI(ui) {
       s.standards.map(f=>{
         const holder=B.unit(s,f.holder)
         const status=holder?(holder.id===f.owner?(f.slot??holder.standardSlot)<holder.files?'Front rank · +1':'Rear rank':holder.name+(holder.side===f.side?' · recovered':' · trophy')):
-          f.awarded!=null?'Recovered by '+B.sides[f.awarded]:s.pending && s.phase===P.COMBAT?'Down':'On the ground'
+          f.awarded!=null?'Recovered by '+B.sideNames(s)[f.awarded]:s.pending && s.phase===P.COMBAT?'Down':'On the ground'
         return '<p><strong>'+f.name+'</strong> · '+status+'</p>'
       }).join('')
   }
@@ -177,7 +178,7 @@ function createPanelsUI(ui) {
     if(s.winner!==null) {
       hint=resultText()
       actions=order('report','Report','log')+order('new','New battle','reset')
-    } else if(ui.busy()) hint='The Red Fang Clan is giving orders.'
+    } else if(ui.busy()) hint='Enemy orders · '+B.sideNames(s)[1]
     else if(u.engine && s.phase===P.SHOOT && ui.eligible(u) && !p) return gunOrders(s,u)
     else if(['augment','battleMagic'].includes(p?.kind) || !p && s.phase===P.MAGIC) return magicOrders(s,u)
     else if(p) {
@@ -275,13 +276,15 @@ function createPanelsUI(ui) {
         hint=pinned.name+' are fighting to their front. '+(pinned.mount?.attack==='stomp'?
           'Warhorses defending the second edge can prevent panic.':'A clean hit tests Cool '+(pinned.cl-Number(!!pinned.mount))+'.')
       } else hint=targets.length?'Choose a target or finish declarations. Range is checked after both sides commit.':'No visible targets. Finish declarations to move.'
+      if(u.weapon==='crossbow' && s.turn===1) hint='Finish declarations and end movement without moving. Fire down each lane to compare the armour saves.'
     } else if(s.phase===P.SHOOT) {
       const targets=B.shotTargets(s,u)
       title='Choose a target'
       actions=targets.map(v=>order('shoot-'+v.id,v.name+(B.engaged(v)?' · melee':''),'shoot',!B.engaged(v))).join('')
       actions+=targets.filter(v=>v.hero && !v.solo && B.shots(s,u,v,true).length)
         .map(v=>order('single-'+v.id,'Aim at '+v.hero.name,'shoot')).join('')
-      hint=targets.length?((u.spent>0 || u.man?'Moved · −1 to hit. ':'')+'Estimate range before firing. Over 12″ gives −1. Shots beyond 24″ miss.'):'No clear line of sight in the 90° arc. End shooting to continue.'
+      if(targets.length && u.weapon==='crossbow') hint='At 15″ or less, reduce armour saves by 1. Beyond 15″, take −1 to hit. Firing prevents reserve movement and reaction fire next enemy turn.'
+      else hint=targets.length?((u.spent>0 || u.man?'Moved · −1 to hit. ':'')+'Estimate range before firing. Over 12″ gives −1. Shots beyond 24″ miss.'):'No clear line of sight in the 90° arc. End shooting to continue.'
     } else if(s.phase===P.COMBAT) {
       title='Hand-to-hand'
       const group=B.engagement(s,u)
@@ -304,7 +307,9 @@ function createPanelsUI(ui) {
       title=B.fmt(B.remaining(u))+' left · '+u.man+'/3 manoeuvres'
       actions=order('move','Advance','steps',true,B.remaining(u)<.001)+order('wheel','Wheel','turn',false,u.man>=3||B.remaining(u)<.001)+
         order('options','Manoeuvre','army',false,u.man>=3)+order('hold','Halt','hold')
-      hint='Advance straight ahead. The first simple manoeuvre is free. Further ones require a Leadership test.'
+      if(u.weapon==='crossbow') hint=s.phase===P.RESERVE?'Moving in reserves prevents reaction fire next enemy turn.':
+        'Stay still to shoot. Even a turn or a change of frontage prevents a volley and reaction fire next enemy turn.'
+      else hint='Advance straight ahead. The first simple manoeuvre is free. Further ones require a Leadership test.'
     }
     if(u.solo && ui.eligible(u) && !p && [P.MOVE,P.RESERVE].includes(s.phase)) {
       const allies=B.own(s).filter(v=>B.joinPath(s,u,v))
@@ -354,7 +359,9 @@ function createPanelsUI(ui) {
     const fighter=entry?.kind==='fight'?B.unit(s,entry.id):!entry && !s.pending && s.phase===P.COMBAT?act:null
     const mounted=fighter && B.engagement(s,fighter).find(u=>u.mount)
     const spellTopic={leg:'leg',fireball:'fireball',enthuse:'enchantment',dispirit:'enchantment',cure:'personal',hammer:'personal',aura:'personal'}
-    const weapon=entry?.kind==='spike'?'spike':entry?.engine ||
+    const crossbow=entry?['shoot','fire'].includes(entry.kind) && B.unit(s,entry.id)?.weapon==='crossbow':
+      act?.weapon==='crossbow' && (s.pending?.kind==='response' || [P.SHOOT,P.MOVE,P.RESERVE].includes(s.phase))
+    const weapon=crossbow?'crossbows':entry?.kind==='spike'?'spike':entry?.engine ||
       (!entry && act?.engine && (s.pending?.kind==='response'?'spike':s.phase===P.SHOOT?act.engine:'engines'))
     const flagOrder=['positionFlag','targetFlag','capture','decline','flagFight']
     const topic=les?.topic||(flagOrder.includes(entry?.kind)||flagOrder.includes(s.pending?.kind)?'standard':null)||weapon||spellTopic[entry?.spell]||
@@ -367,7 +374,7 @@ function createPanelsUI(ui) {
       ({response:'reaction',redirect:'reaction',pursuit:'rout',expand:'result'})[s.pending?.kind]||
       ['charge','move','fight','reserve','reserve','shoot','magic'][s.phase]
     const r=rules.find(r=>r.id===topic)
-    const page=B.magic.spells[entry?.spell]?.page||({standard:77,cannon:110,stone:108,spike:110,magic:147,fireball:153,leg:155,enchantment:153,personal:153,resistance:148,charge:57,shoot:50,reaction:59,rout:66,lances:86,boars:87,heroes:90,command:93,challenges:94})[topic]||r.pages.split(/[–,]/)[0]
+    const page=B.magic.spells[entry?.spell]?.page||({crossbows:87,standard:77,cannon:110,stone:108,spike:110,magic:147,fireball:153,leg:155,enchantment:153,personal:153,resistance:148,charge:57,shoot:50,reaction:59,rout:66,lances:86,boars:87,heroes:90,command:93,challenges:94})[topic]||r.pages.split(/[–,]/)[0]
     return button('rule-'+topic,icon('book',14)+' p. '+page,'cite','title="'+r.title+'"')
   }
   function pausePlayback() {
@@ -445,9 +452,10 @@ function createPanelsUI(ui) {
       m:u.m+'″',save:u.save>6?'–':u.save+'+'}
     const stats=Object.keys(statNames).map((k,i)=>`<div class="stat" title="${statNames[k]}">
       <span>${['M','WS','BS','I','S','T','Sv','Ld','Cl'][i]}</span>${values[k]}</div>`).join('')
+    const formation=u.rows===2 && u.n%u.files?u.files+' front, '+(u.n-u.files)+' rear':u.files+' × '+u.rows
     $('#inspector').innerHTML=t==='armies'?roster():`
       <div class="identity">${portrait(u)}<div>${faction(u.side)}
-        <h2>${u.name}</h2><div class="subtitle">${u.engine?u.n+'/3 crew':u.files+' × '+u.rows+' &nbsp;·&nbsp; '+u.n+'/'+u.max+' models'}</div></div></div>
+        <h2>${u.name}</h2><div class="subtitle">${u.engine?u.n+'/3 crew':formation+' &nbsp;·&nbsp; '+u.n+'/'+u.max+' models'}</div></div></div>
       <div class="stats">${stats}</div>
       <div class="gear">${icon(u.range?'shoot':'sword',17)}${u.gear}</div>
       ${flagDetails(ui.state(),u)}
@@ -484,7 +492,7 @@ function createPanelsUI(ui) {
     }
     const sequence=B.turnOrder.filter(i=>(i!==B.MAGIC || s.magic) && (i!==B.SHOOT || s.emplacements || s.units.some(u=>u.range)))
     $('footer').innerHTML=`<div class="turn" >${banner(B.actor(s))}<div><div class="eyebrow">Turn ${s.turn} / ${s.turnLimit??B.turns}</div>
-      <h2>${B.sides[B.actor(s)]}</h2></div></div>
+      <h2>${B.sideNames(s)[B.actor(s)]}</h2></div></div>
       <div class="phases">${s.winner!==null?'<h2>'+resultText()+'</h2>':sequence.map(i=>`<div class="phase ${s.phase===i?'current':''}">
       ${icon(sequence.indexOf(i)<sequence.indexOf(s.phase)?'check':phaseIcons[i],21)}${B.phases[i]}</div>`).join('<i></i>')}</div>
       ${s.winner!==null?button('report','Battle report '+icon('log'),'gold'):phaseButton(s)}`
@@ -506,29 +514,31 @@ function createPanelsUI(ui) {
     if(ui.lesson() && which==='new') return showChapters()
     pausePlayback()
 
-    const u=ui.active(),s=ui.state(),ai=ui.computer()
+    const u=ui.active(),s=ui.state(),ai=ui.computer(),layout=B.scenarioFor(s.scenario)
     if(which==='command') return openBook(u.hero.wizard?'Wizard orders':'Hero orders',commandPanel(s,u))
     const content={
       face:`<h2>Turn freely</h2><label>Degrees<input id="amount" type="number" min="0" max="180" value="90" required></label>
         <div class="buttons">${button('left-turn','Left','paperbtn')}${button('issue-turn','Right','paperbtn active')}</div>`,
-      scenario:`<h2>${battleName}</h2><p>Alderheim guards the road against the Red Fang Clan. ${s.characters?'Konrad Vale joins the Spearmen and Gruk Ironjaw joins the Orc Warriors. Each crown marks a general.':'This earlier deployment has no generals. Choose New battle to include them.'} ${s.magic?'Stars mark the wizards in the Swordsmen and Black Tusks.':'Choose New battle to add wizards.'} ${s.emplacements?'The Cannon and Stone Thrower fire during Shooting.':'Choose New battle to include war machines.'} A gold weapon marks the ordinary officer.</p>
-        <p>Score surviving troops after both armies finish turn ${s.turnLimit??B.turns}. Each slain enemy general earns 50 points. A lead of more than 10% wins, otherwise the game is drawn (p. 142). Routers score nothing. Troops rallied on turn ${s.turnLimit??B.turns} count half. Break or destroy the entire opposing force to win early.</p>
-        ${B.sides.map((name,i)=>'<h3>'+name+'</h3><p>'+B.strength(s,i)+' troops standing · '+B.points(s,i)+' points</p>').join('')}
+      scenario:`<h2>${layout.name}</h2>${layout.roster?`<p>${layout.deployment} ${layout.opening}</p>
+        <p>Within 15″, bolts turn a 5+ save into a 6+. Further out, the Boyz keep their shields and armour at 5+ and the Dwarfs need 5+ to hit. Open the report to see each file’s range.</p>`:`<p>Alderheim guards the road against the Red Fang Clan. ${s.characters?'Konrad Vale joins the Spearmen and Gruk Ironjaw joins the Orc Warriors. Each crown marks a general.':'This earlier deployment has no generals. Choose New battle to include them.'} ${s.magic?'Stars mark the wizards in the Swordsmen and Black Tusks.':'Choose New battle to add wizards.'} ${s.emplacements?'The Cannon and Stone Thrower fire during Shooting.':'Choose New battle to include war machines.'} A gold weapon marks the ordinary officer.</p>`}
+        <p>Score surviving troops after both armies finish turn ${s.turnLimit??B.turns}.${s.characters?' Each slain enemy general earns 50 points.':''} A lead of more than 10% wins, otherwise the game is drawn (p. 142). Routers score nothing. Troops rallied on turn ${s.turnLimit??B.turns} count half. Break or destroy the entire opposing force to win early.</p>
+        ${B.sideNames(s).map((name,i)=>'<h3>'+name+'</h3><p>'+B.strength(s,i)+' troops standing · '+B.points(s,i)+' points</p>').join('')}
         ${flagSummary(s)}
         <p>36″ × 24″ table. Woods slow movement. The ruined tower is impassable. The cart track and rocks are decorative.</p>
         <p><a href="prototype.html">Open the original prototype</a> · separate save</p>`,
       new:`<h2>New battle</h2>
         ${B.scenarios.filter(other=>other.id!==scenario.id).map(other=>
           `<a class="scenario-link" href="${other.href}">${icon('charge',23)}<span><strong>${other.name}</strong><small>${other.description} · separate save</small></span>${icon('next')}</a>`).join('')}
+        ${scenario.roster?`<p>Restart ${battleName} with 20 Dwarf Crossbowmen (260 points) and 30 Orc Boyz (255 points)? This replaces only this report.</p>`:`
         <p>Restart ${battleName} with generals, wizards and war machines? This replaces the current report.</p>
         <label class="flag-preset"><input type="checkbox" id="standards"><span><strong>Fight for the colours</strong><small>Give each side two infantry standards. Hold the front rank for +1 or risk a fight over a fallen flag worth 50 points.</small></span></label>
-        ${prepareBooks()}
-        <label><input type="radio" name="ai" value="yes" ${ai?'checked':''}>Command Alderheim against the computer</label>
+        ${prepareBooks()}`}
+        <label><input type="radio" name="ai" value="yes" ${ai?'checked':''}>Command ${B.sideNames(s)[0]} against the computer</label>
         <label><input type="radio" name="ai" value="no" ${!ai?'checked':''}>Two players on this device</label>
         ${button('start','Start battle '+icon('next'),'gold')}`,
-      result:`<h2>${resultText()}</h2><p>Survivor points and bonuses for slain enemy generals. A lead of 10% or less is a draw.</p>${flagSummary(s)}${button('report','Review battle '+icon('log'),'gold')}`
+      result:`<h2>${resultText()}</h2><p>Survivor points${s.characters?' and bonuses for slain enemy generals':''}. A lead of 10% or less is a draw.</p>${flagSummary(s)}${button('report','Review battle '+icon('log'),'gold')}`
     }
-    modal.innerHTML=tool('close','Close','close','close')+'<div class="eyebrow">Third edition · '+(content[which]?battleName:u.name)+'</div>'+
+    modal.innerHTML=tool('close','Close','close','close')+'<div class="eyebrow">Third edition · '+(which==='scenario'?layout.name:content[which]?battleName:u.name)+'</div>'+
       (content[which] || (which==='options'?optionsPanel(u):actionPanel(which,u)))
     if(!modal.open) modal.showModal()
     modal.scrollTop=0

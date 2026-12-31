@@ -1,6 +1,6 @@
 // Ordinary manoeuvres, movement costs, charge geometry, declarations and charge reactions.
 function createMovement(env) {
-  const {PHASE,sides,rad,eps,sin,cos,wrap,offset,bearing,proj,extent,terrain,unit,live,own,
+  const {PHASE,sideNames,rad,eps,sin,cos,wrap,offset,bearing,proj,extent,terrain,unit,live,own,
     enemies,round,fmt,overlaps,gap,rough,speed,obstruction,size,led,engaged,connect,test,
     unform,edgeBases,canDefendBoth}=env
   const remaining=u=>Math.max(0,u.m-u.spent)
@@ -105,6 +105,12 @@ function createMovement(env) {
       p.man=complex?3:u.man+1
     }
     Object.assign(u,p)
+    if(env.edition.weapons[u.weapon]?.stationary && (u.spent>eps || u.man)) {
+      u.shifted=round(s)
+      e.notes.push(s.phase===PHASE.RESERVE?
+        'Crossbows moved in reserves. No reaction fire next enemy turn (p. 87).':
+        'Crossbows moved. No volley this turn or reaction fire next enemy turn (p. 87).')
+    }
     if(Math.hypot(u.x-original.x,u.y-original.y)>.02) e.arrow=[original.x,original.y,u.x,u.y]
     e.message=u.name+' '+desc+'.'
     if(s.phase===PHASE.RESERVE && u.reserveTravel>6+eps) e.notes.push('Over 6″ in reserves. Enemy shooting suffers −1 next turn (p. 53).')
@@ -248,7 +254,7 @@ function createMovement(env) {
         env.flee(s,u,chasers.length?u.a:env.nearestEdge(u),e,chasers)
       }
     }
-    e.message ||= sides[s.side]+' begin movement.'
+    e.message ||= sideNames(s)[s.side]+' begin movement.'
   }
   function nextDeclaration(s,e) {
     while(s.declarations.length) {
@@ -327,6 +333,8 @@ function createMovement(env) {
     if(u.reacted===round(s)) return 'Already attempted reaction fire this turn.'
     if(gap(u,v)<=v.m+eps) return 'Too close. Chargers started within half their charge allowance.'
     if(u.engine) return env.artillery.blocked(s,u) || env.artillery.aim(s,u,v).error || ''
+    const restriction=env.missileRestriction(s,u)
+    if(restriction) return restriction
     if(v.solo && !env.shots(s,u,v).some(l=>!l.sheltered || l.d<=u.range/2+eps)) return 'No eligible shot at the character.'
     if(!env.shots(s,u,v).length) return 'No clear shot in the forward arc. Turning prevents fire.'
     return ''

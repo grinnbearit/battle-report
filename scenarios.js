@@ -1,6 +1,6 @@
-// Both deployments share a roster. Place the regiments before adding heroes,
+// The two Thornford deployments share a roster. Place the regiments before adding heroes,
 // whose extra ranks move their centres while keeping the front edges fixed.
-function createScenarios({PHASE,regiment,cavalry,connect,addHero,general,magic,artillery,standards}) {
+function createScenarios({edition,PHASE,regiment,size,cavalry,connect,addHero,general,magic,artillery,standards}) {
   // Saves predating scenario limits always ran for six full turns.
   const legacyTurns=6
   /** @type {Scenario[]} */
@@ -36,31 +36,54 @@ function createScenarios({PHASE,regiment,cavalry,connect,addHero,general,magic,a
         if(redbow) Object.assign(redbow,{x:mounted?18.5:9,y:3})
         connect(pike,orc,0)
       }
+    },
+    {
+      id:'crossbows',name:'Bolt Pass',turnLimit:6,saveKey:'bolt-pass-3e-v1',
+      href:'index.html?battle=crossbows',description:'Dwarf Crossbowmen against Orc Boyz',
+      sides:['Dwarfs','Orc Boyz'],
+      deployment:'Two lines of Dwarf Crossbowmen face two blocks of Orc Boyz.',
+      opening:'Dwarfs act first. Hold both lines still and compare the opening volleys.',
+      roster:boltPass
     }
   ]
   const scenarioFor=id=>scenarios.find(s=>s.id===id)||scenarios[0]
+
+  // Warhammer Armies pp. 93, 105. Measure each lane between the front edges.
+  function boltPass() {
+    const dwarf=edition.races.find(r=>r.id==='dwarf')
+    const units=[]
+    for(const [lane,x,distance] of [['West',11,14],['East',24,16]]) {
+      const line=regiment('bolts'+lane,'Crossbows '+lane,2,'crossbow',x,0,5,2,1,false,{side:0,race:dwarf})
+      // Seven can fire. The three behind them replace casualties.
+      line.files=7
+      size(line)
+      const block=regiment('boyz'+lane,'Boyz '+lane,4,'axe',x,0,5,3,1,true)
+      line.y=20+line.h/2
+      block.y=20-distance-block.h/2
+      units.push(line,block)
+    }
+    return units
+  }
 
   /** @returns {BattleState} */
   function start(seed=1,scenario='field',archers=true,mounted=archers,characters=mounted,books=characters?magic.defaults:null,engines=!!books && characters,withStandards=false) {
     const layout=scenarioFor(scenario)
     const {turnLimit}=layout
     if(!Number.isSafeInteger(turnLimit) || turnLimit<1) throw new RangeError('Expected a positive whole number of turns.')
+    const s={scenario:layout.id,seed,turn:1,turnLimit,side:0,phase:PHASE.CHARGE,pending:null,declarations:[],winner:null,units:[]}
+    if(layout.roster) {
+      s.units=layout.roster()
+      return s
+    }
     const pike=regiment('pike','Spearmen',0,'spear',0,0,6,3,1,true)
     const guard=regiment('guard','Swordsmen',1,'sword',0,0,6,3,1,true)
     const orc=regiment('orc','Orc Warriors',4,'axe',0,0,5,3,1,true)
     const tusk=regiment('tusk','Black Tusks',5,'great',0,0,6,3,1,false)
-    const s={scenario:layout.id,seed,turn:1,turnLimit,side:0,phase:PHASE.CHARGE,pending:null,declarations:[],winner:null,units:[pike,guard,orc,tusk]}
+    s.units=[pike,guard,orc,tusk]
     const bow=archers && regiment('bow','Archers',2,'bow',0,0,8,1,1,false)
     const redbow=archers && regiment('redbow','Orc Bowmen',6,'bow',0,0,8,1,1,false)
     layout.place({pike,guard,orc,tusk,bow,redbow},mounted,books)
-    if(archers) {
-      for(const u of [bow,redbow]) {
-        u.range=24
-        u.gear='Bows · 24″, S3 · Light armour'
-        u.points+=2
-        s.units.push(u)
-      }
-    }
+    if(archers) s.units.push(bow,redbow)
     if(mounted) s.units.push(cavalry(false,8.85,18.8),cavalry(true,8.85,6.25))
     if(characters) {
       s.characters=true

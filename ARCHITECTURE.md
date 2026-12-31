@@ -24,14 +24,14 @@ console.log(B.phases[result.state.phase], result.entry.message)
 | [types.js](types.js) | Zero-build JSDoc `@typedef` contracts for `BattleState`, `Unit`, `Hero`, `PendingDecision`, `Command`, `LogEntry` and `EditionConfig` (paired with [jsconfig.json](jsconfig.json)) |
 | [editions/wfb3.js](editions/wfb3.js) | Data-driven Third Edition tables (`PHASE`, terrain, races, armour, weapons, mounts, generals, combat charts, psychology modifiers and victory scoring) |
 | [infantry.js](infantry.js) | Regiment and cavalry construction, turn transitions, `play` command boundary, shared dice and casualties, scoring, save upgrades and `env` module wiring |
-| [scenarios.js](scenarios.js) | `start`, shared roster, turn limits, deployment positions and contacts, scenario names, links, opening reports and save keys |
+| [scenarios.js](scenarios.js) | `start`, preset rosters, turn limits, deployment positions and contacts, scenario names, links, opening reports and save keys |
 | [geometry.js](geometry.js) | Rotated footprints, gaps, injected terrain, lines of sight and individual base positions |
 | [characters.js](characters.js) | Foot generals, attached heroes, Leadership range, unit command and joining/leaving ranks |
 | [standards.js](standards.js) | Preset bearers, legal positions, capture and recovery, carrier changes, rout drops and trophy points |
 | [formation.js](formation.js) | Weapon and mount attack profiles, ranks, fighting-edge allocation and rank closure |
 | [movement.js](movement.js) | Wheel and travel costs, manoeuvres, charge paths, declarations and charge reactions |
 | [morale.js](morale.js) | Panic, rout, fleeing, free hacks, pursuit and rallying |
-| [shooting.js](shooting.js) | Archer sight, eligible files, reaction volleys and shooting into combat |
+| [shooting.js](shooting.js) | Bow and crossbow sight, eligible files, reaction volleys and shooting into combat |
 | [combat.js](combat.js) | Challenges, strike resolution, attack order, connected engagements, push-backs and results |
 | [magic.js](magic.js) | Spells, targeting, casting, resistance, combat magic and wizard orders |
 | [artillery.js](artillery.js) | Machine movement, trajectories, templates, heat, crew status and aiming orders |
@@ -53,11 +53,17 @@ Keep DOM access in the UI. The [original prototype](prototype.html) has separate
 - Use `die` for rolls. Tests and lessons can supply `s.dice` in consumption order. The seeded generator takes over once that queue empties. Keep previews free of changes to the live position.
 - `Infantry.scenarioFor(id)` resolves the `battle` query parameter and defaults to Thornford. Keep `Infantry.scenarios` in menu order and store only the ID in `s.scenario`. Place formations before attaching heroes so extra ranks preserve the front edge. [Scenario tests](tests/scenarios.test.js) cover both full and earlier deployments.
 - Replay derives the highlighted unit from the current record. The live selection and aim stay in memory. Entering a lesson pauses the battle, including any replay position, until tutorial exit.
-- Local storage holds `{records, computer}` under `thornford-3e-v1` and `thornford-flank-v1`. Run `upgrade` on every restored snapshot. Preserve the roster of an older battle when adding a unit. `changeLesson` pauses the battle and `save` skips lessons. Only completion IDs go in `thornford-lessons-v1`.
+- Local storage holds `{records, computer}` under `thornford-3e-v1`, `thornford-flank-v1` and `bolt-pass-3e-v1`. Run `upgrade` on every restored snapshot. Preserve the roster of an older battle when adding a unit. `changeLesson` pauses the battle and `save` skips lessons. Only completion IDs go in `thornford-lessons-v1`.
+
+### Fixed detachments (R6)
+
+[Bolt Pass](index.html?battle=crossbows) supplies its own `roster()` and `sides`. It ignores the optional Thornford units, spells and standards. Use `sideNames(s)` to label the displayed snapshot, including when a tutorial temporarily replaces the battle. `Infantry.sides` remains the default pairing.
+
+For stationary missile weapons, `shifted` and `lastShot` store side-turn numbers. These survive the reset of `spent` and `man` before reserves. Check the previous friendly turn for charge reactions and use `reacted` to prevent a second attempt. [Crossbow tests](tests/crossbows.test.js) cover reloads and volleys across the half-range boundary.
 
 ### Regimental standards (R5)
 
-The final optional argument to `start` enables the four preset standards. Leave `s.standards` absent on earlier saves and on ordinary deployments. The fixed lesson needs only `u.standardSlot`. In the preset, each flag records its original regiment name, ID and side even after that regiment disappears. A foreign carrier uses the flag’s `slot`. Only an owner with its own standard earns the bearer premium.
+In Thornford and Flank attack the final optional argument to `start` enables the four preset standards. Leave `s.standards` absent on earlier saves and on ordinary deployments. The fixed lesson needs only `u.standardSlot`. In the preset, each flag records its original regiment name, ID and side even after that regiment disappears. A foreign carrier uses the flag’s `slot`. Only an owner with its own standard earns the bearer premium.
 
 [Combat](combat.js) collects attack counts after challenges and before any dice. A `capture` response records the advancing regiment before rout tests. A queued `flagFight` waits for pursuit and frontage choices. The extra round uses `s.flagFight` to persist its claims through further decisions. See [the seven rulings](STANDARDS.md) and [their tests](tests/standards.test.js).
 
@@ -67,14 +73,14 @@ The final optional argument to `start` enables the four preset standards. Leave 
 
 | Owner | What belongs there | Where the current code mixes responsibilities |
 | --- | --- | --- |
-| Edition | Phase transitions, combat charts, weapon effects, test modifiers, spell rules and default scoring | `turnOrder` lists the phases, but `endPhase` decides the next phase, handles skips and applies effects. [Movement](movement.js) and the engine both check the 6″ reserve threshold. [Shooting](shooting.js) supplies bow strength and modifiers. |
+| Edition | Phase transitions, combat charts, weapon effects, test modifiers, spell rules and default scoring | `turnOrder` lists the phases, but `endPhase` decides the next phase, handles skips and applies effects. [Movement](movement.js) and the engine both check the 6″ reserve threshold. [Shooting](shooting.js) applies the edition’s missile strength and short-range penetration. |
 | Army for a given edition | Troop and hero profiles, unit costs, base sizes, mounts, equipment choices and available spells | `WFB3` holds races, generals and mounts. `regiment` derives side from portrait number. [Magic](magic.js) selects wizard profiles by side. [Artillery](artillery.js) assigns an engine to each side. An explicit army ID would let either side field the same army. |
-| Scenario | Side names, selected forces, deployment, first player, dimensions, terrain placement, turn limit, objectives and save key | [Scenarios](scenarios.js) defines the turn limit, opening positions and reports. `WFB3` still supplies the board and side names. Artillery positions live in `deploy`. [Panels](ui-panels.js) repeat the board dimensions and scoring values. |
+| Scenario | Side names, selected forces, deployment, first player, dimensions, terrain placement, turn limit, objectives and save key | [Scenarios](scenarios.js) defines the turn limit, opening positions and reports. `WFB3` still supplies the board and default side names. Artillery positions live in `deploy`. [Panels](ui-panels.js) repeat the board dimensions and scoring values. |
 | Shared engine and UI | Seeded rolls, geometry, command validation boundary, snapshot history, replay and rendering | Bind the rules and scenario once per battle. Keep saved phase IDs stable and separate from their order. Use the chosen settings for hints, labels and overlays. |
 
 ### Configuring the turn limit
 
-Set `turnLimit` on a deployment in [scenarios.js](scenarios.js) to a positive whole number of full turns. Both shipped deployments use six. The [scenario tests](tests/scenarios.test.js) temporarily configure Thornford for two turns. [Browser checks](tools/browser.cjs) start that battle, reload during the second army’s final turn and finish it through the normal controls.
+Set `turnLimit` on a deployment in [scenarios.js](scenarios.js) to a positive whole number of full turns. All three deployments use six. The [scenario tests](tests/scenarios.test.js) temporarily configure Thornford for two turns. [Browser checks](tools/browser.cjs) start that battle, reload during the second army’s final turn and finish it through the normal controls.
 
 `start` copies the limit into each battle. Use `s.turnLimit` for the footer, scenario dialog, final-turn rally score and the end of the second army’s rally phase. A later edit to the deployment affects new games only. `upgrade` assigns six to snapshots that predate the setting. The original `Infantry.turns` export retains that historical value for compatibility.
 
@@ -123,7 +129,7 @@ node tools/simulate.js 300 --standards
 node tools/simulate.js 1 42 flank
 ```
 
-The normal suite plays seeds 0–99 in both deployments. The longer command plays 300 seeds per deployment. It checks termination, field bounds, overlap, reciprocal fighting edges and pursuit after each order. Failures include a command to replay the seed. The last example plays only seed 42 in the flank scenario.
+The normal suite plays seeds 0–99 in all three deployments. The longer command plays 300 seeds per deployment. The standards run covers Thornford and Flank attack. It checks termination, field bounds, overlap, reciprocal fighting edges and pursuit after each order. Failures include a command to replay the seed. The last example plays only seed 42 in the flank scenario.
 
 ### Optional browser checks
 

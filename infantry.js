@@ -12,15 +12,18 @@ const Infantry = (() => {
   const enemies=(s,u)=>own(s,1-u.side)
   const actor=s=>s.pending?.side??s.side
   const round=s=>(s.turn-1)*2+s.side
+  const sideNames=s=>scenarioFor(s.scenario).sides||sides
   const fmt=n=>+n.toFixed(2)+'″'
-  function regiment(id,name,portrait,weapon,x,y,files,rows,armourTier,shield) {
-    const side=Number(portrait>=4),n=files*rows
-    const race=races[side],w=weapons[weapon]||{},a=armour[armourTier]
+  function regiment(id,name,portrait,weapon,x,y,files,rows,armourTier,shield,options={}) {
+    const {side=Number(portrait>=4),race=races[side]}=options
+    const n=files*rows,w=weapons[weapon]||{},a=armour[armourTier]
     const save=7-armourTier-Number(shield)
     const points=race.points+a.cost+Number(shield)+(w.cost||0)
-    const gear=[w.label,a.label,shield?'shields':''].filter(Boolean).join(', ')
-    return size({id,name,side,portrait,weapon,gear,x,y,a:side?180:0,files,n,max:n,base:race.base,
-      m:race.m-Math.max(0,6-save)/2,points,save,shield,ws:race.ws,bs:race.bs,str:race.str,
+    const gear=w.range?[w.label+' · '+fmt(w.range)+', S'+w.missileStr,a.label&&a.label[0].toUpperCase()+a.label.slice(1),shield?'Shields':''].filter(Boolean).join(' · '):
+      [w.label,a.label,shield?'shields':''].filter(Boolean).join(', ')
+    const m=race.ignoreEncumbrance?race.m:race.m-Math.max(0,6-save)/2
+    return size({id,name,side,portrait,weapon,gear,...(w.range?{range:w.range}:{}),x,y,a:side?180:0,files,n,max:n,base:race.base,
+      m,points,save,shield,ws:race.ws,bs:race.bs,str:race.str,
       t:race.t,i:race.i,ld:race.ld,cl:race.cl,leader:true,contacts:{},follow:false,charged:false,
       unformed:false,routing:false,spent:0,man:0,done:false})
   }
@@ -94,7 +97,8 @@ const Infantry = (() => {
     return pass
   }
   function reservable(s,u) {
-    return !u.engine && !engaged(u) && !u.routing && !u.pursuing && !u.unformed && !u.noReserve && !rough(u) &&
+    return !u.engine && !(weapons[u.weapon]?.stationary && u.lastShot===round(s)) &&
+      !engaged(u) && !u.routing && !u.pursuing && !u.unformed && !u.noReserve && !rough(u) &&
       !live(s).some(v=>v!==u && (v.side!==u.side || v.routing) && gap(u,v)<=4+eps)
   }
   function ready(s,u) {
@@ -105,7 +109,7 @@ const Infantry = (() => {
     if(s.phase===PHASE.COMBAT) return engaged(u)
     if(engaged(u) || u.routing || u.pursuing || u.unformed) return false
     if(u.engine) return s.phase===PHASE.MOVE || s.phase===PHASE.SHOOT && !artillery.blocked(s,u)
-    if(s.phase===PHASE.SHOOT) return !!u.range && u.chargedTurn!==round(s)
+    if(s.phase===PHASE.SHOOT) return !!u.range && u.chargedTurn!==round(s) && !env.missileRestriction(s,u)
     if(!u.m) return false
     if(s.phase===PHASE.CHARGE) return !u.evaded && (u.files>1 || u.solo) && !s.declarations.some(d=>d.id===u.id)
     if(s.phase===PHASE.RESERVE) return u.reserve
@@ -210,7 +214,7 @@ const Infantry = (() => {
       }
       s.phase=PHASE.SHOOT
       if(own(s).some(u=>ready(s,u))) {
-        e.message=sides[s.side]+' · Shooting.'
+        e.message=sideNames(s)[s.side]+' · Shooting.'
         return
       }
     }
@@ -272,7 +276,7 @@ const Infantry = (() => {
       nearbyPanic(s,e)
       if(s.pending) s.turnStartPanic=true
     }
-    e.message ||= sides[s.side]+' · '+phases[s.phase]+'.'
+    e.message ||= sideNames(s)[s.side]+' · '+phases[s.phase]+'.'
   }
   const strength=(s,side)=>own(s,side).reduce((n,u)=>n+(u.routing?0:u.n),0)
   // A bearer is included in n. Award the premium before halving and trophies after (pp. 83, 142).
@@ -368,7 +372,7 @@ const Infantry = (() => {
 
   // Wire the same rule factories for browser scripts and Node tests through a shared env.
   const env={
-    edition,sides,phases,PHASE,SHOOT,MAGIC,turnOrder,width,height,terrain,
+    edition,sides,sideNames,phases,PHASE,SHOOT,MAGIC,turnOrder,width,height,terrain,
     unit,hasStandard,live,own,enemies,actor,round,fmt,regiment,cavalry,engaged,opponents,connect,
     disconnect,engagement,upgrade,die,test,reservable,ready,unform,scatter,pool,casualties,
     nextDecision,endPhase,strength,points,finish,play
@@ -395,7 +399,7 @@ const Infantry = (() => {
     settleCombat,plan,wrap,proj}=env
 
   return {edition,scenarios,scenarioFor,standards,artillery,magic,PHASE,MAGIC,heroSlot,heroOrders,joinPath,leadership,led,officer,centre,hasStandard,start,play,plan,SHOOT,turnOrder,shots,shotTargets,fireRestriction,upgrade,engaged,engagement,opponents,allocations,edgeName,faceOf,phases,sides,turns:legacyTurns,actor,unit,own,enemies,ready,live,targets,remaining,
-    width,height,offset,proj,wrap,gap,extent,terrain,rough,fmt,chargePath,initiative,profile,rankBonus,
+    sideNames,width,height,offset,proj,wrap,gap,extent,terrain,rough,fmt,chargePath,initiative,profile,rankBonus,
     toHit,toDamage,fighters,strength,points,reservable,wheel,travel}
 })()
 if(typeof module!=='undefined') module.exports=Infantry

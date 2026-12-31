@@ -12,10 +12,11 @@ const WFB3 = (() => {
     [2,22,4,4],[33.5,22,5.5,4.5],[32,11,5,4,'ruin']
   ].map(([x,y,w,h,type='wood'])=>({x,y,w,h,a:0,type}))
 
-  // Basic race profiles (pp. 223, 229).
+  // Basic race profiles (pp. 223, 229, 213).
   const races = [
     {id:'human',points:5,base:20/25.4,m:4,ws:3,bs:3,str:3,t:3,i:3,ld:7,cl:7},
-    {id:'orc',points:5.5,base:25/25.4,m:4,ws:3,bs:3,str:3,t:4,i:2,ld:7,cl:7}
+    {id:'orc',points:5.5,base:25/25.4,m:4,ws:3,bs:3,str:3,t:4,i:2,ld:7,cl:7},
+    {id:'dwarf',points:8,base:20/25.4,m:3,ws:4,bs:3,str:3,t:4,i:2,ld:9,cl:9,ignoreEncumbrance:true}
   ]
   const armour = [
     {label:'',cost:0},
@@ -26,7 +27,8 @@ const WFB3 = (() => {
   const weapons = {
     sword:{label:'Swords',combatName:'hand weapons',cost:0},
     axe:{label:'Axes',combatName:'hand weapons',cost:0},
-    bow:{label:'',combatName:'hand weapons',cost:0,range:24},
+    bow:{label:'Bows',missileName:'Bow',combatName:'hand weapons',cost:2,range:24,missileStr:3},
+    crossbow:{label:'Crossbows',missileName:'Crossbow',combatName:'hand weapons',cost:3,range:30,missileStr:4,shortPierce:1,stationary:true},
     spear:{label:'Spears',combatName:'hand weapons',cost:1,firstRoundInit:1,antiMountInit:2,support:true},
     mountedSpear:{label:'Spears',combatName:'spears',cost:1,firstRoundInit:1,chargeStr:1},
     lance:{label:'Lances',combatName:'lances',cost:2,lanceCharge:true,chargeInit:2,chargeStr:2,chargePierce:1},

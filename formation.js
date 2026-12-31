@@ -109,9 +109,12 @@ function createFormation({edition,eps,sin,cos,offset,proj,extent,depthOf,obstruc
             queue.push(v)
             continue
           }
-          const other={...u,x:u.x+v.x-p.x,y:u.y+v.y-p.y}
-          if(!obstruction(s,other) && opponents(s,u).every(f=>
-            gap(other,f)<eps && edgeBases(other,f).length && edgeBases(f,other).length)) {
+          // At a pinned corner the lateral adjustment can break the front
+          // contact. Try just closing the gap along the flank normal too.
+          const other=[{...u,x:u.x+v.x-p.x,y:u.y+v.y-p.y},{...u,...offset(u,-dist,a)}]
+            .find(candidate=>!obstruction(s,candidate) && opponents(s,u).every(f=>
+              gap(candidate,f)<eps && edgeBases(candidate,f).length && edgeBases(f,candidate).length))
+          if(other) {
             Object.assign(u,other)
           } else Object.assign(v,p)
         } else Object.assign(v,p)

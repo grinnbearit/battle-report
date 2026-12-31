@@ -1,6 +1,6 @@
 // Challenges, attacks in Initiative order, strike resolution, settlement and push-backs.
 function createCombat(env) {
-  const {eps,sides,unit,live,round,fmt,offset,off,overlaps,rough,terrain,size,obstruction,gap,
+  const {eps,sideNames,unit,live,round,fmt,offset,off,overlaps,rough,terrain,size,obstruction,gap,
     centre,heroSlot,officer,led,heroProfile,loseHero,engaged,opponents,disconnect,engagement,
     test,baseAt,toHit,toDamage,profile,rankBonus,allocations,fighters,pool,casualties,
     nextDecision,closeRanks,magic,artillery,hasStandard,standards}=env
@@ -56,7 +56,7 @@ function createCombat(env) {
       if(!f.engine) Object.assign(f,offset(f,d,a))
     }
     e.arrow=[origin.x,origin.y,v.x,v.y]
-    e.message+=' '+(winners.length>1?sides[winner]:u.name)+' push back '+fmt(d)+'.'
+    e.message+=' '+(winners.length>1?sideNames(s)[winner]:u.name)+' push back '+fmt(d)+'.'
     e.notes.push('Follow-up gives +1 to hit and +1 to combat result next round (pp. 62–65).')
     for(const f of group) if(f.side!==winner) f.pushed=f.yielded=true
     for(const f of winners) {
@@ -377,7 +377,7 @@ function createCombat(env) {
       totals[f.side]++
       e.notes.push(f.name+' · +1 for the front-rank standard (p. 77).')
     }
-    const names=side=>multiple?sides[side]:group.find(f=>f.side===side).name
+    const names=side=>multiple?sideNames(s)[side]:group.find(f=>f.side===side).name
     e.message=names(0)+' '+totals[0]+'–'+totals[1]+' '+names(1)+'.'
     for(const f of group.filter(f=>!f.n)) {
       e.message+=' '+f.name+' destroyed.'

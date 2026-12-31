@@ -112,7 +112,7 @@ function createStandards(env) {
     if(!s.standards || s.winner===2) return
     for(const f of s.standards) if(!f.holder && f.awarded==null) {
       f.awarded=s.winner
-      e.notes.push(env.sides[s.winner]+' recover the abandoned '+f.name+' standard'+
+      e.notes.push(env.sideNames(s)[s.winner]+' recover the abandoned '+f.name+' standard'+
         (f.side===s.winner?' (friendly).':' · +50 points after victory.'))
     }
   }

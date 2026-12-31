@@ -34,7 +34,7 @@ function flank() {
 }
 
 test('pp. 43, 77, 83 · preset equips four regiments without changing deployments or legacy saves',()=>{
-  for(const {id} of B.scenarios) {
+  for(const {id} of B.scenarios.filter(layout=>!layout.roster)) {
     const plain=B.start(33,id),s=B.start(33,id,true,true,true,B.magic.defaults,true,true)
     assert.equal(restore(plain).standards,undefined)
     assert.deepEqual(s.standards.map(f=>f.owner),['pike','guard','orc','tusk'])

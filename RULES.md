@@ -1,6 +1,6 @@
 # Battle Report · Third edition rules reference
 
-Page numbers refer to the printed third-edition book. Each topic gives the tabletop rule and the choices used for the Thornford battles.
+Page numbers refer to Warhammer Fantasy Battle Third Edition unless another book is named. Each topic gives the tabletop rule and the choices used in the game.
 
 ## Play a lesson
 
@@ -148,6 +148,16 @@ A bow has range 24″ and Strength 3. BS3 needs 4+ to hit. Subtract one from the
 **In this game**
 
 Choose one target for the volley. We measure each visible shot from base to base after commitment. Long and short shots roll separately. Archers carry hand weapons in melee. Casualties come off the back and then the ends. The optional shot at a leader in a small unit is omitted. Losing a quarter of current strength to missiles in one side’s turn triggers Leadership, even during a charge.
+
+## Crossbows at Bolt Pass
+
+**Printed pages 55, 59, 87, 213**
+
+Warhammer Fantasy Battle Third Edition (pp. 55, 59, 87) gives crossbows 30″ range and Strength 4. At 15″ or less, subtract 1 from the armour roll. Beyond 15″, subtract 1 from the hit roll instead. A crossbow unit cannot move and shoot in one turn. Turning, changing frontage and reserve movement count. To stand and shoot, it must have neither moved nor fired in its previous turn. The usual distance and Leadership tests still apply.
+
+**In this game**
+
+Warhammer Armies gives Orc Boyz with light armour and shields 8½ points each (p. 93) and Dwarf Crossbowmen with light armour 13 each (p. 105). Hold both lines still and shoot straight ahead. Compare the western and eastern volleys in the report. We check penetration per file. Firing rules out a reserve move. This six-turn drill uses two detachments and omits Dwarf hatred (core rules p. 213) and Orc animosity.
 
 ## Shooting into combat
 

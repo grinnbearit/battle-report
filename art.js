@@ -61,6 +61,7 @@ const devices={
   axe:'<path d="M-1-8v1q-3 1-5-1-3 5 0 9 2-3 5-3V9h2V-2q3 0 5 3 3-4 0-9-2 2-5 1v-1Z"/>',
   boar:'<path fill-rule="evenodd" d="M-8-9l5 3 3-2 3 2 5-3-1 6-2 1 1 5 4-3Q10 6 4 6L2 9h-4l-2-3Q-10 6-10 0l4 3 1-5-2-1ZM-5-2l3 1v2Zm10 0L2-1v2ZM-3 4l1 3h4l1-3Z"/>',
   horse:'<path d="m-3-8 3 2q8 0 8 12H-4q5-4 4-7l-5 4-3-2 5-7Zm1 4a1 1 0 1 0 0 2 1 1 0 0 0 0-2M-5 7H9v2H-5Z" fill-rule="evenodd"/>',
+  crossbow:'<path d="M-1.6-5H1.6V9H-1.6ZM-3-5 0-10 3-5Z"/><path d="M-9 1Q0-9 9 1L0 5Z" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linejoin="round"/>',
   bow:'<path d="M-7-6Q4-5 6 7ZM-7 7 7-7M3-7h4v4" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round"/>'
 }
 // Keep the animal upright and the heraldry inside a double-depth base.
@@ -89,6 +90,22 @@ function engineCounter(u,w,h) {
     <g color="#fff0c8" transform="translate(0 -5) scale(${Math.min(w/26,(h-13)/24)})">${engineDevice(u.engine)}</g>
     ${crew}${u.disabled?'<path d="M-14-16 14 13M14-16-14 13" stroke="#f7a060" stroke-width="5"/>':''}`
 }
+// A carved helmet and braided beard for the Dwarf regiments.
+const dwarfPortrait=`<div class="portrait engine-art"><svg viewBox="0 0 96 96" aria-hidden="true">
+  <path fill="#253e52" d="M0 0H96V96H0Z"/>
+  <g stroke="#201d1a" stroke-width="2.4" stroke-linejoin="round">
+    <path fill="#a77444" d="M0 96V76L20 60H76L96 76V96"/>
+    <path fill="#c3b094" d="M18 40H78L74 72 59 88 48 95 37 88 22 72Z"/>
+    <path fill="#c08250" d="M26 32H70V50L58 58H38L26 50Z"/>
+    <path fill="#899091" d="M18 43Q16 9 48 6Q80 9 78 43L69 62 66 37H30L27 62Z"/>
+    <path fill="#d8ae61" d="M17 28H79V38H54L53 50 48 54 43 50 42 38H17ZM41 28V6L48 2 55 6V28Z"/>
+    <path fill="#344554" d="M48 12L53 20 48 28 43 20Z"/>
+    <path fill="#f4e1b6" d="M32 41L42 44 37 46ZM64 41L54 44 59 46Z"/>
+    <path fill="#ebd5ad" d="M48 53Q37 45 20 66L37 64 48 58 59 64 76 66Q59 45 48 53Z"/>
+    <path fill="none" d="M29 67L38 80 36 65 48 88 60 65 58 80 67 67M43 66L48 70 53 66"/>
+    <path fill="#dcaf5e" d="M39 78H57L55 86H41Z"/>
+  </g></svg></div>`
+
 function enginePortrait(key) {
   const wheel=(x,y,r)=>`<g transform="translate(${x} ${y})"><circle r="${r}" fill="#e9d5aa" stroke-width="4"/>
     ${Array.from({length:6},(_,i)=>`<path transform="rotate(${30*i})" d="M-${r} 0H${r}" stroke-width="1.5"/>`).join('')}

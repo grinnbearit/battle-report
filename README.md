@@ -4,9 +4,24 @@
 
 ![The Alderheim cannon sights along the Black Tusks](artillery-preview.jpg)
 
-Open [index.html](index.html) directly in your browser. It runs offline. The computer controls the Red Fang Clan by default. **New battle** also offers two players on one device. The browser remembers the most recent battle where local storage is available. New battle replaces only this scenario’s save.
+Open [index.html](index.html) directly in your browser. It runs offline. The computer controls the orcs by default. **New battle** also offers two players on one device. The browser remembers the most recent battle where local storage is available. New battle replaces only this scenario’s save.
 
 The [original prototype](prototype.html) and its [notes](PROTOTYPE.md) remain available with a separate save.
+
+## Bolt Pass
+
+Choose **New battle → [Bolt Pass](index.html?battle=crossbows)** for a six-turn game with its own save. The Dwarfs act first. You can command both armies or play against the computer.
+
+| Force | Formation | Equipment | Points |
+| --- | --- | --- | ---: |
+| Dwarf Crossbowmen | Two units of 10, each with 7 in front and 3 behind | Crossbows, hand weapons, light armour | 20 × 13 = 260 |
+| Orc Boyz | Two blocks of 5 files and 3 ranks | Hand weapons, light armour, shields | 30 × 8½ = 255 |
+
+Choose **Finish declarations**, then **End movement**. Fire Crossbows West at Boyz West and Crossbows East at Boyz East. Open each shot in the battle log. The western lines start 14″ apart, so the Dwarfs hit on 4+ and the Orcs save on 6+. At 16″ in the east, the Dwarfs hit on 5+ and the Orcs save on 5+. Both volleys wound on 4+.
+
+Once the Boyz close in, try holding fire. Crossbows can only stand and shoot if they neither moved nor fired during their previous turn. A change of frontage counts as movement. A volley also prevents movement in reserves.
+
+These are fixed detachments. The drill omits Dwarf hatred and Orc animosity. See *Warhammer Armies* pp. 93 and 105 for the units and *Warhammer Fantasy Battle Third Edition* pp. 55, 59, 87 and 213 for armour, charge reactions, crossbows and Dwarfs.
 
 ## Learn the rules
 
@@ -18,7 +33,7 @@ In [Hold the line](https://grinnbearit.github.io/battle-report/#lesson=standard)
 
 ## Fight for the colours
 
-Play [Seize the colours](https://grinnbearit.github.io/battle-report/#lesson=colours) for a six-step capture drill. In **New battle**, tick **Fight for the colours** to give each army two infantry standards. It starts unchecked. Both deployments use their usual formations and save slots.
+Play [Seize the colours](https://grinnbearit.github.io/battle-report/#lesson=colours) for a six-step capture drill. In **New battle**, tick **Fight for the colours** to give each army two infantry standards. It starts unchecked. Thornford and Flank attack use their usual formations and save slots.
 
 Try [Flank Attack](https://grinnbearit.github.io/battle-report/?battle=flank). Send the Swordsmen into the Orc Warriors’ flank. If the orcs hold their nerve, look for the two gold flags on the human side. Can you keep both bonuses while bringing down the orc standard?
 
@@ -29,7 +44,7 @@ Try [Flank Attack](https://grinnbearit.github.io/battle-report/?battle=flank). S
 
 ## Fire a war machine
 
-Choose **New battle** in either deployment for a three-crew human Cannon and an orc Stone Thrower. Existing saves retain their original rosters. In **Shooting**, select a machine, tap a point on the board or choose a unit centre, then confirm the shot. The report records the line or impact circle, the dice and the casualties.
+Choose **New battle** in Thornford or Flank attack for a three-crew human Cannon and an orc Stone Thrower. Existing saves retain their original rosters. In **Shooting**, select a machine, tap a point on the board or choose a unit centre, then confirm the shot. The report records the line or impact circle, the dice and the casualties.
 
 - [Through the ranks](https://grinnbearit.github.io/battle-report/#lesson=cannon) demonstrates the cannon’s 48″ line. It inflicts two hits per rank up to six ranks. Check the whole line for friendly troops.
 - [A hot barrel](https://grinnbearit.github.io/battle-report/#lesson=heat) shows the risk of repeated fire. Skip a turn to cool.
@@ -41,7 +56,7 @@ Choose **New battle** in either deployment for a three-crew human Cannon and an 
 
 ![Elsa Stern prepares to cast from the front rank of the Swordsmen](magic-preview.jpg)
 
-Choose **New battle** to field the wizards in either deployment. Earlier saves retain their original armies. Open **Prepare spells** before starting to choose three different spells per wizard. Each gold star marks a wizard. Elsa Stern joins the Swordsmen with Fire Ball, Enthuse and Dispirit. Murg Ashfang joins the Black Tusks with Fire Ball, Hammerhand and Leg Breaking. Both can also prepare Aura of Resistance and Cure Light Injury.
+Choose **New battle** to field the wizards in Thornford or Flank attack. Earlier saves retain their original armies. Open **Prepare spells** before starting to choose three different spells per wizard. Each gold star marks a wizard. Elsa Stern joins the Swordsmen with Fire Ball, Enthuse and Dispirit. Murg Ashfang joins the Black Tusks with Fire Ball, Hammerhand and Leg Breaking. Both can also prepare Aura of Resistance and Cure Light Injury.
 
 1. [A first Fire Ball](https://grinnbearit.github.io/battle-report/#lesson=fireball) shows the Magic phase between Reserves and Rallying. Choose a spell and a target, then inspect the log for the casting roll, range and damage.
 2. [A contest of wills](https://grinnbearit.github.io/battle-report/#lesson=resist) lets both players commit extra points before a magic save. The game reveals both bids when the defender rolls.
@@ -52,7 +67,7 @@ Choose **New battle** to field the wizards in either deployment. Earlier saves r
 
 ![Gruk can answer a challenge for the Orc Warriors’ officer](heroes-preview.jpg)
 
-Choose **New battle** for the generals on either deployment. Earlier saves retain their rosters and combat sequence. Try a tutorial chapter to keep your current report.
+Choose **New battle** for the generals in Thornford or Flank attack. Earlier saves retain their rosters and combat sequence. Try a tutorial chapter to keep your current report.
 
 1. [Change of guard](https://grinnbearit.github.io/battle-report/#lesson=command) shows how to leave one regiment and join another. At Thornford, select **Spearmen → Hero orders** before declaring charges. Choose **Leave unit**, finish declarations, then select Konrad and choose **Join Archers** during movement. The crown moves with the general. A gold weapon marks the unit’s own officer.
 2. [A clash of generals](https://grinnbearit.github.io/battle-report/#lesson=duel) gives both heroes command. Select **Begin combat** to issue challenges. In an ordinary battle, pass the officer’s opportunity if you want the attached hero to issue the challenge. Inspect the combat log for separate attacks, saves and wounds.
@@ -94,9 +109,9 @@ To retry, use **New battle** from within Flank attack. The scenario link switche
 
 The ruler and scale are available in the report once the game ends. During play you commit before measuring. Use the four-corners button to toggle a proportional board, and the grid icon to see terrain bounds. Click a log entry at any time to inspect previous positions without rerolling the dice.
 
-## Scenario and references
+## Thornford and Flank attack
 
-Both deployments are original. Page references are the **printed** page numbers of the supplied third-edition book. Neither the scan nor extracted pages are bundled.
+These two deployments share a roster. Page references use the **printed** page numbers of *Warhammer Fantasy Battle Third Edition*. Neither the scan nor extracted pages are bundled.
 
 | Regiment | Models | Equipment | Points |
 | --- | ---: | --- | ---: |
@@ -155,6 +170,6 @@ The 36″ × 24″ field, deployment and human first turn are scenario choices. 
 
 The [architecture guide](ARCHITECTURE.md) follows an order from the UI through the engine and into the saved battle report. The [implementation index](COVERAGE.md) links each rules topic to printed pages, code, tests and playable chapters.
 
-Run `node --test` with Node 22 or later. Use `node tools/simulate.js 300` for 600 seeded battles and [the browser checks](ARCHITECTURE.md#optional-browser-checks) for the full tutorial and saves. Edit [field-guide.js](field-guide.js) and run `node export-rules.js` to refresh the reference and index.
+Run `node --test` with Node 22 or later. Use `node tools/simulate.js 300` for 900 seeded battles and [the browser checks](ARCHITECTURE.md#optional-browser-checks) for the full tutorial and saves. Edit [field-guide.js](field-guide.js) and run `node export-rules.js` to refresh the reference and index.
 
 GitHub Pages serves the repository root on every push to `main`. The game needs no build step or server. The hosted and offline games keep separate browser saves.

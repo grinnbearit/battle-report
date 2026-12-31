@@ -16,6 +16,7 @@ function createMorale(env) {
   const nearestEdge=u=>[u.y,width-u.x,height-u.y,u.x]
     .map((d,i)=>({d,a:i*90})).sort((a,b)=>a.d-b.d)[0].a
   function flee(s,u,a,e,pursuers=[],secondHack) {
+    if(u.side===s.side && env.edition.weapons[u.weapon]?.stationary) u.shifted=round(s)
     const origin={...u}
     u.a=wrap(a)
     let distance=0,spent=0
@@ -199,6 +200,7 @@ function createMorale(env) {
         u.routing=false
         u.rallied=s.turn
         u.a=wrap(u.a+180)
+        if(env.edition.weapons[u.weapon]?.stationary) u.shifted=round(s)
         e.notes.push(u.name+' re-form facing the enemy.')
       }
     }

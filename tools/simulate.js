@@ -74,7 +74,7 @@ module.exports={simulate}
 if(require.main===module) {
   const standards=process.argv.includes('--standards')
   const [count='100',first='0',only]=process.argv.slice(2).filter(v=>v!=='--standards')
-  const ids=B.scenarios.map(s=>s.id)
+  const ids=B.scenarios.filter(s=>!standards || !s.roster).map(s=>s.id)
   const scenarios=only?[only]:ids
   if(!Number.isSafeInteger(+count) || +count<1 || !Number.isSafeInteger(+first) || +first<0 ||
     !Number.isSafeInteger(+count + +first) || (only && !ids.includes(only))) {

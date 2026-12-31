@@ -137,8 +137,8 @@
  * @property {'cannon' | 'stone'} [engine]
  * @property {number} [heat]
  * @property {string} [disabled]
- * @property {number} [lastShot]
- * @property {number} [shifted]
+ * @property {number} [lastShot] Side-turn of an engine discharge or ordinary crossbow volley.
+ * @property {number} [shifted] Side-turn of an engine or crossbow move or manoeuvre.
  */
 
 /**
@@ -178,7 +178,7 @@
 
 /**
  * @typedef {Object} Scenario
- * @property {'field' | 'flank'} id
+ * @property {'field' | 'flank' | 'crossbows'} id
  * @property {string} name
  * @property {number} turnLimit
  * @property {string} saveKey
@@ -186,7 +186,9 @@
  * @property {string} description
  * @property {string} deployment
  * @property {string} opening
- * @property {(units: {pike: Unit, guard: Unit, orc: Unit, tusk: Unit, bow: Unit | false, redbow: Unit | false}, mounted: boolean, books: string[][] | null) => void} place
+ * @property {[string, string]} [sides]
+ * @property {() => Unit[]} [roster] Fixed forces with their own deployment.
+ * @property {(units: {pike: Unit, guard: Unit, orc: Unit, tusk: Unit, bow: Unit | false, redbow: Unit | false}, mounted: boolean, books: string[][] | null) => void} [place]
  */
 
 /**

@@ -5,7 +5,8 @@ const B=require('../infantry')
 test('deployment links resolve to the original names and independent save keys',()=>{
   assert.deepEqual(B.scenarios.map(({id,name,href,saveKey})=>[id,name,href,saveKey]),[
     ['field','Thornford','index.html','thornford-3e-v1'],
-    ['flank','Flank attack','index.html?battle=flank','thornford-flank-v1']
+    ['flank','Flank attack','index.html?battle=flank','thornford-flank-v1'],
+    ['crossbows','Bolt Pass','index.html?battle=crossbows','bolt-pass-3e-v1']
   ])
   for(const scenario of B.scenarios) {
     const url=new URL(scenario.href,'file:///index.html')

@@ -3,7 +3,7 @@ const {readFileSync,writeFileSync}=require('node:fs')
 const {join}=require('node:path')
 const {chapters,rules}=require('./field-guide')
 const lines=['# Battle Report · Third edition rules reference','',
-  'Page numbers refer to the printed third-edition book. Each topic gives the tabletop rule and the choices used for the Thornford battles.','',
+  'Page numbers refer to Warhammer Fantasy Battle Third Edition unless another book is named. Each topic gives the tabletop rule and the choices used in the game.','',
   '## Play a lesson','']
 for(const [i,c] of chapters.entries()) lines.push((i+1)+'. ['+c.title+'](index.html#lesson='+c.id+') — '+c.summary)
 for(const r of rules) {
@@ -25,6 +25,7 @@ const coverage={
   reaction:['movement.respond','shooting'],
   sight:['geometry.lane','shooting'],
   shoot:['shooting.volley','shooting'],
+  crossbows:['shooting.missileRestriction','crossbows'],
   risk:['shooting.volley','shooting'],
   flank:['movement.faceOf','engagements'],
   fight:['combat.combat','infantry'],

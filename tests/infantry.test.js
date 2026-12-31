@@ -151,7 +151,7 @@ test('p. 61 · equal initiative without a tie breaker is simultaneous',()=>{
 })
 test('computer games terminate with legal formations, contacts and pursuits',()=>{
   const {simulate}=require('../tools/simulate')
-  for(const scenario of ['field','flank']) for(let seed=0;seed<100;seed++) simulate(seed,scenario)
+  for(const {id} of B.scenarios) for(let seed=0;seed<100;seed++) simulate(seed,id)
 })
 test('pp. 64–65 · equal result holds, winning a round allows immediate expansion',()=>{
   const draw=engaged()
