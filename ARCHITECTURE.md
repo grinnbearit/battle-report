@@ -31,6 +31,7 @@ console.log(B.phases[result.state.phase], result.entry.message)
 | [formation.js](formation.js) | Weapon and mount attack profiles, ranks, fighting-edge allocation and rank closure |
 | [movement.js](movement.js) | Wheel and travel costs, manoeuvres, charge paths, declarations and charge reactions |
 | [morale.js](morale.js) | Panic, rout, fleeing, free hacks, pursuit and rallying |
+| [animosity.js](animosity.js) | Orc turn-start checks, compulsory movement, friendly combat and intervention |
 | [psychology.js](psychology.js) | Dwarf hatred, compulsory targets, Cool checks and combat modifiers |
 | [shooting.js](shooting.js) | Bow and crossbow sight, eligible files, reaction volleys and shooting into combat |
 | [combat.js](combat.js) | Challenges, strike resolution, attack order, connected engagements, push-backs and results |
@@ -55,6 +56,12 @@ Keep DOM access in the UI. The [original prototype](prototype.html) has separate
 - `Infantry.scenarioFor(id)` resolves the `battle` query parameter and defaults to Thornford. Keep `Infantry.scenarios` in menu order and store only the ID in `s.scenario`. Place formations before attaching heroes so extra ranks preserve the front edge. [Scenario tests](tests/scenarios.test.js) cover both full and earlier deployments.
 - Replay derives the highlighted unit from the current record. The live selection and aim stay in memory. Entering a lesson pauses the battle, including any replay position, until tutorial exit.
 - Local storage holds `{records, computer}` under `thornford-3e-v1`, `thornford-flank-v1` and `bolt-pass-3e-v1`. Run `upgrade` on every restored snapshot. Preserve the roster of an older battle when adding a unit. `changeLesson` pauses the battle and `save` skips lessons. Only completion IDs go in `thornford-lessons-v1`.
+
+### Orc animosity (R7b)
+
+The tenth `start` argument, `withAnimosity`, enables `s.animosity` only in Bolt Pass. Omission keeps it off, including for saves with hatred enabled. [Animosity](animosity.js) rolls after turn-start panic and saves compulsory orders in `s.quarrel` until movement begins. Both rolls use the same position.
+
+Only the pair in `s.brawl` may have friendly contacts. Keep ownership unchanged and score by regiment. A pending `brawl` uses the Orc player's `fight` order in either combat phase. [Formation](formation.js) excludes the leaders from attack counts. [Combat](combat.js) resolves ordinary blows, then animosity handles the winner's Leadership test. A Dwarf approach ends the brawl and stamps the current side-turn on both regiments. A rout from the brawl carries `brawlRout` until the first eligible rally. See [animosity tests](tests/animosity.test.js).
 
 ### Dwarf hatred (R7a)
 
@@ -134,10 +141,12 @@ node export-rules.js --check
 node tools/simulate.js 300
 node tools/simulate.js 300 --standards
 node tools/simulate.js 300 --hatred
+node tools/simulate.js 300 --animosity
+node tools/simulate.js 300 --hatred --animosity
 node tools/simulate.js 1 42 flank
 ```
 
-The normal suite plays seeds 0–99 in all three deployments. The longer command plays 300 seeds per deployment. The standards run covers Thornford and Flank attack. The hatred run covers Bolt Pass. The simulator checks termination, field bounds, overlap, reciprocal fighting edges and pursuit after each order. Failures include a command to replay the seed. The last example plays only seed 42 in the flank scenario.
+The normal suite plays seeds 0–99 in all three deployments. The longer command plays 300 seeds per deployment. The standards run covers Thornford and Flank attack. The three faction runs cover Bolt Pass with each rule separately and both together. The simulator checks termination, field bounds, overlap, reciprocal fighting edges and pursuit after each order. Failures include a command to replay the seed. The last example plays only seed 42 in the flank scenario.
 
 ### Optional browser checks
 

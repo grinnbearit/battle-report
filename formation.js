@@ -135,7 +135,21 @@ function createFormation({edition,eps,sin,cos,offset,proj,extent,depthOf,obstruc
       }
     }
   }
-  const allocations=(s,u)=>assign(u,opponents(s,u))
+  function allocations(s,u) {
+    const groups=assign(u,opponents(s,u))
+    // Leaders step out of animosity fights (p. 206). Keep the occupied
+    // footprint, but exclude their blows and frontage from both UI and combat.
+    if(s.brawl?.includes(u.id) && officer(u)) for(const g of groups) {
+      g.leader=false
+      const i=g.bases.indexOf(centre(u))
+      if(i<0) continue
+      g.bases.splice(i,1)
+      g.front--
+      g.count--
+      g.total--
+    }
+    return groups
+  }
   const fighters=(u,v)=>assign(u,[v])[0]
   return {toHit,toDamage,initiative,profile,rankBonus,edgeBases,canDefendBoth,closeRanks,allocations,
     fighters}

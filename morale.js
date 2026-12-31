@@ -98,8 +98,9 @@ function createMorale(env) {
     // Test nearby troops at the original position, before any flight (p. 73).
     const mark=u=>{env.artillery.abandon(s,e,u);u.routing=true;u.broke=round(s);u.done=true}
     broken.forEach(mark)
+    if(s.brawl) env.animosity.intervene(s,e)
     for(const u of broken) {
-      if(!engaged(u)) continue
+      if(!engaged(u) || u.brawlRout) continue
       for(const friend of own(s,u.side)) {
         if(friend.routing || friend.pursuing || gap(u,friend)>12) continue
         if(!test(s,e,friend,'panic','cl',friend.n>=4*u.n?1:0)) {
@@ -121,7 +122,8 @@ function createMorale(env) {
       for(const u of foes) {
         const g=attacks.get(u.id).find(g=>g.id===v.id)
         const hero=g.bases.slice(0,g.front).includes(heroSlot(u))
-        const count=g.front-Number(hero && u.refusedHack===round(s)),mounts=g.mountBases.length
+        const standAside=v.brawlRout && u.leader && g.bases.slice(0,g.front).includes(env.centre(u))
+        const count=g.front-Number(standAside || hero && u.refusedHack===round(s)),mounts=g.mountBases.length
         disconnect(u,v)
         u.done=true
         if(u.routing) continue
@@ -199,9 +201,14 @@ function createMorale(env) {
       const support=own(s).filter(f=>f!==u && !f.routing && f.n>=5)
       const closest=Math.min(...enemies(s,u).map(v=>gap(u,v)))
       if(u.broke===round(s) || u.n<u.max/4 || !support.some(f=>gap(u,f)<closest) ||
-        enemies(s,u).some(v=>v.pursuing===u.id)) {
+        live(s).some(v=>v.pursuing===u.id)) {
         e.notes.push(u.name+' cannot rally this turn (p. 68).')
-      } else if(test(s,e,u,'rally')) {
+      } else if(u.brawlRout || test(s,e,u,'rally')) {
+        if(u.brawlRout) {
+          e.animosity=true
+          e.notes.push(u.name+' rally automatically after an animosity rout (p. 206).')
+          delete u.brawlRout
+        }
         u.routing=false
         u.rallied=s.turn
         u.a=wrap(u.a+180)

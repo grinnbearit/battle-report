@@ -39,10 +39,13 @@ const FieldGuide=(()=>{
       'Choose one target for the volley. We measure each visible shot from base to base after commitment. Long and short shots roll separately. Archers carry hand weapons in melee. Casualties come off the back and then the ends. The optional shot at a leader in a small unit is omitted. Losing a quarter of current strength to missiles in one side’s turn triggers Leadership, even during a charge.'],
     ['crossbows','Crossbows at Bolt Pass','55, 59, 87, 213',
       'Warhammer Fantasy Battle Third Edition (pp. 55, 59, 87) gives crossbows 30″ range and Strength 4. At 15″ or less, subtract 1 from the armour roll. Beyond 15″, subtract 1 from the hit roll instead. A crossbow unit cannot move and shoot in one turn. Turning, changing frontage and reserve movement count. To stand and shoot, it must have neither moved nor fired in its previous turn. The usual distance and Leadership tests still apply.',
-      'Warhammer Armies gives Orc Boyz with light armour and shields 8½ points each (p. 93) and Dwarf Crossbowmen with light armour 13 each (p. 105). Hold both lines still and shoot straight ahead. Compare the western and eastern volleys in the report. We check penetration per file. Firing rules out a reserve move. Dwarf hatred is optional. Orc animosity is omitted.'],
+      'Warhammer Armies gives Orc Boyz with light armour and shields 8½ points each (p. 93) and Dwarf Crossbowmen with light armour 13 each (p. 105). Hold both lines still and shoot straight ahead. Compare the western and eastern volleys in the report. We check penetration per file. Firing rules out a reserve move. Dwarf hatred and Orc animosity can be enabled separately or together.'],
     ['hatred','Dwarf hatred','71–73, 213, 293, 296',
       'Dwarfs hate goblinoids, including Orcs. To resist charging when possible, roll 2D6 equal to or below Cool. If unable to charge, test to withhold a possible shot. Failure forces an attack on the nearest eligible hated enemy. Choose between ties. Regardless of any test, hatred adds 1 to melee hit rolls and 1 to Leadership for a rout test when pushed back by the hated foe. Pursue a routing hated enemy (Warhammer Fantasy Battle Third Edition, pp. 71–73, 213, 293, 296).',
       'In Bolt Pass, tick Faction psychology under New battle. Finish declarations or end shooting to hold back. We test each idle regiment in roster order after that commitment. A voluntary attack on Orcs counts even if the estimate proves short. We check the charge path before reactions and require at least one file in range for a shot. Measure nearest by the gap between units. We test shooting separately after a resisted charge if a shot is still possible. Turning or moving can rule out a volley. A forced shot into melee still needs confirmation. Hatred does not compel reaction fire or modify missile rout, panic or rally tests. Mixed enemy formations are outside this preset.'],
+    ['animosity','Orc animosity','205–206, 229, 293, 295–296',
+      'At the start of the Orc turn, test each eligible unit once against the nearest friendly goblinoid within 12″. Skip the test in combat, with an enemy within 12″ or charge reach, or a hated enemy in sight. Roll a D6, subtract the leader’s Leadership bonus and add 1 each for a different race, no visible enemy, and a rival at least partly ahead of the front rank within charge reach. On 5 or less act normally. On 6, Boyz without missiles approach to 1″ if possible and trade insults. Neither unit can move in reserves. On 7 or more they charge if able, otherwise they approach and jeer. In the fight, leaders stand aside. After a win, passing Leadership stops follow-up and the loser falls back without testing for rout. Otherwise resolve the fight normally. An enemy approaching within 12″ or charge reach, or a hated enemy appearing in sight, ends the fight. The troops automatically rout if pushed back by an enemy that turn. A unit routed by animosity passes its first eligible rally test (Warhammer Fantasy Battle Third Edition, pp. 205–206, 229, 293, 295–296).',
+      'In Bolt Pass, tick Orc animosity under New battle. The Boyz start 8.08″ apart. They have 7″ charge reach, no missiles, no leader bonus and no hated enemy. We check both rolls after panic, using the opening positions and normal charge sight for visibility. Routing, pursuing and engaged regiments sit out as testers and rivals. A possible charge takes priority over insults. If both charge, the first in roster order charges and the other stands. We move jeering units in roster order before ordinary moves, trying a simple turn or wheel and a straight advance. A passing rival can still make an ordinary move. Dwarf shots into a brawl scatter between the Boyz without risking friendly fire. Both sides fight each combat phase until separated. The winner always tries to stop the fight. The printed rules leave simultaneous failures and the precise approach path open.'],
     ['risk','Shooting into combat','56, 64',
       'Firing into a melee risks hitting your own troops. Roll to hit before assigning each hit among the units involved. With two comparable units, a D6 splits the risk equally.',
       'Confirm the risk before firing. The game includes every connected regiment, then rolls damage and saves against whoever was struck. The computer avoids this risk unless compelled by hatred. We divide hits equally unless a unit is at least twice the size of the smallest, then use whole multiples of that size as weights.'],
@@ -244,9 +247,23 @@ const FieldGuide=(()=>{
       step('Try to save the eastern volley for a charge reaction. Ending shooting without firing tests Cool again, this time for Crossbows East.','Hold fire','end'),
       step('East rolled 9 and holds fire. In the west, hatred adds 1 to hit even without a failed test. With the charge bonus as well, the Dwarfs hit on 2+ instead of 3+.','Resolve combat','fight','boltsWest'),
       step('Four Boyz fall and the survivors rout. The Dwarfs cannot try to restrain pursuit against their hated foe.','Pursue','pursue','boltsWest')],
-      'The western line has left its post. The eastern line kept its bolts ready. Open the report to compare the failed charge restraint with the successful test to hold fire.']
+      'The western line has left its post. The eastern line kept its bolts ready. Open the report to compare the failed charge restraint with the successful test to hold fire.'],
+    ['quarrel','Trouble in the ranks','animosity','fight','See how a friendly charge can break the Orc advance.',[
+      step('The Dwarfs have finished their turn. The Boyz face each other just over 4″ apart, with the enemy more than 12″ away. Start the Orc turn.','Test animosity','end'),
+      step('West rolled 6. East is in front and within 7″, adding 1. The total of 7 forces a charge. East rolled 1 and stands.','Finish declarations','end'),
+      step('The Boyz are fighting each other. No one can advance on the Dwarf line.','End movement','end'),
+      step('The leaders stand aside, leaving four blows each. Look for the charge point and the winner’s Leadership test in the report.','Resolve brawl','fight','boyzWest')],
+      'All eight blows missed. West won 3–2 on the charge and rolled 7 against Leadership 7. East falls back 2″ without a rout test. Neither regiment can make a reserve move.']
   ].map(([id,title,topic,glyph,summary,steps,result])=>({id,title,topic,glyph,summary,steps,result}))
   function setup(B,id) {
+    if(id==='quarrel') {
+      const s=B.start(7,'crossbows',false,false,false,null,false,false,false,true)
+      s.phase=B.PHASE.RALLY
+      Object.assign(B.unit(s,'boyzWest'),{x:10,y:4,a:90})
+      Object.assign(B.unit(s,'boyzEast'),{x:17,y:4,a:-90})
+      s.dice=[6,1,...Array(8).fill(1),3,4]
+      return s
+    }
     if(id==='grudge') {
       const s=B.start(7,'crossbows',false,false,false,null,false,false,true)
       B.unit(s,'boyzWest').y+=9

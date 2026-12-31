@@ -202,6 +202,19 @@ test('pp. 67–70, 73 · failed panic breaks immediately and both victors get th
   assert.equal(get(result.state,'guard').pursuing,'orc')
   assert.ok(Math.abs(get(result.state,'orc').y-4)<1e-8)
 })
+test('pp. 67–70 · ordinary pursuit keeps all five attacks on the next turn',()=>{
+  const s=B.start(7,'crossbows')
+  const u=get(s,'boyzWest'),v=get(s,'boltsWest')
+  s.side=1
+  s.phase=B.PHASE.SHOOT
+  u.pursuing=v.id
+  Object.assign(v,{routing:true,broke:0,a:u.a,y:u.y+(u.h+v.h)/2})
+  s.dice=ones(5)
+  const {entry,state}=B.play(s,{kind:'end'})
+  assert.match(entry.notes.join(' '),/5 automatic hits/)
+  assert.deepEqual(entry.rolls[0].rolls,ones(5))
+  assert.deepEqual(state.dice,[])
+})
 test('p. 70 · when only one opponent breaks, the winner hacks, stays and follows the other',()=>{
   const s=held()
   Object.assign(get(s,'guard'),{unformed:true,charged:false})

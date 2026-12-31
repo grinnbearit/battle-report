@@ -13,13 +13,14 @@ function createMovement(env) {
     return {...u,...offset(offset(anchor,-radius,a+90),-u.h/2,a),a}
   }
   // Sample the swept footprint, then bisect the last step at the stopping boundary.
-  function travel(s,u,d,kind,budget,clearance,except=null,zones=[]) {
+  function travel(s,u,d,kind,budget,clearance,except=null,zones=[],rival=null) {
     const rotation=['wheel','backWheel','pivot'].includes(kind)
     const cost=rotation?Math.abs(d)*rad*u.w*(kind==='pivot'?.5:1):Math.abs(d)
     const multiplier=['back','backWheel','pivot'].includes(kind)?2:1
     const at=t=>rotation?wheel(u,d*t,kind):{...u,...offset(u,d*t)}
     let used=0,t=0,current=u,stop=''
     const blocked=p=>obstruction(s,p,clearance,except) ||
+      (rival && gap(p,rival)<1-eps?'rival within 1″':'') ||
       (zones.some(zone=>overlaps(p,zone))?'protected 4″ zone':'')
     const steps=Math.max(1,Math.ceil(cost*24),rotation?Math.ceil(Math.abs(d)*1.5):1)
     for(let i=1;i<=steps;i++) {
@@ -256,10 +257,11 @@ function createMovement(env) {
       u.done=!!(u.done || engaged(u) || u.unformed || u.routing || u.pursuing)
       u.spent=u.man=0
       if(u.routing && u.broke<round(s)) {
-        const chasers=enemies(s,u).filter(f=>f.pursuing===u.id)
+        const chasers=live(s).filter(f=>f.pursuing===u.id)
         env.flee(s,u,chasers.length?u.a:env.nearestEdge(u),e,chasers)
       }
     }
+    env.animosity.move(s,e)
     e.message ||= sideNames(s)[s.side]+' begin movement.'
   }
   function nextDeclaration(s,e) {
@@ -345,7 +347,7 @@ function createMovement(env) {
     if(!env.shots(s,u,v).length) return 'No clear shot in the forward arc. Turning prevents fire.'
     return ''
   }
-  return {remaining,wheel,travel,manoeuvre,targets,edgeName,protectedZones,faceOf,chargePath,canCharge,
+  return {remaining,wheel,travel,manoeuvre,visible,targets,edgeName,protectedZones,faceOf,chargePath,canCharge,
     charge,startMoves,nextDeclaration,respond,redirect,fireRestriction}
 }
 if(typeof module!=='undefined') module.exports=createMovement

@@ -114,6 +114,8 @@
  * @property {boolean} [pushed]
  * @property {boolean} [yielded]
  * @property {boolean} [evaded]
+ * @property {number} [interrupted] Side-turn when an enemy interrupted an animosity fight.
+ * @property {boolean} [brawlRout] Automatically pass the next eligible rally test.
  * @property {boolean} [noReserve]
  * @property {boolean} [reserve]
  * @property {number} [reserveTravel]
@@ -156,7 +158,7 @@
 
 /**
  * @typedef {Object} PendingDecision
- * @property {'hatred' | 'response' | 'redirect' | 'challenge' | 'answer' | 'battleMagic' | 'augment' | 'pursuit' | 'expand' | 'targetFlag' | 'capture' | 'flagFight'} kind
+ * @property {'brawl' | 'hatred' | 'response' | 'redirect' | 'challenge' | 'answer' | 'battleMagic' | 'augment' | 'pursuit' | 'expand' | 'targetFlag' | 'capture' | 'flagFight'} kind
  * @property {string} id
  * @property {0 | 1} side
  * @property {string} [target]
@@ -210,6 +212,9 @@
  * @property {any} [contest]
  * @property {RegimentalStandard[]} [standards] Present only in the optional preset.
  * @property {{claims: FlagClaim[]}} [flagFight] Persists through challenges, attack declarations and magic.
+ * @property {boolean} [animosity] Optional in Bolt Pass. Missing means off.
+ * @property {{charge:string,target:string} | {jeers:string[]}} [quarrel] Compulsory movement to resolve after declarations.
+ * @property {[string,string]} [brawl] Orc attacker and rival in friendly combat.
  * @property {boolean} [hatred] Optional Bolt Pass psychology. Missing means off.
  * @property {boolean} [characters]
  * @property {boolean} [magic]
@@ -246,6 +251,7 @@
  * @property {string} kind
  * @property {string} [id]
  * @property {string} [target]
+ * @property {boolean} [animosity] Cite the animosity rule.
  * @property {boolean} [hatred] Cite the hatred rule for this entry.
  * @property {string} message
  * @property {string[]} notes

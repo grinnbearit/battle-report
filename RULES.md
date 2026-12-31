@@ -29,6 +29,7 @@ Page numbers refer to Warhammer Fantasy Battle Third Edition unless another book
 23. [Over friendly heads](index.html#lesson=blind) — Fire at an unseen point and follow the clock-face scatter.
 24. [Spike the gun](index.html#lesson=spike) — Deny a cannon to charging orcs.
 25. [An old grudge](index.html#lesson=grudge) — Try to keep the Dwarfs in line when Orcs close in.
+26. [Trouble in the ranks](index.html#lesson=quarrel) — See how a friendly charge can break the Orc advance.
 
 ## The turn & measuring
 
@@ -158,7 +159,7 @@ Warhammer Fantasy Battle Third Edition (pp. 55, 59, 87) gives crossbows 30″ ra
 
 **In this game**
 
-Warhammer Armies gives Orc Boyz with light armour and shields 8½ points each (p. 93) and Dwarf Crossbowmen with light armour 13 each (p. 105). Hold both lines still and shoot straight ahead. Compare the western and eastern volleys in the report. We check penetration per file. Firing rules out a reserve move. Dwarf hatred is optional. Orc animosity is omitted.
+Warhammer Armies gives Orc Boyz with light armour and shields 8½ points each (p. 93) and Dwarf Crossbowmen with light armour 13 each (p. 105). Hold both lines still and shoot straight ahead. Compare the western and eastern volleys in the report. We check penetration per file. Firing rules out a reserve move. Dwarf hatred and Orc animosity can be enabled separately or together.
 
 ## Dwarf hatred
 
@@ -169,6 +170,16 @@ Dwarfs hate goblinoids, including Orcs. To resist charging when possible, roll 2
 **In this game**
 
 In Bolt Pass, tick Faction psychology under New battle. Finish declarations or end shooting to hold back. We test each idle regiment in roster order after that commitment. A voluntary attack on Orcs counts even if the estimate proves short. We check the charge path before reactions and require at least one file in range for a shot. Measure nearest by the gap between units. We test shooting separately after a resisted charge if a shot is still possible. Turning or moving can rule out a volley. A forced shot into melee still needs confirmation. Hatred does not compel reaction fire or modify missile rout, panic or rally tests. Mixed enemy formations are outside this preset.
+
+## Orc animosity
+
+**Printed pages 205–206, 229, 293, 295–296**
+
+At the start of the Orc turn, test each eligible unit once against the nearest friendly goblinoid within 12″. Skip the test in combat, with an enemy within 12″ or charge reach, or a hated enemy in sight. Roll a D6, subtract the leader’s Leadership bonus and add 1 each for a different race, no visible enemy, and a rival at least partly ahead of the front rank within charge reach. On 5 or less act normally. On 6, Boyz without missiles approach to 1″ if possible and trade insults. Neither unit can move in reserves. On 7 or more they charge if able, otherwise they approach and jeer. In the fight, leaders stand aside. After a win, passing Leadership stops follow-up and the loser falls back without testing for rout. Otherwise resolve the fight normally. An enemy approaching within 12″ or charge reach, or a hated enemy appearing in sight, ends the fight. The troops automatically rout if pushed back by an enemy that turn. A unit routed by animosity passes its first eligible rally test (Warhammer Fantasy Battle Third Edition, pp. 205–206, 229, 293, 295–296).
+
+**In this game**
+
+In Bolt Pass, tick Orc animosity under New battle. The Boyz start 8.08″ apart. They have 7″ charge reach, no missiles, no leader bonus and no hated enemy. We check both rolls after panic, using the opening positions and normal charge sight for visibility. Routing, pursuing and engaged regiments sit out as testers and rivals. A possible charge takes priority over insults. If both charge, the first in roster order charges and the other stands. We move jeering units in roster order before ordinary moves, trying a simple turn or wheel and a straight advance. A passing rival can still make an ordinary move. Dwarf shots into a brawl scatter between the Boyz without risking friendly fire. Both sides fight each combat phase until separated. The winner always tries to stop the fight. The printed rules leave simultaneous failures and the precise approach path open.
 
 ## Shooting into combat
 

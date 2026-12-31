@@ -11,6 +11,11 @@ function checkPosition(s) {
     const p=B.unit(s,s.pending.id)
     assert.ok(p?.n,'pending references missing or dead unit '+s.pending.id)
   }
+  if(s.brawl) {
+    const [u,v]=s.brawl.map(id=>B.unit(s,id))
+    assert.ok(s.animosity && u?.n && v?.n && u!==v && u.side===1 && v.side===1 &&
+      v.id in u.contacts && u.id in v.contacts,'invalid animosity fight')
+  }
   for(const f of s.standards||[]) {
     const owner=B.unit(s,f.owner)
     assert.equal(B.hasStandard(owner),f.holder===f.owner,'inconsistent standard '+f.owner)
@@ -37,7 +42,8 @@ function checkPosition(s) {
     }
     for(const id of Object.keys(u.contacts)) {
       const v=B.unit(s,id)
-      assert.ok(v?.n && v.side!==u.side && u.id in v.contacts,u.id+' invalid contact '+id)
+      const brawl=s.brawl?.includes(id) && s.brawl.includes(u.id) && u!==v
+      assert.ok(v?.n && (v.side!==u.side || brawl) && u.id in v.contacts,u.id+' invalid contact '+id)
       touching(u,v)
       assert.ok(B.fighters(u,v).front>0,u.id+' cannot fight '+id)
     }
@@ -49,8 +55,8 @@ function checkPosition(s) {
   }
 }
 
-function simulate(seed,scenario,standards=false,hatred=false) {
-  let s=B.start(seed,scenario,true,true,true,B.magic.defaults,true,standards,hatred),steps=0,cmd
+function simulate(seed,scenario,standards=false,hatred=false,animosity=false) {
+  let s=B.start(seed,scenario,true,true,true,B.magic.defaults,true,standards,hatred,animosity),steps=0,cmd
   const maxSteps=Math.max(250,s.turnLimit*45)
   try {
     checkPosition(s)
@@ -65,7 +71,7 @@ function simulate(seed,scenario,standards=false,hatred=false) {
     }
     return steps
   } catch(error) {
-    throw new Error('Run node tools/simulate.js 1 '+seed+' '+scenario+(standards?' --standards':'')+(hatred?' --hatred':'')+
+    throw new Error('Run node tools/simulate.js 1 '+seed+' '+scenario+(standards?' --standards':'')+(hatred?' --hatred':'')+(animosity?' --animosity':'')+
       ' · action '+(steps+1)+' '+JSON.stringify(cmd),{cause:error})
   }
 }
@@ -74,14 +80,15 @@ module.exports={simulate}
 if(require.main===module) {
   const standards=process.argv.includes('--standards')
   const hatred=process.argv.includes('--hatred')
-  const [count='100',first='0',only]=process.argv.slice(2).filter(v=>!['--standards','--hatred'].includes(v))
-  const ids=B.scenarios.filter(s=>(!hatred || s.id==='crossbows') && (!standards || !s.roster)).map(s=>s.id)
+  const animosity=process.argv.includes('--animosity')
+  const [count='100',first='0',only]=process.argv.slice(2).filter(v=>!['--standards','--hatred','--animosity'].includes(v))
+  const ids=B.scenarios.filter(s=>(!hatred && !animosity || s.id==='crossbows') && (!standards || !s.roster)).map(s=>s.id)
   const scenarios=only?[only]:ids
   if(!Number.isSafeInteger(+count) || +count<1 || !Number.isSafeInteger(+first) || +first<0 ||
     !Number.isSafeInteger(+count + +first) || !ids.length || (only && !ids.includes(only))) {
-    throw Error('Usage: node tools/simulate.js [count] [first seed] [scenario] [--standards | --hatred]')
+    throw Error('Usage: node tools/simulate.js [count] [first seed] [scenario] [--standards | --hatred --animosity]')
   }
   let actions=0
-  for(const scenario of scenarios) for(let i=0;i<+count;i++) actions+=simulate(+first+i,scenario,standards,hatred)
+  for(const scenario of scenarios) for(let i=0;i<+count;i++) actions+=simulate(+first+i,scenario,standards,hatred,animosity)
   console.log(count*scenarios.length+' battles, '+actions+' actions checked')
 }

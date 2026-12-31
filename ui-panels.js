@@ -158,6 +158,18 @@ function createPanelsUI(ui) {
         return '<p><strong>'+f.name+'</strong> · '+status+'</p>'
       }).join('')
   }
+  function animosityDetails(s,u) {
+    if(!s.animosity || u.race!=='orc') return ''
+    const q=s.quarrel
+    const text=s.brawl?'Fighting the other Boyz. Leaders stand aside.':
+      u.interrupted===B.round(s)?'Enemy interrupted the brawl. A push-back this turn means rout.':
+      u.brawlRout?'Will pass the first eligible rally test.':
+      q?.charge?(q.charge===u.id?'Must charge the other Boyz.':'Must receive a friendly charge.'):
+      q?.jeers.includes(u.id)?'Must approach the other Boyz. No reserve move.':
+      u.noReserve?'No reserve move this turn.':
+      'Check at the start of the Orc turn if the other Boyz are within 12″ and the Dwarfs are farther away than 12″.'
+    return '<div class="hint">'+button('rule-animosity',icon('book',14)+' Animosity','cite')+' '+text+'</div>'
+  }
   function hatredDetails(s,u) {
     if(!s.hatred || u.race!=='dwarf') return ''
     let text='Melee +1 to hit · Must pursue routing Orcs.'
@@ -191,13 +203,18 @@ function createPanelsUI(ui) {
     else if(u.engine && s.phase===P.SHOOT && ui.eligible(u) && !p) return gunOrders(s,u)
     else if(['augment','battleMagic'].includes(p?.kind) || !p && s.phase===P.MAGIC) return magicOrders(s,u)
     else if(p) {
+      if(p.kind==='brawl') {
+        title='Animosity fight'
+        hint=u.name+' fight '+B.unit(s,p.target).name+'. Both leaders stand aside. The winning unit tests Leadership to halt the fight.'
+        actions=order('fight','Resolve brawl','fight',true)
+      }
       if(p.kind==='hatred') {
         const charge=s.phase===P.CHARGE
         title=charge?'Compulsory charge':'Compulsory shot'
         hint='Cool test failed. '+(p.choices.length>1?'Choose between equally near enemies.':'Hatred forces an attack on the nearest eligible enemy.')
         actions=p.choices.map(id=>{
           const v=B.unit(s,id)
-          const label=charge?'Charge ':B.engaged(v)?'Risk friendly fire · ':'Shoot at '
+          const label=charge?'Charge ':B.friendlyFire(s,v)?'Risk friendly fire · ':'Shoot at '
           return order((charge?'target-':'shoot-')+id,label+v.name,charge?'charge':'shoot',true)
         }).join('')
       }
@@ -300,10 +317,11 @@ function createPanelsUI(ui) {
     } else if(s.phase===P.SHOOT) {
       const targets=B.shotTargets(s,u)
       title='Choose a target'
-      actions=targets.map(v=>order('shoot-'+v.id,v.name+(B.engaged(v)?' · melee':''),'shoot',!B.engaged(v))).join('')
+      actions=targets.map(v=>order('shoot-'+v.id,v.name+(B.engaged(v)?' · melee':''),'shoot',!B.friendlyFire(s,v))).join('')
       actions+=targets.filter(v=>v.hero && !v.solo && B.shots(s,u,v,true).length)
         .map(v=>order('single-'+v.id,'Aim at '+v.hero.name,'shoot')).join('')
-      if(targets.length && u.weapon==='crossbow') hint='At 15″ or less, reduce armour saves by 1. Beyond 15″, take −1 to hit. Firing prevents reserve movement and reaction fire next enemy turn.'
+      if(s.brawl && targets.length) hint='The Boyz are fighting each other. Each hit is shared by lot between their regiments.'
+      else if(targets.length && u.weapon==='crossbow') hint='At 15″ or less, reduce armour saves by 1. Beyond 15″, take −1 to hit. Firing prevents reserve movement and reaction fire next enemy turn.'
       else hint=targets.length?((u.spent>0 || u.man?'Moved · −1 to hit. ':'')+'Estimate range before firing. Over 12″ gives −1. Shots beyond 24″ miss.'):'No clear line of sight in the 90° arc. End shooting to continue.'
     } else if(s.phase===P.COMBAT) {
       title='Hand-to-hand'
@@ -386,7 +404,8 @@ function createPanelsUI(ui) {
     const flagOrder=['positionFlag','targetFlag','capture','decline','flagFight']
     const hatred=entry?entry.hatred:s.pending?.kind==='hatred' ||
       s.pending?.kind==='pursuit' && B.psychology.hates(s,act,B.unit(s,s.pending.target))
-    const topic=les?.topic||(hatred?'hatred':null)||(flagOrder.includes(entry?.kind)||flagOrder.includes(s.pending?.kind)?'standard':null)||weapon||spellTopic[entry?.spell]||
+    const animosity=entry?entry.animosity:s.pending?.kind==='brawl' || !s.pending && act?.race==='orc' && !!s.quarrel
+    const topic=les?.topic||(animosity?'animosity':null)||(hatred?'hatred':null)||(flagOrder.includes(entry?.kind)||flagOrder.includes(s.pending?.kind)?'standard':null)||weapon||spellTopic[entry?.spell]||
       (s.pending?.kind==='augment' || ['augment','rest'].includes(entry?.kind)?'resistance':null)||
       (s.pending?.kind==='battleMagic' || entry?.kind==='defer'?'fireball':null)||
       (['challenge','answer'].includes(s.pending?.kind) ||
@@ -480,6 +499,7 @@ function createPanelsUI(ui) {
         <h2>${u.name}</h2><div class="subtitle">${u.engine?u.n+'/3 crew':formation+' &nbsp;·&nbsp; '+u.n+'/'+u.max+' models'}</div></div></div>
       <div class="stats">${stats}</div>
       <div class="gear">${icon(u.range?'shoot':'sword',17)}${u.gear}</div>
+      ${animosityDetails(ui.state(),u)}
       ${hatredDetails(ui.state(),u)}
       ${flagDetails(ui.state(),u)}
       ${!u.solo && (u.enthuse||u.dispirit)?'<div class="hint">'+[u.enthuse?'Enthuse +1 Ld':'',u.dispirit?'Dispirit −1 Ld':''].filter(Boolean).join(' · ')+'</div>':''}
@@ -522,7 +542,7 @@ function createPanelsUI(ui) {
   }
   function aim(id,aimHero=false) {
     const v=B.unit(ui.state(),id)
-    if(!B.engaged(v)) return ui.commit({kind:'shoot',id:ui.selected(),target:id,aimHero})
+    if(!B.friendlyFire(ui.state(),v)) return ui.commit({kind:'shoot',id:ui.selected(),target:id,aimHero})
     const names=B.engagement(ui.state(),v).map(f=>f.name).join(', ')
     modal.className=''
     modal.innerHTML=tool('close','Close','close','close')+
@@ -544,6 +564,7 @@ function createPanelsUI(ui) {
         <div class="buttons">${button('left-turn','Left','paperbtn')}${button('issue-turn','Right','paperbtn active')}</div>`,
       scenario:`<h2>${layout.name}</h2>${layout.roster?`<p>${layout.deployment} ${layout.opening}</p>
         <p>${s.hatred?'Dwarf hatred is active. Holding back from a charge or shot can require a Cool test.':'Choose Faction psychology under New battle to try Dwarf hatred.'}</p>
+        <p>${s.animosity?'Orc animosity is active. The Boyz start within 12″ of each other.':'Choose Orc animosity under New battle to let the Boyz quarrel.'}</p>
         <p>Within 15″, bolts turn a 5+ save into a 6+. Further out, the Boyz keep their shields and armour at 5+ and the Dwarfs need 5+ to hit. Open the report to see each file’s range.</p>`:`<p>Alderheim guards the road against the Red Fang Clan. ${s.characters?'Konrad Vale joins the Spearmen and Gruk Ironjaw joins the Orc Warriors. Each crown marks a general.':'This earlier deployment has no generals. Choose New battle to include them.'} ${s.magic?'Stars mark the wizards in the Swordsmen and Black Tusks.':'Choose New battle to add wizards.'} ${s.emplacements?'The Cannon and Stone Thrower fire during Shooting.':'Choose New battle to include war machines.'} A gold weapon marks the ordinary officer.</p>`}
         <p>Score surviving troops after both armies finish turn ${s.turnLimit??B.turns}.${s.characters?' Each slain enemy general earns 50 points.':''} A lead of more than 10% wins, otherwise the game is drawn (p. 142). Routers score nothing. Troops rallied on turn ${s.turnLimit??B.turns} count half. Break or destroy the entire opposing force to win early.</p>
         ${B.sideNames(s).map((name,i)=>'<h3>'+name+'</h3><p>'+B.strength(s,i)+' troops standing · '+B.points(s,i)+' points</p>').join('')}
@@ -554,7 +575,8 @@ function createPanelsUI(ui) {
         ${B.scenarios.filter(other=>other.id!==scenario.id).map(other=>
           `<a class="scenario-link" href="${other.href}">${icon('charge',23)}<span><strong>${other.name}</strong><small>${other.description} · separate save</small></span>${icon('next')}</a>`).join('')}
         ${scenario.roster?`<p>Restart ${battleName} with 20 Dwarf Crossbowmen (260 points) and 30 Orc Boyz (255 points)? This replaces only this report.</p>
-        <label class="flag-preset"><input type="checkbox" id="hatred"><span><strong>Faction psychology · Dwarf hatred</strong><small>Test Cool to resist charging or shooting Orcs. Gain +1 to hit in melee and +1 Leadership against rout when pushed back. Pursuit is compulsory.</small></span></label>`:`
+        <label class="flag-preset"><input type="checkbox" id="hatred"><span><strong>Faction psychology · Dwarf hatred</strong><small>Test Cool to resist charging or shooting Orcs. Gain +1 to hit in melee and +1 Leadership against rout when pushed back. Pursuit is compulsory.</small></span></label>
+        <label class="flag-preset"><input type="checkbox" id="animosity"><span><strong>Faction psychology · Orc animosity</strong><small>Nearby Boyz may trade insults, lose reserve moves or charge each other. Dwarfs within 12″ stop the quarrel.</small></span></label>`:`
         <p>Restart ${battleName} with generals, wizards and war machines? This replaces the current report.</p>
         <label class="flag-preset"><input type="checkbox" id="standards"><span><strong>Fight for the colours</strong><small>Give each side two infantry standards. Hold the front rank for +1 or risk a fight over a fallen flag worth 50 points.</small></span></label>
         ${prepareBooks()}`}

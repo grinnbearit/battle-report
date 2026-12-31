@@ -1,17 +1,17 @@
 // Deterministic computer orders. Speculative moves go through the same play boundary as user input.
-function createPlanner({PHASE,eps,wrap,bearing,unit,own,enemies,round,gap,heroOrders,joinPath,engaged,
+function createPlanner({PHASE,eps,wrap,bearing,unit,own,enemies,round,gap,heroOrders,joinPath,friendlyFire,
   ready,remaining,targets,chargePath,shots,shotTargets,fireRestriction,play,magic,
   artillery}) {
   function plan(s) {
     const p=s.pending
     if(p?.kind==='hatred') {
-      const target=p.choices.find(id=>!engaged(unit(s,id)))||p.choices[0]
+      const target=p.choices.find(id=>!friendlyFire(s,unit(s,id)))||p.choices[0]
       return s.phase===PHASE.CHARGE?{kind:'declare',id:p.id,target}:
-        {kind:'shoot',id:p.id,target,risk:engaged(unit(s,target))}
+        {kind:'shoot',id:p.id,target,risk:friendlyFire(s,unit(s,target))}
     }
     if(p?.kind==='targetFlag') return {kind:'targetFlag',id:p.id,value:p.max}
     if(p?.kind==='capture') return {kind:'capture',id:p.id,target:p.choices[0]}
-    if(p?.kind==='flagFight') return {kind:'fight',id:p.id}
+    if(p?.kind==='flagFight' || p?.kind==='brawl') return {kind:'fight',id:p.id}
     if(s.pending?.kind==='augment') return {kind:'augment',id:s.pending.id,value:Math.min(1,unit(s,s.pending.id).hero.mp)}
     if(s.pending?.kind==='battleMagic') return magic.plan(s,unit(s,s.pending.id),s.pending.result)
     if(!s.pending && s.phase===PHASE.MAGIC) {
@@ -47,7 +47,7 @@ function createPlanner({PHASE,eps,wrap,bearing,unit,own,enemies,round,gap,heroOr
           if(shot) return shot
           continue
         }
-        const v=shotTargets(s,f).filter(t=>!engaged(t) && !t.routing && shots(s,f,t).some(l=>l.d<=f.range))
+        const v=shotTargets(s,f).filter(t=>!friendlyFire(s,t) && !t.routing && shots(s,f,t).some(l=>l.d<=f.range))
           .sort((a,b)=>gap(f,a)-gap(f,b))[0]
         if(v) return {kind:'shoot',id:f.id,target:v.id}
       }
@@ -82,7 +82,7 @@ function createPlanner({PHASE,eps,wrap,bearing,unit,own,enemies,round,gap,heroOr
       return {kind:'move',id,value:remaining(u)}
     }
     if(!target || remaining(u)<.05 || u.man>=2) return {kind:'hold',id}
-    if(u.range && shotTargets(s,u).some(t=>!engaged(t) && gap(u,t)<=u.range)) return {kind:'hold',id}
+    if(u.range && shotTargets(s,u).some(t=>!friendlyFire(s,t) && gap(u,t)<=u.range)) return {kind:'hold',id}
     const angle=wrap(bearing(u,target)-u.a)
     if(!u.man && Math.abs(angle)>12) {
       const cmd=Math.abs(angle)>75?{kind:'turn',id,value:Math.abs(angle)>140?180:Math.sign(angle)*90}:

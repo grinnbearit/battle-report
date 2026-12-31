@@ -45,6 +45,8 @@ const Infantry = (() => {
   // component fights once, whichever participant the player selects (p. 64).
   const engaged=u=>Object.keys(u.contacts).length>0
   const opponents=(s,u)=>s.units.filter(v=>v.id in u.contacts)
+  // A fight between two hostile regiments can scatter shots without hitting allies.
+  const friendlyFire=(s,v)=>opponents(s,v).some(f=>f.side!==v.side)
   function connect(u,v,face) {
     u.contacts[v.id]=0
     v.contacts[u.id]=face
@@ -199,7 +201,10 @@ const Infantry = (() => {
       break
     }
     if(!s.pending && s.phase===PHASE.CHARGE && !s.turnStartPanic) nextDeclaration(s,e)
-    if(!s.pending) delete s.turnStartPanic
+    if(!s.pending && s.turnStartPanic) {
+      delete s.turnStartPanic
+      animosity.startTurn(s,e)
+    }
   }
 
   function endPhase(s,e,after) {
@@ -225,12 +230,14 @@ const Infantry = (() => {
       for(const f of live(s).filter(f=>f.pursuing && unit(s,f.pursuing).broke!==round(s))) {
         if(!f.pursuing) continue
         const v=unit(s,f.pursuing)
-        const count=Math.min(f.files,v.files)
+        const baseCount=Math.min(f.files,v.files)
+        const count=v.brawlRout && officer(f) && centre(f)<baseCount?baseCount-1:baseCount
         freeHack(s,e,f,v,count,f.mount?count-Number(heroSlot(f)>=0 && heroSlot(f)<count):0)
-        for(const chaser of enemies(s,v).filter(c=>c.pursuing===v.id)) {
+        for(const chaser of live(s).filter(c=>c.pursuing===v.id)) {
           if(!v.n || gap(chaser,v)>.001) {chaser.pursuing=null;unform(s,chaser)}
         }
       }
+      animosity.fight(s)
     } else if(s.phase===PHASE.COMBAT) {
       if(own(s).some(u=>ready(s,u))) return 'Resolve outstanding combats first.'
       s.phase=PHASE.RESERVE
@@ -276,6 +283,7 @@ const Infantry = (() => {
       }
       nearbyPanic(s,e)
       if(s.pending) s.turnStartPanic=true
+      else animosity.startTurn(s,e)
     }
     e.message ||= sideNames(s)[s.side]+' · '+phases[s.phase]+'.'
   }
@@ -323,7 +331,11 @@ const Infantry = (() => {
       'declare','shoot','rear','front','evade','fire'].includes(kind)) u.hero.active=round(s)
     if(s.pending) {
       if(id!==s.pending.id) return {error:'Resolve the pending decision.'}
-      if(s.pending.kind==='targetFlag') error=env.targetFlag(s,e,cmd)
+      if(s.pending.kind==='brawl' && kind==='fight') {
+        s.pending=null
+        beginCombat(s,e,u)
+      }
+      else if(s.pending.kind==='targetFlag') error=env.targetFlag(s,e,cmd)
       else if(s.pending.kind==='capture') error=env.claimFlag(s,e,cmd)
       else if(s.pending.kind==='flagFight' && kind==='fight') {
         const {claims,charged}=s.pending
@@ -368,7 +380,7 @@ const Infantry = (() => {
       e.message=u.name+' declare a charge on the '+edgeName(faceOf(u,v))+' of '+v.name+'.'
     } else if(s.phase===PHASE.SHOOT && kind==='shoot') {
       if(!v || !shots(s,u,v,cmd.aimHero).length) return {error:'No clear shot in the forward arc.'}
-      if(engaged(v) && !cmd.risk) return {error:'Confirm the risk of friendly fire.'}
+      if(friendlyFire(s,v) && !cmd.risk) return {error:'Confirm the risk of friendly fire.'}
       u.done=true
       volley(s,e,u,v,false,cmd.aimHero)
     } else if(s.phase===PHASE.COMBAT && kind==='fight') beginCombat(s,e,u)
@@ -376,6 +388,8 @@ const Infantry = (() => {
     else if(s.phase===PHASE.MOVE || s.phase===PHASE.RESERVE) error=manoeuvre(s,u,cmd,e)
     else error='That order is unavailable.'
     if(error) return {error}
+    // A compulsory volley can destroy a brawler before entering Combat.
+    animosity.intervene(s,e)
     // A volley into melee may interrupt the phase end with pursuit decisions.
     const after=compelled?id:state.pending?.resumeAfter
     if(after) {
@@ -391,7 +405,7 @@ const Infantry = (() => {
   // Wire the same rule factories for browser scripts and Node tests through a shared env.
   const env={
     edition,sides,sideNames,phases,PHASE,SHOOT,MAGIC,turnOrder,width,height,terrain,
-    unit,hasStandard,live,own,enemies,actor,round,fmt,regiment,cavalry,engaged,opponents,connect,
+    unit,hasStandard,live,own,enemies,actor,round,fmt,regiment,cavalry,engaged,opponents,friendlyFire,connect,
     disconnect,engagement,upgrade,die,test,reservable,ready,unform,scatter,pool,casualties,
     nextDecision,endPhase,strength,points,finish,play
   }
@@ -408,6 +422,7 @@ const Infantry = (() => {
   attach(typeof module!=='undefined'?require('./shooting'):createShooting)
   const psychology=env.psychology=(typeof module!=='undefined'?require('./psychology'):createPsychology)(env)
   attach(typeof module!=='undefined'?require('./combat'):createCombat)
+  const animosity=env.animosity=(typeof module!=='undefined'?require('./animosity'):createAnimosity)(env)
   attach(typeof module!=='undefined'?require('./planner'):createPlanner)
 
   const {eps,offset,extent,gap,rough,obstruction,size,scenarios,scenarioFor,start,legacyTurns,centre,heroSlot,officer,led,
@@ -417,7 +432,7 @@ const Infantry = (() => {
     freeHack,pursuit,rally,magic,artillery,shots,shotTargets,volley,beginCombat,challenge,
     settleCombat,plan,wrap,proj}=env
 
-  return {edition,scenarios,scenarioFor,standards,artillery,magic,PHASE,MAGIC,heroSlot,heroOrders,joinPath,leadership,led,officer,centre,hasStandard,start,play,plan,SHOOT,turnOrder,shots,shotTargets,fireRestriction,upgrade,engaged,engagement,opponents,allocations,edgeName,faceOf,phases,sides,turns:legacyTurns,actor,unit,own,enemies,ready,live,targets,remaining,
+  return {edition,scenarios,scenarioFor,standards,artillery,magic,PHASE,MAGIC,heroSlot,heroOrders,joinPath,leadership,led,officer,centre,hasStandard,friendlyFire,start,play,plan,SHOOT,turnOrder,shots,shotTargets,fireRestriction,upgrade,engaged,engagement,opponents,allocations,edgeName,faceOf,phases,sides,turns:legacyTurns,round,actor,unit,own,enemies,ready,live,targets,remaining,
     psychology,sideNames,width,height,offset,proj,wrap,gap,extent,terrain,rough,fmt,chargePath,initiative,profile,rankBonus,
     toHit,toDamage,fighters,strength,points,reservable,wheel,travel}
 })()

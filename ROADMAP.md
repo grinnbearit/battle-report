@@ -6,8 +6,8 @@
 
 Use short preset scenarios to explore how older editions play. Introduce factions through distinctive matchups. Keep the rule, the dice and the outcome visible in each battle report.
 
-## R7b · Orc animosity
+## Next design decision
 
-Check the printed animosity rules against the two Orc Boyz units in [Bolt Pass](README.md#bolt-pass). Decide which interactions the existing deployment can demonstrate before extending the optional faction psychology setting. Individual unit purchasing remains deferred.
+Play [Bolt Pass](README.md#bolt-pass) with both faction rules enabled. Check how often the Orc advance stalls and whether the battle report explains the change clearly. Individual unit purchasing remains deferred.
 
 Move selected work into the handoff by ID. Remove completed items here and keep remaining IDs stable.

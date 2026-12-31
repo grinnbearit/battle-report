@@ -32,7 +32,7 @@ function createCombat(env) {
   function advance(s,group,winner) {
     // Keep the engagement joined. Prefer an existing frontal fight to
     // establish the line of retreat when attacks come from different sides.
-    const winners=group.filter(u=>u.side===winner)
+    const winners=group.filter(u=>u===winner || u.side===winner)
     const pairs=winners.flatMap(u=>opponents(s,u).map(v=>({u,v,
       priority:Math.abs(u.contacts[v.id])+Math.abs(v.contacts[u.id])})))
     const {u,v}=pairs.sort((a,b)=>a.priority-b.priority)[0]
@@ -53,13 +53,13 @@ function createCombat(env) {
   function push(s,e,group,winner) {
     const {winners,u,v,a,origin,d}=advance(s,group,winner)
     for(const f of group) {
-      if(d && f.side!==winner) artillery.abandon(s,e,f,true)
+      if(d && !winners.includes(f)) artillery.abandon(s,e,f,true)
       if(!f.engine) Object.assign(f,offset(f,d,a))
     }
     e.arrow=[origin.x,origin.y,v.x,v.y]
     e.message+=' '+(winners.length>1?sideNames(s)[winner]:u.name)+' push back '+fmt(d)+'.'
     e.notes.push('Follow-up gives +1 to hit and +1 to combat result next round (pp. 62–65).')
-    for(const f of group) if(f.side!==winner) f.pushed=f.yielded=true
+    for(const f of group) if(!winners.includes(f)) f.pushed=f.yielded=true
     for(const f of winners) {
       if(f.engine) {
         for(const v of opponents(s,f)) disconnect(f,v)
@@ -164,6 +164,8 @@ function createCombat(env) {
     if(s.standards) contest.aims??=[]
     if(s.flagFight) e.notes.push('Extra round · an eligible charge and follow-up each give +1 to hit and +1 to the result (pp. 62, 64).')
     const group=engagement(s,selected),multiple=group.length>2
+    const brawl=!!s.brawl && s.brawl.includes(selected.id)
+    if(brawl) e.notes.push('Animosity · both leaders stand aside. Score each regiment separately (p. 206).')
     for(const f of group) if(f.hero?.wizard) f.hero.active=round(s)
     const plans=new Map(group.map(u=>[u,allocations(s,u)]))
     const casualtiesByUnit=new Map(group.map(u=>[u,new Set()]))
@@ -330,7 +332,7 @@ function createCombat(env) {
       const ranks=rankBonus(f,front-gaps)
       const wounds=kills.get(f)
       const total=wounds+ranks+Number(f.charged)+Number(f.follow)
-      totals[f.side]+=total
+      totals[brawl?group.indexOf(f):f.side]+=total
       e.notes.push(f.name+' · '+wounds+(wounds===1?' wound + ':' wounds + ')+ranks+' ranks'+(f.charged?' + 1 charge':'')+(f.follow?' + 1 follow-up':'')+' = '+total+'.')
       f.refusedHack=contest.refused.some(r=>r.to.id===f.id && r.to.role==='hero')?round(s):null
       if(f.hero?.w===0) loseHero(s,f,e)
@@ -351,6 +353,7 @@ function createCombat(env) {
       f.rounds=(f.rounds??0)+1
       f.stragglers=0
     }
+    if(brawl) return env.animosity.settle(s,e,group,totals)
     // p. 148 permits casting into a fight before deciding its result.
     const result={ids:group.map(f=>f.id),totals,test:[]}
     if(s.standards) {
@@ -454,7 +457,12 @@ function createCombat(env) {
       for(const f of list.filter(f=>f.n && !f.routing)) {
         if(skip.some(c=>c.defender===f.id)) continue
         const lost=!draw && f.side!==winner && (engaged(f) || claims.some(c=>c.defender===f.id))
-        const automatic=lost && f.unformed
+        const interrupted=lost && f.interrupted===round(s)
+        if(interrupted) {
+          e.animosity=true
+          e.notes.push(f.name+' rout automatically after the enemy interrupted their brawl (p. 206).')
+        }
+        const automatic=lost && (f.unformed || interrupted)
         const check=lost && f.max-f.n>=f.max/4 || checks.includes(f.id)
         if(automatic || check && !test(s,e,f,'rout','ld',lost?env.psychology.routBonus(s,e,f):0)) {
           out.push(f)
@@ -511,6 +519,6 @@ function createCombat(env) {
     s.decisions.push(...rounds)
     if(!s.pending) nextDecision(s,e)
   }
-  return {strike,beginCombat,challenge,settleCombat,push,targetFlag,claimFlag}
+  return {strike,beginCombat,challenge,settleCombat,advance,push,targetFlag,claimFlag}
 }
 if(typeof module!=='undefined') module.exports=createCombat
