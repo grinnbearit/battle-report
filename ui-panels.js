@@ -158,6 +158,15 @@ function createPanelsUI(ui) {
         return '<p><strong>'+f.name+'</strong> · '+status+'</p>'
       }).join('')
   }
+  function hatredDetails(s,u) {
+    if(!s.hatred || u.race!=='dwarf') return ''
+    let text='Melee +1 to hit · Must pursue routing Orcs.'
+    if(!s.pending && B.ready(s,u)) {
+      if(s.phase===P.CHARGE) text='Finish without charging to test Cool if an Orc is in reach.'
+      if(s.phase===P.SHOOT) text='End shooting to test Cool if you want to hold fire against an Orc in range.'
+    }
+    return '<div class="hint">'+button('rule-hatred',icon('book',14)+' Hatred','cite')+' '+text+'</div>'
+  }
   function flagDetails(s,u) {
     let html=u.standardLoss && !u.solo?'<p class="hint">Lost standard · −'+u.standardLoss+' Leadership</p>':''
     if(B.hasStandard(u)) html+='<div class="hint">Regimental standard · '+(u.standardSlot<u.files?'front rank, +1 to combat result':'rear rank, no bonus')+'</div>'
@@ -182,6 +191,16 @@ function createPanelsUI(ui) {
     else if(u.engine && s.phase===P.SHOOT && ui.eligible(u) && !p) return gunOrders(s,u)
     else if(['augment','battleMagic'].includes(p?.kind) || !p && s.phase===P.MAGIC) return magicOrders(s,u)
     else if(p) {
+      if(p.kind==='hatred') {
+        const charge=s.phase===P.CHARGE
+        title=charge?'Compulsory charge':'Compulsory shot'
+        hint='Cool test failed. '+(p.choices.length>1?'Choose between equally near enemies.':'Hatred forces an attack on the nearest eligible enemy.')
+        actions=p.choices.map(id=>{
+          const v=B.unit(s,id)
+          const label=charge?'Charge ':B.engaged(v)?'Risk friendly fire · ':'Shoot at '
+          return order((charge?'target-':'shoot-')+id,label+v.name,charge?'charge':'shoot',true)
+        }).join('')
+      }
       if(p.kind==='targetFlag') {
         title='Target the bearer?'
         const flag=B.standards.flag(s,p.owner)
@@ -239,9 +258,10 @@ function createPanelsUI(ui) {
         actions=p.choices.map(id=>order('redirect-'+id,B.unit(s,id).name,'charge',true)).join('')+order('continue','Continue straight','next')
       }
       if(p.kind==='pursuit') {
-        title='Enemy routing'
-        hint=u.name+' get a free hack against '+B.unit(s,p.target).name+'. Restraining pursuit requires a Leadership test.'
-        actions=order('pursue','Pursue','charge',true)+order('restrain','Restrain','hold')
+        const foe=B.unit(s,p.target),forced=B.psychology.hates(s,u,foe)
+        title=forced?'Compulsory pursuit':'Enemy routing'
+        hint=u.name+' get a free hack against '+foe.name+'. '+(forced?'Hatred forces pursuit.':'Restraining pursuit requires a Leadership test.')
+        actions=order('pursue','Pursue','charge',true)+(forced?'':order('restrain','Restrain','hold'))
       }
       if(p.kind==='expand') {
         title='Follow-up'
@@ -364,7 +384,9 @@ function createPanelsUI(ui) {
     const weapon=crossbow?'crossbows':entry?.kind==='spike'?'spike':entry?.engine ||
       (!entry && act?.engine && (s.pending?.kind==='response'?'spike':s.phase===P.SHOOT?act.engine:'engines'))
     const flagOrder=['positionFlag','targetFlag','capture','decline','flagFight']
-    const topic=les?.topic||(flagOrder.includes(entry?.kind)||flagOrder.includes(s.pending?.kind)?'standard':null)||weapon||spellTopic[entry?.spell]||
+    const hatred=entry?entry.hatred:s.pending?.kind==='hatred' ||
+      s.pending?.kind==='pursuit' && B.psychology.hates(s,act,B.unit(s,s.pending.target))
+    const topic=les?.topic||(hatred?'hatred':null)||(flagOrder.includes(entry?.kind)||flagOrder.includes(s.pending?.kind)?'standard':null)||weapon||spellTopic[entry?.spell]||
       (s.pending?.kind==='augment' || ['augment','rest'].includes(entry?.kind)?'resistance':null)||
       (s.pending?.kind==='battleMagic' || entry?.kind==='defer'?'fireball':null)||
       (['challenge','answer'].includes(s.pending?.kind) ||
@@ -374,7 +396,7 @@ function createPanelsUI(ui) {
       ({response:'reaction',redirect:'reaction',pursuit:'rout',expand:'result'})[s.pending?.kind]||
       ['charge','move','fight','reserve','reserve','shoot','magic'][s.phase]
     const r=rules.find(r=>r.id===topic)
-    const page=B.magic.spells[entry?.spell]?.page||({crossbows:87,standard:77,cannon:110,stone:108,spike:110,magic:147,fireball:153,leg:155,enchantment:153,personal:153,resistance:148,charge:57,shoot:50,reaction:59,rout:66,lances:86,boars:87,heroes:90,command:93,challenges:94})[topic]||r.pages.split(/[–,]/)[0]
+    const page=B.magic.spells[entry?.spell]?.page||({hatred:72,crossbows:87,standard:77,cannon:110,stone:108,spike:110,magic:147,fireball:153,leg:155,enchantment:153,personal:153,resistance:148,charge:57,shoot:50,reaction:59,rout:66,lances:86,boars:87,heroes:90,command:93,challenges:94})[topic]||r.pages.split(/[–,]/)[0]
     return button('rule-'+topic,icon('book',14)+' p. '+page,'cite','title="'+r.title+'"')
   }
   function pausePlayback() {
@@ -458,6 +480,7 @@ function createPanelsUI(ui) {
         <h2>${u.name}</h2><div class="subtitle">${u.engine?u.n+'/3 crew':formation+' &nbsp;·&nbsp; '+u.n+'/'+u.max+' models'}</div></div></div>
       <div class="stats">${stats}</div>
       <div class="gear">${icon(u.range?'shoot':'sword',17)}${u.gear}</div>
+      ${hatredDetails(ui.state(),u)}
       ${flagDetails(ui.state(),u)}
       ${!u.solo && (u.enthuse||u.dispirit)?'<div class="hint">'+[u.enthuse?'Enthuse +1 Ld':'',u.dispirit?'Dispirit −1 Ld':''].filter(Boolean).join(' · ')+'</div>':''}
       ${mountDetails(u)}
@@ -520,6 +543,7 @@ function createPanelsUI(ui) {
       face:`<h2>Turn freely</h2><label>Degrees<input id="amount" type="number" min="0" max="180" value="90" required></label>
         <div class="buttons">${button('left-turn','Left','paperbtn')}${button('issue-turn','Right','paperbtn active')}</div>`,
       scenario:`<h2>${layout.name}</h2>${layout.roster?`<p>${layout.deployment} ${layout.opening}</p>
+        <p>${s.hatred?'Dwarf hatred is active. Holding back from a charge or shot can require a Cool test.':'Choose Faction psychology under New battle to try Dwarf hatred.'}</p>
         <p>Within 15″, bolts turn a 5+ save into a 6+. Further out, the Boyz keep their shields and armour at 5+ and the Dwarfs need 5+ to hit. Open the report to see each file’s range.</p>`:`<p>Alderheim guards the road against the Red Fang Clan. ${s.characters?'Konrad Vale joins the Spearmen and Gruk Ironjaw joins the Orc Warriors. Each crown marks a general.':'This earlier deployment has no generals. Choose New battle to include them.'} ${s.magic?'Stars mark the wizards in the Swordsmen and Black Tusks.':'Choose New battle to add wizards.'} ${s.emplacements?'The Cannon and Stone Thrower fire during Shooting.':'Choose New battle to include war machines.'} A gold weapon marks the ordinary officer.</p>`}
         <p>Score surviving troops after both armies finish turn ${s.turnLimit??B.turns}.${s.characters?' Each slain enemy general earns 50 points.':''} A lead of more than 10% wins, otherwise the game is drawn (p. 142). Routers score nothing. Troops rallied on turn ${s.turnLimit??B.turns} count half. Break or destroy the entire opposing force to win early.</p>
         ${B.sideNames(s).map((name,i)=>'<h3>'+name+'</h3><p>'+B.strength(s,i)+' troops standing · '+B.points(s,i)+' points</p>').join('')}
@@ -529,7 +553,8 @@ function createPanelsUI(ui) {
       new:`<h2>New battle</h2>
         ${B.scenarios.filter(other=>other.id!==scenario.id).map(other=>
           `<a class="scenario-link" href="${other.href}">${icon('charge',23)}<span><strong>${other.name}</strong><small>${other.description} · separate save</small></span>${icon('next')}</a>`).join('')}
-        ${scenario.roster?`<p>Restart ${battleName} with 20 Dwarf Crossbowmen (260 points) and 30 Orc Boyz (255 points)? This replaces only this report.</p>`:`
+        ${scenario.roster?`<p>Restart ${battleName} with 20 Dwarf Crossbowmen (260 points) and 30 Orc Boyz (255 points)? This replaces only this report.</p>
+        <label class="flag-preset"><input type="checkbox" id="hatred"><span><strong>Faction psychology · Dwarf hatred</strong><small>Test Cool to resist charging or shooting Orcs. Gain +1 to hit in melee and +1 Leadership against rout when pushed back. Pursuit is compulsory.</small></span></label>`:`
         <p>Restart ${battleName} with generals, wizards and war machines? This replaces the current report.</p>
         <label class="flag-preset"><input type="checkbox" id="standards"><span><strong>Fight for the colours</strong><small>Give each side two infantry standards. Hold the front rank for +1 or risk a fight over a fallen flag worth 50 points.</small></span></label>
         ${prepareBooks()}`}

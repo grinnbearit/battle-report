@@ -28,6 +28,7 @@ Page numbers refer to Warhammer Fantasy Battle Third Edition unless another book
 22. [Under the template](index.html#lesson=stone) — Drop a stone into the middle ranks of the Swordsmen.
 23. [Over friendly heads](index.html#lesson=blind) — Fire at an unseen point and follow the clock-face scatter.
 24. [Spike the gun](index.html#lesson=spike) — Deny a cannon to charging orcs.
+25. [An old grudge](index.html#lesson=grudge) — Try to keep the Dwarfs in line when Orcs close in.
 
 ## The turn & measuring
 
@@ -157,7 +158,17 @@ Warhammer Fantasy Battle Third Edition (pp. 55, 59, 87) gives crossbows 30″ ra
 
 **In this game**
 
-Warhammer Armies gives Orc Boyz with light armour and shields 8½ points each (p. 93) and Dwarf Crossbowmen with light armour 13 each (p. 105). Hold both lines still and shoot straight ahead. Compare the western and eastern volleys in the report. We check penetration per file. Firing rules out a reserve move. This six-turn drill uses two detachments and omits Dwarf hatred (core rules p. 213) and Orc animosity.
+Warhammer Armies gives Orc Boyz with light armour and shields 8½ points each (p. 93) and Dwarf Crossbowmen with light armour 13 each (p. 105). Hold both lines still and shoot straight ahead. Compare the western and eastern volleys in the report. We check penetration per file. Firing rules out a reserve move. Dwarf hatred is optional. Orc animosity is omitted.
+
+## Dwarf hatred
+
+**Printed pages 71–73, 213, 293, 296**
+
+Dwarfs hate goblinoids, including Orcs. To resist charging when possible, roll 2D6 equal to or below Cool. If unable to charge, test to withhold a possible shot. Failure forces an attack on the nearest eligible hated enemy. Choose between ties. Regardless of any test, hatred adds 1 to melee hit rolls and 1 to Leadership for a rout test when pushed back by the hated foe. Pursue a routing hated enemy (Warhammer Fantasy Battle Third Edition, pp. 71–73, 213, 293, 296).
+
+**In this game**
+
+In Bolt Pass, tick Faction psychology under New battle. Finish declarations or end shooting to hold back. We test each idle regiment in roster order after that commitment. A voluntary attack on Orcs counts even if the estimate proves short. We check the charge path before reactions and require at least one file in range for a shot. Measure nearest by the gap between units. We test shooting separately after a resisted charge if a shot is still possible. Turning or moving can rule out a volley. A forced shot into melee still needs confirmation. Hatred does not compel reaction fire or modify missile rout, panic or rally tests. Mixed enemy formations are outside this preset.
 
 ## Shooting into combat
 
@@ -167,7 +178,7 @@ Firing into a melee risks hitting your own troops. Roll to hit before assigning 
 
 **In this game**
 
-Confirm the risk before firing. The game includes every connected regiment, then rolls damage and saves against whoever was struck. The computer avoids this risk. We divide hits equally unless a unit is at least twice the size of the smallest, then use whole multiples of that size as weights.
+Confirm the risk before firing. The game includes every connected regiment, then rolls damage and saves against whoever was struck. The computer avoids this risk unless compelled by hatred. We divide hits equally unless a unit is at least twice the size of the smallest, then use whole multiples of that size as weights.
 
 ## Flanks, rear & panic
 

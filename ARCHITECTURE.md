@@ -31,6 +31,7 @@ console.log(B.phases[result.state.phase], result.entry.message)
 | [formation.js](formation.js) | Weapon and mount attack profiles, ranks, fighting-edge allocation and rank closure |
 | [movement.js](movement.js) | Wheel and travel costs, manoeuvres, charge paths, declarations and charge reactions |
 | [morale.js](morale.js) | Panic, rout, fleeing, free hacks, pursuit and rallying |
+| [psychology.js](psychology.js) | Dwarf hatred, compulsory targets, Cool checks and combat modifiers |
 | [shooting.js](shooting.js) | Bow and crossbow sight, eligible files, reaction volleys and shooting into combat |
 | [combat.js](combat.js) | Challenges, strike resolution, attack order, connected engagements, push-backs and results |
 | [magic.js](magic.js) | Spells, targeting, casting, resistance, combat magic and wizard orders |
@@ -55,6 +56,12 @@ Keep DOM access in the UI. The [original prototype](prototype.html) has separate
 - Replay derives the highlighted unit from the current record. The live selection and aim stay in memory. Entering a lesson pauses the battle, including any replay position, until tutorial exit.
 - Local storage holds `{records, computer}` under `thornford-3e-v1`, `thornford-flank-v1` and `bolt-pass-3e-v1`. Run `upgrade` on every restored snapshot. Preserve the roster of an older battle when adding a unit. `changeLesson` pauses the battle and `save` skips lessons. Only completion IDs go in `thornford-lessons-v1`.
 
+### Dwarf hatred (R7a)
+
+Only Bolt Pass honours the ninth `start` argument, `withHatred`. Missing `s.hatred` means off. New regiments carry the edition race ID in `u.race`. Earlier snapshots need neither field.
+
+When the player commits to ending declarations or shooting, `psychology.check` tests idle units in roster order. Charge reach uses a copy of the attacker and the normal approach path. A failed test stores the nearest eligible IDs in `pending.choices`. The regular `declare` or `shoot` order resumes the phase end after that unit. This preserves passed tests across reloads and lets later shots use the updated board. Compulsory pursuit uses the existing pursuit decision. See [hatred tests](tests/hatred.test.js).
+
 ### Fixed detachments (R6)
 
 [Bolt Pass](index.html?battle=crossbows) supplies its own `roster()` and `sides`. It ignores the optional Thornford units, spells and standards. Use `sideNames(s)` to label the displayed snapshot, including when a tutorial temporarily replaces the battle. `Infantry.sides` remains the default pairing.
@@ -63,7 +70,7 @@ For stationary missile weapons, `shifted` and `lastShot` store side-turn numbers
 
 ### Regimental standards (R5)
 
-In Thornford and Flank attack the final optional argument to `start` enables the four preset standards. Leave `s.standards` absent on earlier saves and on ordinary deployments. The fixed lesson needs only `u.standardSlot`. In the preset, each flag records its original regiment name, ID and side even after that regiment disappears. A foreign carrier uses the flag’s `slot`. Only an owner with its own standard earns the bearer premium.
+In Thornford and Flank attack the eighth argument to `start` enables the four preset standards. Leave `s.standards` absent on earlier saves and on ordinary deployments. The fixed lesson needs only `u.standardSlot`. In the preset, each flag records its original regiment name, ID and side even after that regiment disappears. A foreign carrier uses the flag’s `slot`. Only an owner with its own standard earns the bearer premium.
 
 [Combat](combat.js) collects attack counts after challenges and before any dice. A `capture` response records the advancing regiment before rout tests. A queued `flagFight` waits for pursuit and frontage choices. The extra round uses `s.flagFight` to persist its claims through further decisions. See [the seven rulings](STANDARDS.md) and [their tests](tests/standards.test.js).
 
@@ -126,10 +133,11 @@ node --test --test-reporter=dot
 node export-rules.js --check
 node tools/simulate.js 300
 node tools/simulate.js 300 --standards
+node tools/simulate.js 300 --hatred
 node tools/simulate.js 1 42 flank
 ```
 
-The normal suite plays seeds 0–99 in all three deployments. The longer command plays 300 seeds per deployment. The standards run covers Thornford and Flank attack. It checks termination, field bounds, overlap, reciprocal fighting edges and pursuit after each order. Failures include a command to replay the seed. The last example plays only seed 42 in the flank scenario.
+The normal suite plays seeds 0–99 in all three deployments. The longer command plays 300 seeds per deployment. The standards run covers Thornford and Flank attack. The hatred run covers Bolt Pass. The simulator checks termination, field bounds, overlap, reciprocal fighting edges and pursuit after each order. Failures include a command to replay the seed. The last example plays only seed 42 in the flank scenario.
 
 ### Optional browser checks
 

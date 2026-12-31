@@ -7,7 +7,8 @@ function createCombat(env) {
   function strike(s,e,u,v,count,hack=false,assignment=null) {
     if(count<=0) return 0
     const attack=assignment?.attack??profile(u,v,false,hack)
-    const required=toHit(attack.ws,v.ws,Number(u.charged)+Number(u.follow)+attack.bonus)
+    const hatred=hack?0:env.psychology.hitBonus(s,e,u,v)
+    const required=toHit(attack.ws,v.ws,Number(u.charged)+Number(u.follow)+attack.bonus+hatred)
     // One opponent directly facing a leader directs its blow at that model
     // (p. 75). Carry the marked die through hit, damage and armour.
     let marked=!hack && (assignment ? assignment.leader && v.leader : fighters(v,u).leader)
@@ -453,7 +454,9 @@ function createCombat(env) {
       for(const f of list.filter(f=>f.n && !f.routing)) {
         if(skip.some(c=>c.defender===f.id)) continue
         const lost=!draw && f.side!==winner && (engaged(f) || claims.some(c=>c.defender===f.id))
-        if(lost && f.unformed || (lost && f.max-f.n>=f.max/4 || checks.includes(f.id)) && !test(s,e,f,'rout')) {
+        const automatic=lost && f.unformed
+        const check=lost && f.max-f.n>=f.max/4 || checks.includes(f.id)
+        if(automatic || check && !test(s,e,f,'rout','ld',lost?env.psychology.routBonus(s,e,f):0)) {
           out.push(f)
           e.message+=' '+f.name+' rout!'
           if(lost && f.unformed) e.notes.push('Unformed troops break automatically on losing the first round.')

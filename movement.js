@@ -182,14 +182,11 @@ function createMovement(env) {
     }
     return best
   }
-  function charge(s,u,v,e,evaded) {
-    u.chargedTurn=round(s)
-    const initial={...u},r=evaded?null:chargePath(u,v,s)
+  function approach(s,u,v,e,evaded=false) {
+    const r=evaded?null:chargePath(u,v,s)
     const face=r?.face??faceOf(u,v)
     const zones=evaded?[]:protectedZones(v,face)
-    const pinned=Object.values(v.contacts).includes(0)
     let budget=u.m*2,stop='',late=false
-    u.done=true
     if(r?.angle && u.solo) u.a=wrap(u.a+r.angle)
     else if(r?.angle) {
       const turn=travel(s,u,r.angle,'wheel',budget,0,null,zones)
@@ -197,28 +194,37 @@ function createMovement(env) {
       Object.assign(u,turn.pose)
       budget-=turn.used
       stop=turn.stop
-      e.notes.push('Wheel '+r.angle+'° costs '+fmt(turn.used)+(late?' inside 4″. Charge bonus lost.':'.'))
+      if(e) e.notes.push('Wheel '+r.angle+'° costs '+fmt(turn.used)+(late?' inside 4″. Charge bonus lost.':'.'))
     }
     let hit=false
     if(!stop) {
       const run=travel(s,u,r&&!evaded?r.distance:budget,'move',budget,0,r&&!evaded?v.id:null,zones)
       budget-=run.used
       Object.assign(u,run.pose)
-      if(r && !evaded && !run.stop && run.fraction>=1-eps &&
-        !obstruction(s,r.dest,0,v.id)) {
-        Object.assign(u,{x:r.dest.x,y:r.dest.y,a:r.dest.a,rounds:0})
-        if(!engaged(v)) v.rounds=0
-        if(v.solo && !engaged(v)) v.a=wrap(r.dest.a+180)
-        connect(u,v,face)
-        const short=Math.max(0,Math.abs(sin(r.error))*u.w/2-budget)
-        const oblique=Math.abs(r.error)>22.5
-        u.stragglers=short>eps?Math.min(u.files-1,Math.ceil(short/(u.base*Math.abs(sin(r.error))))):0
-        u.unformed=oblique || !!u.stragglers
-        u.charged=!late && !u.unformed
-        if(u.unformed) e.notes.push(oblique?'Oblique impact beyond 22½°. Unformed.':'Incomplete alignment. '+u.stragglers+' straggle. Unformed.')
-        if(face) e.notes.push(Math.abs(face)===180?'Rear attack. Shields ignored against this enemy.':'Flank attack. Only free models can turn to fight.')
-        hit=true
-      }
+      hit=!!r && !run.stop && run.fraction>=1-eps && !obstruction(s,r.dest,0,v.id)
+    }
+    return {r,face,zones,budget,stop,late,hit}
+  }
+  // Hatred checks use exactly the same path and terrain costs as a charge.
+  // Only the scratch attacker moves. No contact, panic or dice in a preview.
+  const canCharge=(s,u,v)=>gap(u,v)<=2*u.m+eps && approach(s,{...u},v).hit
+  function charge(s,u,v,e,evaded) {
+    u.chargedTurn=round(s)
+    const initial={...u},pinned=Object.values(v.contacts).includes(0)
+    u.done=true
+    const {r,face,zones,budget,stop,late,hit}=approach(s,u,v,e,evaded)
+    if(hit) {
+      Object.assign(u,{x:r.dest.x,y:r.dest.y,a:r.dest.a,rounds:0})
+      if(!engaged(v)) v.rounds=0
+      if(v.solo && !engaged(v)) v.a=wrap(r.dest.a+180)
+      connect(u,v,face)
+      const short=Math.max(0,Math.abs(sin(r.error))*u.w/2-budget)
+      const oblique=Math.abs(r.error)>22.5
+      u.stragglers=short>eps?Math.min(u.files-1,Math.ceil(short/(u.base*Math.abs(sin(r.error))))):0
+      u.unformed=oblique || !!u.stragglers
+      u.charged=!late && !u.unformed
+      if(u.unformed) e.notes.push(oblique?'Oblique impact beyond 22½°. Unformed.':'Incomplete alignment. '+u.stragglers+' straggle. Unformed.')
+      if(face) e.notes.push(Math.abs(face)===180?'Rear attack. Shields ignored against this enemy.':'Flank attack. Only free models can turn to fight.')
     }
     if(!hit) {
       if(v.n && overlaps(u,v)) {
@@ -339,7 +345,7 @@ function createMovement(env) {
     if(!env.shots(s,u,v).length) return 'No clear shot in the forward arc. Turning prevents fire.'
     return ''
   }
-  return {remaining,wheel,travel,manoeuvre,targets,edgeName,protectedZones,faceOf,chargePath,
+  return {remaining,wheel,travel,manoeuvre,targets,edgeName,protectedZones,faceOf,chargePath,canCharge,
     charge,startMoves,nextDeclaration,respond,redirect,fireRestriction}
 }
 if(typeof module!=='undefined') module.exports=createMovement

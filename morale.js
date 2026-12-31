@@ -178,6 +178,11 @@ function createMorale(env) {
     delete s.routes
   }
   function pursuit(s,e,kind) {
+    if(env.psychology.hates(s,unit(s,s.pending.id),unit(s,s.pending.target))) {
+      if(kind!=='pursue') return 'Hatred makes pursuit compulsory.'
+      e.hatred=true
+      e.notes.push('Hatred compels pursuit without a Leadership test (p. 73).')
+    }
     const route=s.routes[0],choice=route.choices.shift()
     const u=unit(s,choice.id),v=unit(s,route.id)
     const chase=kind==='pursue' || !test(s,e,u,'restrain pursuit')

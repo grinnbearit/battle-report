@@ -1,0 +1,63 @@
+// Warhammer Fantasy Battle Third Edition, pp. 71–73, 213, 293, 296.
+function createPsychology({edition,PHASE,ready,targets,canCharge,shots,enemies,opponents,gap,eps,test}) {
+  const races=new Map(edition.races.map(r=>[r.id,r]))
+  function hates(s,u,v) {
+    if(!s.hatred || !u || !v || u.side===v.side) return false
+    const family=races.get(u.race)?.hates
+    return !!family && family===races.get(v.race)?.family
+  }
+
+  // Check reach only after committing to end declarations or shooting.
+  // Voluntary orders against the Boyz keep their chosen targets. Only a
+  // failed test forces the closest eligible enemy, with a choice on ties.
+  function nearest(s,u,charge) {
+    const eligible=(charge?targets(s,u):enemies(s,u)).filter(v=>hates(s,u,v) &&
+      (charge?canCharge(s,u,v):shots(s,u,v).some(l=>l.d<=u.range+eps)))
+    const distances=eligible.map(v=>gap(u,v)),min=Math.min(...distances)
+    return eligible.filter((v,i)=>distances[i]<=min+eps)
+  }
+
+  function check(s,e,after) {
+    const charge=s.phase===PHASE.CHARGE
+    if(!s.hatred || !(charge || s.phase===PHASE.SHOOT)) return false
+    // Resolve in roster order. Continue after the previous compulsory order
+    // so a reload cannot repeat a passed test or reuse a stale shot target.
+    const first=after?s.units.indexOf(after)+1:0
+    for(const u of s.units.slice(first)) {
+      if(!ready(s,u) || !races.get(u.race)?.hates) continue
+      const options=nearest(s,u,charge)
+      if(!options.length) continue
+      const action=charge?'charge':'shoot'
+      e.hatred=true
+      if(test(s,e,u,'Cool to resist hatred ('+action+')','cl')) {
+        if(!charge) u.done=true
+        e.notes.push(u.name+(charge?' hold their ground.':' hold fire.'))
+        continue
+      }
+      s.pending={kind:'hatred',side:u.side,id:u.id,choices:options.map(v=>v.id)}
+      e.id??=u.id
+      const message=u.name+' must '+(charge?'charge ':'shoot at ')+options.map(v=>v.name).join(' or ')+' (p. 72).'
+      e.notes.push(message)
+      e.message=[e.message,message].filter(Boolean).join(' ')
+      return true
+    }
+    return false
+  }
+
+  function hitBonus(s,e,u,v) {
+    if(!hates(s,u,v)) return 0
+    e.hatred=true
+    e.notes.push(u.name+' · hatred of '+v.name+' gives +1 to hit in melee (p. 72).')
+    return 1
+  }
+  function routBonus(s,e,u) {
+    // Bolt Pass has no mixed enemy formations.
+    const foes=opponents(s,u)
+    if(!foes.length || !foes.every(v=>hates(s,u,v))) return 0
+    e.hatred=true
+    e.notes.push(u.name+' · +1 Leadership against rout after losing to a hated enemy (p. 73).')
+    return 1
+  }
+  return {hates,check,hitBonus,routBonus}
+}
+if(typeof module!=='undefined') module.exports=createPsychology

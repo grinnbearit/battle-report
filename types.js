@@ -71,6 +71,7 @@
  * @property {string} id
  * @property {string} name
  * @property {0 | 1} side
+ * @property {string} [race] Edition race ID. Missing on historical saves.
  * @property {number} portrait
  * @property {string} weapon
  * @property {string} gear
@@ -155,13 +156,14 @@
 
 /**
  * @typedef {Object} PendingDecision
- * @property {'response' | 'redirect' | 'challenge' | 'answer' | 'battleMagic' | 'augment' | 'pursuit' | 'expand' | 'targetFlag' | 'capture' | 'flagFight'} kind
+ * @property {'hatred' | 'response' | 'redirect' | 'challenge' | 'answer' | 'battleMagic' | 'augment' | 'pursuit' | 'expand' | 'targetFlag' | 'capture' | 'flagFight'} kind
  * @property {string} id
  * @property {0 | 1} side
  * @property {string} [target]
  * @property {string} [source]
  * @property {number} [boost]
- * @property {any[]} [choices]
+ * @property {any[]} [choices] For hatred, nearest eligible IDs for declare or shoot in the current phase.
+ * @property {string} [resumeAfter] Shooter ID when pursuit interrupts a compulsory volley.
  * @property {any} [from]
  * @property {any} [to]
  * @property {boolean} [personal]
@@ -208,6 +210,7 @@
  * @property {any} [contest]
  * @property {RegimentalStandard[]} [standards] Present only in the optional preset.
  * @property {{claims: FlagClaim[]}} [flagFight] Persists through challenges, attack declarations and magic.
+ * @property {boolean} [hatred] Optional Bolt Pass psychology. Missing means off.
  * @property {boolean} [characters]
  * @property {boolean} [magic]
  * @property {Array<{engine: string, x: number, y: number, a: number, captured?: boolean}>} [emplacements]
@@ -243,6 +246,7 @@
  * @property {string} kind
  * @property {string} [id]
  * @property {string} [target]
+ * @property {boolean} [hatred] Cite the hatred rule for this entry.
  * @property {string} message
  * @property {string[]} notes
  * @property {RollRecord[]} rolls

@@ -22,7 +22,7 @@ const Infantry = (() => {
     const gear=w.range?[w.label+' · '+fmt(w.range)+', S'+w.missileStr,a.label&&a.label[0].toUpperCase()+a.label.slice(1),shield?'Shields':''].filter(Boolean).join(' · '):
       [w.label,a.label,shield?'shields':''].filter(Boolean).join(', ')
     const m=race.ignoreEncumbrance?race.m:race.m-Math.max(0,6-save)/2
-    return size({id,name,side,portrait,weapon,gear,...(w.range?{range:w.range}:{}),x,y,a:side?180:0,files,n,max:n,base:race.base,
+    return size({id,name,side,race:race.id,portrait,weapon,gear,...(w.range?{range:w.range}:{}),x,y,a:side?180:0,files,n,max:n,base:race.base,
       m,points,save,shield,ws:race.ws,bs:race.bs,str:race.str,
       t:race.t,i:race.i,ld:race.ld,cl:race.cl,leader:true,contacts:{},follow:false,charged:false,
       unformed:false,routing:false,spent:0,man:0,done:false})
@@ -202,7 +202,8 @@ const Infantry = (() => {
     if(!s.pending) delete s.turnStartPanic
   }
 
-  function endPhase(s,e) {
+  function endPhase(s,e,after) {
+    if(psychology.check(s,e,after)) return
     if(s.phase===PHASE.CHARGE) return nextDeclaration(s,e)
     if(s.phase===PHASE.MOVE) {
       for(const u of own(s)) {
@@ -306,6 +307,17 @@ const Infantry = (() => {
     const e={kind,id,target,message:'',notes:[],rolls:[],side:actor(s)}
     let error
     if(s.winner!==null) return {error:'Battle complete.'}
+    // A failed Cool test narrows the normal order, including the usual
+    // friendly-fire confirmation. Only then resume the committed phase end.
+    const compelled=s.pending?.kind==='hatred'
+    if(compelled) {
+      const order=s.phase===PHASE.CHARGE?'declare':'shoot'
+      if(id!==s.pending.id || kind!==order || !s.pending.choices.includes(target) || cmd.aimHero)
+        return {error:'Hatred requires the nearest eligible enemy.'}
+      s.pending=null
+      e.hatred=true
+      e.notes.push(u.name+' must '+(order==='shoot'?'shoot at ':'charge ')+v.name+' because of hatred (p. 72).')
+    }
     // Mark activity before an order can transfer the character to another host.
     if(u?.hero?.wizard && ['move','turn','reform','wheel','back','backWheel','pivot','join','leave',
       'declare','shoot','rear','front','evade','fire'].includes(kind)) u.hero.active=round(s)
@@ -332,7 +344,7 @@ const Infantry = (() => {
       else if(['challenge','answer'].includes(s.pending.kind)) error=challenge(s,e,cmd)
       else if(s.pending.kind==='response' && ['stand','evade','fire','spike'].includes(kind)) error=respond(s,cmd,e)
       else if(s.pending.kind==='redirect' && ['redirect','continue'].includes(kind)) error=redirect(s,e,cmd)
-      else if(s.pending.kind==='pursuit' && ['pursue','restrain'].includes(kind)) pursuit(s,e,kind)
+      else if(s.pending.kind==='pursuit' && ['pursue','restrain'].includes(kind)) error=pursuit(s,e,kind)
       else if(s.pending.kind==='expand' && ['expand','keep'].includes(kind)) {
         if(kind==='expand') {
           const extra=Math.min(4,u.n-u.files)
@@ -364,6 +376,12 @@ const Infantry = (() => {
     else if(s.phase===PHASE.MOVE || s.phase===PHASE.RESERVE) error=manoeuvre(s,u,cmd,e)
     else error='That order is unavailable.'
     if(error) return {error}
+    // A volley into melee may interrupt the phase end with pursuit decisions.
+    const after=compelled?id:state.pending?.resumeAfter
+    if(after) {
+      if(s.pending) s.pending.resumeAfter=after
+      else if(strength(s,0) && strength(s,1)) endPhase(s,e,unit(s,after))
+    }
     artillery.update(s,e)
     standards.refresh(s,e,state)
     finish(s,e)
@@ -388,6 +406,7 @@ const Infantry = (() => {
   env.artillery=(typeof module!=='undefined'?require('./artillery'):createArtillery)(env)
   attach(typeof module!=='undefined'?require('./scenarios'):createScenarios)
   attach(typeof module!=='undefined'?require('./shooting'):createShooting)
+  const psychology=env.psychology=(typeof module!=='undefined'?require('./psychology'):createPsychology)(env)
   attach(typeof module!=='undefined'?require('./combat'):createCombat)
   attach(typeof module!=='undefined'?require('./planner'):createPlanner)
 
@@ -399,7 +418,7 @@ const Infantry = (() => {
     settleCombat,plan,wrap,proj}=env
 
   return {edition,scenarios,scenarioFor,standards,artillery,magic,PHASE,MAGIC,heroSlot,heroOrders,joinPath,leadership,led,officer,centre,hasStandard,start,play,plan,SHOOT,turnOrder,shots,shotTargets,fireRestriction,upgrade,engaged,engagement,opponents,allocations,edgeName,faceOf,phases,sides,turns:legacyTurns,actor,unit,own,enemies,ready,live,targets,remaining,
-    sideNames,width,height,offset,proj,wrap,gap,extent,terrain,rough,fmt,chargePath,initiative,profile,rankBonus,
+    psychology,sideNames,width,height,offset,proj,wrap,gap,extent,terrain,rough,fmt,chargePath,initiative,profile,rankBonus,
     toHit,toDamage,fighters,strength,points,reservable,wheel,travel}
 })()
 if(typeof module!=='undefined') module.exports=Infantry

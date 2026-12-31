@@ -15,8 +15,8 @@ const WFB3 = (() => {
   // Basic race profiles (pp. 223, 229, 213).
   const races = [
     {id:'human',points:5,base:20/25.4,m:4,ws:3,bs:3,str:3,t:3,i:3,ld:7,cl:7},
-    {id:'orc',points:5.5,base:25/25.4,m:4,ws:3,bs:3,str:3,t:4,i:2,ld:7,cl:7},
-    {id:'dwarf',points:8,base:20/25.4,m:3,ws:4,bs:3,str:3,t:4,i:2,ld:9,cl:9,ignoreEncumbrance:true}
+    {id:'orc',family:'goblinoid',points:5.5,base:25/25.4,m:4,ws:3,bs:3,str:3,t:4,i:2,ld:7,cl:7},
+    {id:'dwarf',hates:'goblinoid',points:8,base:20/25.4,m:3,ws:4,bs:3,str:3,t:4,i:2,ld:9,cl:9,ignoreEncumbrance:true}
   ]
   const armour = [
     {label:'',cost:0},

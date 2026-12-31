@@ -66,13 +66,14 @@ function createScenarios({edition,PHASE,regiment,size,cavalry,connect,addHero,ge
   }
 
   /** @returns {BattleState} */
-  function start(seed=1,scenario='field',archers=true,mounted=archers,characters=mounted,books=characters?magic.defaults:null,engines=!!books && characters,withStandards=false) {
+  function start(seed=1,scenario='field',archers=true,mounted=archers,characters=mounted,books=characters?magic.defaults:null,engines=!!books && characters,withStandards=false,withHatred=false) {
     const layout=scenarioFor(scenario)
     const {turnLimit}=layout
     if(!Number.isSafeInteger(turnLimit) || turnLimit<1) throw new RangeError('Expected a positive whole number of turns.')
     const s={scenario:layout.id,seed,turn:1,turnLimit,side:0,phase:PHASE.CHARGE,pending:null,declarations:[],winner:null,units:[]}
     if(layout.roster) {
       s.units=layout.roster()
+      if(withHatred && layout.id==='crossbows') s.hatred=true
       return s
     }
     const pike=regiment('pike','Spearmen',0,'spear',0,0,6,3,1,true)

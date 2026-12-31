@@ -26,6 +26,7 @@ const coverage={
   sight:['geometry.lane','shooting'],
   shoot:['shooting.volley','shooting'],
   crossbows:['shooting.missileRestriction','crossbows'],
+  hatred:['psychology.check','hatred'],
   risk:['shooting.volley','shooting'],
   flank:['movement.faceOf','engagements'],
   fight:['combat.combat','infantry'],

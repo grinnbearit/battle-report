@@ -62,10 +62,10 @@ function save() {
   if(lesson) return
   try {localStorage.setItem(key,JSON.stringify({records,computer}))} catch {notice('Session only. Local save unavailable.')}
 }
-function reset(ai,books=B.magic.defaults,standards=false) {
+function reset(ai,books=B.magic.defaults,standards=false,hatred=false) {
   computer=ai
-  const s=B.start(crypto.getRandomValues(new Uint32Array(1))[0],scenario.id,true,true,true,books,!!books,standards)
-  records=[{state:s,entry:{kind:'start',message:scenario.deployment+(s.standards?' Four front-rank standards are in play.':'')}},
+  const s=B.start(crypto.getRandomValues(new Uint32Array(1))[0],scenario.id,true,true,true,books,!!books,standards,hatred)
+  records=[{state:s,entry:{kind:'start',message:scenario.deployment+(s.hatred?' Dwarf hatred is in play.':'')+(s.standards?' Four front-rank standards are in play.':'')}},
     {state:s,entry:{kind:'end',message:scenario.opening}}]
   stopReplay()
   historyIndex=null
@@ -143,7 +143,7 @@ function commit(cmd) {
   if(cmd.kind==='leave') select(B.unit(records.at(-2).state,cmd.id).hero.id)
   else if(cmd.kind==='join') select(cmd.target)
   else if(lesson) select(lesson.steps[last()]?.cmd.id||state().pending?.id||cmd.id||firstReady())
-  else if(['shoot','bombard'].includes(cmd.kind) && !state().pending && chosen?.n) select(cmd.id)
+  else if(['shoot','bombard'].includes(cmd.kind) && state().phase===P.SHOOT && !state().pending && chosen?.n) select(cmd.id)
   else select(!state().pending && B.ready(state(),chosen)?chosen.id:firstReady())
   if(!lesson && state().winner!==null) panels.showDialog('result')
   else if(cmd.kind!=='end' || r.entry.notes.length) notice(r.entry.message, busy()?950:3300)
@@ -307,7 +307,7 @@ document.addEventListener('click',e=>{
         $('.spellbooks [role=alert]').textContent='Choose three different spells for each wizard.'
         return
       }
-      reset(modal.querySelector('[name=ai]:checked').value==='yes',books,$('#standards')?.checked)
+      reset(modal.querySelector('[name=ai]:checked').value==='yes',books,$('#standards')?.checked,$('#hatred')?.checked)
       modal.close()
       break
     }

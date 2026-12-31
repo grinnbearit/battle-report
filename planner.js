@@ -4,6 +4,11 @@ function createPlanner({PHASE,eps,wrap,bearing,unit,own,enemies,round,gap,heroOr
   artillery}) {
   function plan(s) {
     const p=s.pending
+    if(p?.kind==='hatred') {
+      const target=p.choices.find(id=>!engaged(unit(s,id)))||p.choices[0]
+      return s.phase===PHASE.CHARGE?{kind:'declare',id:p.id,target}:
+        {kind:'shoot',id:p.id,target,risk:engaged(unit(s,target))}
+    }
     if(p?.kind==='targetFlag') return {kind:'targetFlag',id:p.id,value:p.max}
     if(p?.kind==='capture') return {kind:'capture',id:p.id,target:p.choices[0]}
     if(p?.kind==='flagFight') return {kind:'fight',id:p.id}

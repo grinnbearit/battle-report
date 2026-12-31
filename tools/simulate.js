@@ -49,8 +49,8 @@ function checkPosition(s) {
   }
 }
 
-function simulate(seed,scenario,standards=false) {
-  let s=standards?B.start(seed,scenario,true,true,true,B.magic.defaults,true,true):B.start(seed,scenario),steps=0,cmd
+function simulate(seed,scenario,standards=false,hatred=false) {
+  let s=B.start(seed,scenario,true,true,true,B.magic.defaults,true,standards,hatred),steps=0,cmd
   const maxSteps=Math.max(250,s.turnLimit*45)
   try {
     checkPosition(s)
@@ -65,7 +65,7 @@ function simulate(seed,scenario,standards=false) {
     }
     return steps
   } catch(error) {
-    throw new Error('Run node tools/simulate.js 1 '+seed+' '+scenario+(standards?' --standards':'')+
+    throw new Error('Run node tools/simulate.js 1 '+seed+' '+scenario+(standards?' --standards':'')+(hatred?' --hatred':'')+
       ' · action '+(steps+1)+' '+JSON.stringify(cmd),{cause:error})
   }
 }
@@ -73,14 +73,15 @@ function simulate(seed,scenario,standards=false) {
 module.exports={simulate}
 if(require.main===module) {
   const standards=process.argv.includes('--standards')
-  const [count='100',first='0',only]=process.argv.slice(2).filter(v=>v!=='--standards')
-  const ids=B.scenarios.filter(s=>!standards || !s.roster).map(s=>s.id)
+  const hatred=process.argv.includes('--hatred')
+  const [count='100',first='0',only]=process.argv.slice(2).filter(v=>!['--standards','--hatred'].includes(v))
+  const ids=B.scenarios.filter(s=>(!hatred || s.id==='crossbows') && (!standards || !s.roster)).map(s=>s.id)
   const scenarios=only?[only]:ids
   if(!Number.isSafeInteger(+count) || +count<1 || !Number.isSafeInteger(+first) || +first<0 ||
-    !Number.isSafeInteger(+count + +first) || (only && !ids.includes(only))) {
-    throw Error('Usage: node tools/simulate.js [count] [first seed] ['+ids.join('|')+'] [--standards]')
+    !Number.isSafeInteger(+count + +first) || !ids.length || (only && !ids.includes(only))) {
+    throw Error('Usage: node tools/simulate.js [count] [first seed] [scenario] [--standards | --hatred]')
   }
   let actions=0
-  for(const scenario of scenarios) for(let i=0;i<+count;i++) actions+=simulate(+first+i,scenario,standards)
+  for(const scenario of scenarios) for(let i=0;i<+count;i++) actions+=simulate(+first+i,scenario,standards,hatred)
   console.log(count*scenarios.length+' battles, '+actions+' actions checked')
 }

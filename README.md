@@ -21,11 +21,15 @@ Choose **Finish declarations**, then **End movement**. Fire Crossbows West at Bo
 
 Once the Boyz close in, try holding fire. Crossbows can only stand and shoot if they neither moved nor fired during their previous turn. A change of frontage counts as movement. A volley also prevents movement in reserves.
 
-These are fixed detachments. The drill omits Dwarf hatred and Orc animosity. See *Warhammer Armies* pp. 93 and 105 for the units and *Warhammer Fantasy Battle Third Edition* pp. 55, 59, 87 and 213 for armour, charge reactions, crossbows and Dwarfs.
+To try [Dwarf hatred](RULES.md#dwarf-hatred), open **New battle** in Bolt Pass and tick **Faction psychology · Dwarf hatred**. This restarts Bolt Pass in its usual save slot. The option starts unchecked. Orc animosity is still omitted.
+
+Try [An old grudge](index.html#lesson=grudge) to see why holding fire can be risky. When you finish declarations or end shooting, each eligible Dwarf unit that held back needs 9 or less on 2D6. Failure forces a charge or shot at the nearest eligible Orcs. In melee, the Dwarfs gain +1 to hit and +1 Leadership on rout tests when pushed back by the Boyz. They must pursue routing Orcs.
+
+See *Warhammer Armies* pp. 93 and 105 for the fixed detachments and *Warhammer Fantasy Battle Third Edition* pp. 55, 59, 71–73, 87, 213, 293 and 296 for armour, charge reactions, hatred, crossbows and Dwarfs.
 
 ## Learn the rules
 
-Choose **Tutorial** for 24 guided chapters. Each uses the real engine with a prepared position and fixed dice. Follow the red order button, select a log entry to inspect the rolls or restart a chapter. Leaving the tutorial restores your battle. Completion marks are stored separately when browser storage is available.
+Choose **Tutorial** for 25 guided chapters. Each uses the real engine with a prepared position and fixed dice. Follow the red order button, select a log entry to inspect the rolls or restart a chapter. Leaving the tutorial restores your battle. Completion marks are stored separately when browser storage is available.
 
 In [Hold the line](https://grinnbearit.github.io/battle-report/#lesson=standard), find the gold flag beside the orc officer and resolve the fight. Open the battle report to see how the standard offsets the Spearmen’s charge.
 
@@ -141,6 +145,7 @@ The 36″ × 24″ field, deployment and human first turn are scenario choices. 
 | 57–60 | Charge declarations, stand, shoot, run or redirect, double moves, protected 4″ zones, flank and rear attacks, alignment, disruption and failed charges |
 | 60–65 | Base contact on multiple edges, initiative, hit and damage tables, saves, casualties before retaliation, combined results, 2″ push-back and follow-up |
 | 66–71, 73–75 | Cumulative losses, rout tests, free hacks, pursuit, panic, reserve moves, rallying and leaders |
+| 71–73, 213, 293, 296 | Dwarf hatred, compulsory attacks, melee and rout modifiers, compulsory pursuit |
 | 43, 64–66, 77–78, 83, 142, 186, 294, 296 | Regimental standards, directed attacks, capture, morale and trophies |
 | 82–87, 142 | Equipment points, lance charges, mounted and foot spears, double-handed weapons and victory |
 | 61–63, 73, 103, 241, 250 | Rider and mount attacks, stomps, gores, boar psychology and armour |
