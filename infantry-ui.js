@@ -19,7 +19,7 @@ const col=side=>side?'#8e3026':'#204e7b'
 const px=1200/B.width
 const coord=u=>[u.x*px,u.y*px]
 let records=[],computer=true,selected,mode,tab='unit',measure=false,points=[],historyIndex=null
-let autoTimer,noticeTimer,playing=false,playTimer
+let overview=false,autoTimer,noticeTimer,playing=false,playTimer
 const reviewing=()=>historyIndex!==null
 const last=()=>records.length-1
 const current=()=>records[historyIndex??last()]
@@ -38,6 +38,7 @@ const ui={
   state,current,last,active,reviewing,busy,eligible,
   records:()=>records,
   historyIndex:()=>historyIndex,
+  overview:()=>overview,
   selected:displayedUnit,
   mode:()=>mode,
   tab:()=>tab,
@@ -114,7 +115,8 @@ function render() {
   panels.renderFooter()
 }
 function stopReplay() {playing=false;clearInterval(playTimer)}
-function review(i,auto=false) {
+function review(i,auto=false,summary=false) {
+  overview=summary
   clearTimeout(autoTimer)
   if(!reviewing()) board.fit()
   if(!auto) stopReplay()
@@ -122,6 +124,11 @@ function review(i,auto=false) {
   measure=false
   notice('')
   render()
+  if(!auto) {
+    $('aside').scrollTop=0
+    const head=$('.history'),top=head.getBoundingClientRect().top
+    if(top<0 || top>innerHeight/2) head.scrollIntoView({block:'start'})
+  }
 }
 function commit(cmd) {
   if(lesson) {
@@ -186,6 +193,7 @@ board.bindBoard()
 document.addEventListener('input',e=>{
   if(e.target.id==='scrub') {
     stopReplay()
+    overview=false
     historyIndex=Number(e.target.value)
     panels.renderAside()
     board.renderField()
@@ -266,9 +274,9 @@ document.addEventListener('click',e=>{
     modal.close()
     return commit({kind:action.split('-')[1],id:selected,value})
   }
-  if(action.startsWith('turn') || action.startsWith('widen') || action.startsWith('narrow')) {
+  const angle={turnL:-90,turnR:90,turnA:180}[action]
+  if(angle || action.startsWith('widen') || action.startsWith('narrow')) {
     modal.close()
-    const angle={turnL:-90,turnR:90,turnA:180}[action]
     return commit({kind:angle?'turn':'reform',id:selected,value:angle||Number(action.at(-1))*(action.startsWith('widen')?1:-1)})
   }
   switch(action) {
@@ -312,7 +320,9 @@ document.addEventListener('click',e=>{
       break
     }
     case 'close':modal.close();break
-    case 'report':modal.close();review(last());break
+    case 'report':modal.close();review(last(),false,state().winner!==null);break
+    case 'turning-points':review(historyIndex,false,true);break
+    case 'timeline':review(historyIndex);break
     case 'forward':review(historyIndex+1);break
     case 'backEvent':review(historyIndex-1);break
     case 'return':
@@ -350,7 +360,7 @@ function changeLesson() {
   if(modal.open) modal.close()
   clearTimeout(autoTimer)
   stopReplay()
-  if(!lesson) pausedBattle={records,computer,selected,mode,tab,aimPoint,historyIndex,grid:board.getGrid(),
+  if(!lesson) pausedBattle={records,computer,selected,mode,tab,aimPoint,historyIndex,overview,grid:board.getGrid(),
     button:$('#new').outerHTML,scenario:$('#scenario').innerHTML}
   lesson=chapter
   document.body.classList.toggle('learning',!!lesson)
@@ -365,7 +375,7 @@ function changeLesson() {
     records=[{state:s,entry:{kind:'start',message:lesson.summary}}]
     select(lesson.steps[0].cmd.id??firstReady())
   } else {
-    ({records,computer,selected,mode,tab,aimPoint,historyIndex}=pausedBattle)
+    ({records,computer,selected,mode,tab,aimPoint,historyIndex,overview}=pausedBattle)
     board.setGrid(pausedBattle.grid)
     $('#new').outerHTML=pausedBattle.button
     $('#scenario').innerHTML=pausedBattle.scenario

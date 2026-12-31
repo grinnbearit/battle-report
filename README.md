@@ -8,6 +8,12 @@ Open [index.html](index.html) directly in your browser. It runs offline. The com
 
 The [original prototype](prototype.html) and its [notes](PROTOTYPE.md) remain available with a separate save.
 
+## Reviewing a battle
+
+Open **Battle report** and select **Turning points** to see the events that shaped the battle. Finished games open on this summary. Select an event to see the battlefield and dice at that moment. The book opens the relevant rule. **Full timeline** keeps every order, including those that had no effect.
+
+At Bolt Pass, follow **See Reserves** from an Orc quarrel to see who lost a move. You can also trace a compulsory charge back to a failed test, or a missed chance to stand and shoot back to a crossbow volley or move. **Return to battle** resumes the live position.
+
 ## Bolt Pass
 
 Choose **New battle → [Bolt Pass](index.html?battle=crossbows)** for a six-turn game with its own save. The Dwarfs act first. You can command both armies or play against the computer.

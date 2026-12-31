@@ -32,7 +32,7 @@ test('offline page loads edition, rule factories and UI views in order',()=>{
   assert.ok(engine>=0 && ui>engine)
   for(const [,module] of source('infantry.js').matchAll(/require\('\.\/([\w/-]+)'\)/g))
     assert.ok(scripts.slice(0,engine).includes(module+'.js'),module)
-  for(const view of ['ui-board.js','ui-panels.js'])
+  for(const view of ['ui-board.js','report.js','ui-panels.js'])
     assert.ok(scripts.indexOf(view)>engine && scripts.indexOf(view)<ui,view)
   for(const script of scripts) assert.ok(existsSync(join(root,script)),script)
 })

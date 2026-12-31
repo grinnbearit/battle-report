@@ -1,6 +1,7 @@
 // Inspector sidebar, order controls, modals, battle report, rules reference and field school views.
 function createPanelsUI(ui) {
   const {B,P,$,modal,scenario,battleName,chapters,rules,home,linkFor,badge,button,tool}=ui
+  const battleReport=createReport(B)
   const phaseIcons=['charge','steps','fight','army','hold','shoot','magic']
   const orderIcons={positionFlag:'army',targetFlag:'fight',capture:'army',decline:'hold',bombard:'shoot',spike:'sword',cast:'magic',augment:'shield',rest:'hold',shoot:'shoot',fire:'shoot',move:'steps',turn:'turn',charge:'charge',hold:'hold',declare:'charge',stand:'shield',evade:'steps',wheel:'turn',pursue:'charge',expand:'army',keep:'hold',fight:'fight',end:'army',start:'log'}
   const statNames={m:'Movement in inches',ws:'Weapon skill',bs:'Ballistic skill',i:'Initiative',str:'Strength',t:'Toughness',save:'Armour save',ld:'Leadership',cl:'Cool'}
@@ -30,11 +31,38 @@ function createPanelsUI(ui) {
     return rolls.map(r=>`<div class="roll"><strong>${r.name} ${r.threshold?r.threshold+'+':''}</strong>
       ${r.rolls.map((n,i)=>`<i title="${i===0 && r.marked?'Against the leader':''}" class="${i===0 && r.marked?'marked ':''}${(r.pass??(n>=r.threshold))?'pass':''}">${n}</i>`).join('')}</div>`).join('')
   }
+  function related(links,i) {
+    return (links.get(i)||[]).map(({to,label})=>button('record-'+to,label+icon(to>i?'next':'prev',13),'related')).join('')
+  }
+  function turningPoints(recs,{points,links,firstFight,brawls}) {
+    const end=recs.at(-1).state
+    const facts=[firstFight===null?'No melee between armies':'First melee between armies on turn '+recs[firstFight].state.turn]
+    if(brawls) facts.unshift(brawls+' Orc brawl'+(brawls===1?'':'s'))
+    const rows=points.map(({i,title,text,topic})=>{
+      const r=recs[i],side=battleReport.side(r)
+      const stamp='Turn '+r.state.turn+' · '+B.sideNames(r.state)[side]+' · Event '+(i+1)
+      const jump=button('record-'+i,`<span><span class="eyebrow ${side?'red':''}">${stamp}</span>
+        <strong>${title}</strong>${text}</span>`+icon('next',16),'moment')
+      const rule=button('rule-'+topic,icon('book',14)+rules.find(r=>r.id===topic).title,'cite')
+      return '<li>'+jump+'<div class="sources">'+rule+related(links,i)+'</div></li>'
+    })
+    const heading=end.winner===null?'Battle in progress':verdict(end)
+    const score=end.winner===null?'':'<span>'+B.points(end,0)+'–'+B.points(end,1)+' pts</span>'
+    return `<h2 class="verdict">${heading}${score}</h2>
+      <p>${facts.join(' · ')}</p>
+      ${rows.length?'<ol class="moments">'+rows.join('')+'</ol>':'<p>No turning points yet. Open the full timeline to review each order.</p>'}`
+  }
   function report() {
-    const r=ui.current(),recs=ui.records()
-    return `<div class="history"><div class="eyebrow">Battle report · ${ui.historyIndex()+1} of ${recs.length}</div>
-      <h2>${entryTitle(r.state)}</h2>${faction(r.entry.side??r.state.side)}<p>${r.entry.message}</p>
-      <div class="breakdown">${ruleButton(r.state,r.entry)}${(r.entry.notes||[]).map(n=>'<p>'+n+'</p>').join('')}${dice(r.entry.rolls)}</div><div class="label">Timeline</div>
+    const r=ui.current(),recs=ui.records(),i=ui.historyIndex(),overview=ui.overview()
+    const summary=battleReport.summarize(recs)
+    const tabs=button('turning-points','Turning points','','aria-pressed="'+overview+'"')+
+      button('timeline','Full timeline','','aria-pressed="'+!overview+'"')
+    const head=`<div class="history"><div class="eyebrow">Battle report · ${i+1} of ${recs.length}</div>
+      <div class="report-tabs">${tabs}</div>`
+    if(overview) return head+turningPoints(recs,summary)+'</div>'
+    const cause=summary.links.get(i)?.find(link=>link.to<i)
+    return head+`<h2>${entryTitle(r.state)}</h2>${faction(battleReport.side(r))}<p>${r.entry.message}</p>
+      <div class="breakdown">${ruleButton(r.state,r.entry,cause?.topic)}${related(summary.links,i)}${(r.entry.notes||[]).map(n=>'<p>'+n+'</p>').join('')}${dice(r.entry.rolls)}</div>
       <div id="timeline">${recs.map(logLine).join('')}</div>
       </div>`
   }
@@ -144,9 +172,12 @@ function createPanelsUI(ui) {
       <div class="buttons">${list.map(t=>button('cast-'+key+'-'+t.id+'-'+Number(t.character),
         icon('magic',16)+(t.risk?'Risk fire · ':'Cast · ')+t.name+(t.sheltered?' · half range':''),'paperbtn')).join('')}</div>`)
   }
+  function verdict(s) {
+    return s.winner===2?'Draw':B.sideNames(s)[s.winner]+' victory'
+  }
   function resultText() {
     const s=ui.state()
-    return (s.winner===2?'Draw':B.sideNames(s)[s.winner]+' victory')+' · '+[B.points(s,0),B.points(s,1)].join(' – ')+' pts'
+    return verdict(s)+' · '+[B.points(s,0),B.points(s,1)].join(' – ')+' pts'
   }
   function flagSummary(s) {
     if(!s.standards) return ''
@@ -392,7 +423,7 @@ function createPanelsUI(ui) {
       <div class="turns">${opt('back','Backwards',restricted)}${opt('backWheel','Back wheel',restricted||u.spent>0)}${opt('pivot','Centre pivot',restricted||u.spent>0)}</div>
       <p>Turns change facing in place. Wheeling costs movement. A complex manoeuvre uses all three manoeuvres. Failure also costs the reserve move.</p>`
   }
-  function ruleButton(s,entry) {
+  function ruleButton(s,entry,source) {
     const act=ui.active(),les=ui.lesson()
     const fighter=entry?.kind==='fight'?B.unit(s,entry.id):!entry && !s.pending && s.phase===P.COMBAT?act:null
     const mounted=fighter && B.engagement(s,fighter).find(u=>u.mount)
@@ -405,7 +436,7 @@ function createPanelsUI(ui) {
     const hatred=entry?entry.hatred:s.pending?.kind==='hatred' ||
       s.pending?.kind==='pursuit' && B.psychology.hates(s,act,B.unit(s,s.pending.target))
     const animosity=entry?entry.animosity:s.pending?.kind==='brawl' || !s.pending && act?.race==='orc' && !!s.quarrel
-    const topic=les?.topic||(animosity?'animosity':null)||(hatred?'hatred':null)||(flagOrder.includes(entry?.kind)||flagOrder.includes(s.pending?.kind)?'standard':null)||weapon||spellTopic[entry?.spell]||
+    const topic=les?.topic||source||(animosity?'animosity':null)||(hatred?'hatred':null)||(flagOrder.includes(entry?.kind)||flagOrder.includes(s.pending?.kind)?'standard':null)||weapon||spellTopic[entry?.spell]||
       (s.pending?.kind==='augment' || ['augment','rest'].includes(entry?.kind)?'resistance':null)||
       (s.pending?.kind==='battleMagic' || entry?.kind==='defer'?'fireball':null)||
       (['challenge','answer'].includes(s.pending?.kind) ||
@@ -486,7 +517,7 @@ function createPanelsUI(ui) {
     if(ui.reviewing()) {
       $('#inspector').innerHTML=report()
       const tl=$('#timeline')
-      tl.scrollTop=tl.querySelector('.now').offsetTop-tl.firstElementChild.offsetTop-tl.clientHeight/2
+      if(tl) tl.scrollTop=tl.querySelector('.now').offsetTop-tl.firstElementChild.offsetTop-tl.clientHeight/2
       return
     }
     const values={...u,ld:B.leadership(u),cl:u.hero?.leads?u.hero.cl:u.cl,

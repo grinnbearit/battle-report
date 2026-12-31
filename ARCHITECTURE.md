@@ -39,6 +39,7 @@ console.log(B.phases[result.state.phase], result.entry.message)
 | [artillery.js](artillery.js) | Machine movement, trajectories, templates, heat, crew status and aiming orders |
 | [planner.js](planner.js) | Computer orders, including responses and the specialist planners |
 | [ui-board.js](ui-board.js) | SVG battlefield renderer, overlays, viewport zoom/pan and pointer interaction |
+| [report.js](report.js) | Read-only turning points, faction attribution and links between saved events |
 | [ui-panels.js](ui-panels.js) | Inspector sidebar, order controls, modals, battle report, rules reference and field school views |
 | [infantry-ui.js](infantry-ui.js) | Session state, saves, replay, tutorial lifecycle, AI scheduling and DOM input controller |
 
@@ -56,6 +57,12 @@ Keep DOM access in the UI. The [original prototype](prototype.html) has separate
 - `Infantry.scenarioFor(id)` resolves the `battle` query parameter and defaults to Thornford. Keep `Infantry.scenarios` in menu order and store only the ID in `s.scenario`. Place formations before attaching heroes so extra ranks preserve the front edge. [Scenario tests](tests/scenarios.test.js) cover both full and earlier deployments.
 - Replay derives the highlighted unit from the current record. The live selection and aim stay in memory. Entering a lesson pauses the battle, including any replay position, until tutorial exit.
 - Local storage holds `{records, computer}` under `thornford-3e-v1`, `thornford-flank-v1` and `bolt-pass-3e-v1`. Run `upgrade` on every restored snapshot. Preserve the roster of an older battle when adding a unit. `changeLesson` pauses the battle and `save` skips lessons. Only completion IDs go in `thornford-lessons-v1`.
+
+### Turning points (R8a)
+
+[The report](report.js) compares consecutive snapshots. It uses the incoming side for phase transitions and the recorded actor for orders, including reactions. Each point and its related events use the original zero-based replay indices. The UI displays event numbers starting at one. The summary requires no additional saved state or dice rolls.
+
+[Report tests](tests/report.test.js) cover the two Bolt Pass playtests and partial histories. Keep actual brawl resolutions separate from their compulsory charges and from combat between armies. A link to a later order appears only once its snapshot exists.
 
 ### Orc animosity (R7b)
 

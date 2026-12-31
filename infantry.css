@@ -209,3 +209,22 @@
 .third .gun-orders .buttons .gold{grid-column:1/-1;justify-content:center}
 .third .gun-orders [data-do=unlay]{grid-column:1/-1}
 .third .gun-orders .hint{margin-top:7px}
+
+/* Battle report */
+.third .report-tabs{display:flex;border:1px solid var(--ink);border-radius:2px}
+.third .report-tabs button{flex:1;min-height:34px;font:700 14px var(--ui)}
+.third .report-tabs button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.third .report-tabs button[aria-pressed=false]:hover,.third .moment:hover{background:#ab84461c}
+.third .history .verdict{display:flex;align-items:baseline;justify-content:space-between;gap:4px;flex-wrap:wrap;font-size:22px}
+.third .verdict span{font:700 14px var(--ui);white-space:nowrap}
+.third .moments{list-style:none;overflow:auto;margin:0;padding:0;scrollbar-width:thin}
+.third .moments li{border-top:1px solid var(--line);padding:8px 0}
+.third .moment{width:100%;justify-content:space-between;white-space:normal;text-align:left;line-height:1.3;font-size:15px;padding:5px 4px}
+.third .moment .eyebrow{display:block;color:var(--blue);letter-spacing:1px}
+.third .moment .red{color:var(--red)}
+.third .moment strong{display:block;margin:4px 0;font-size:18px}
+.third .sources{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;padding:0 4px}
+.third .sources button,.third .related{min-height:28px;white-space:normal;text-align:left}
+.third .related{gap:4px;color:var(--blue);font:700 12px var(--ui)}
+.third .related:hover{text-decoration:underline}
+.third .breakdown .related{display:flex;margin:0 0 8px}
