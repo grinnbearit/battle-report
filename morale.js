@@ -2,7 +2,7 @@
 function createMorale(env) {
   const {eps,wrap,offset,overlaps,gap,off,speed,obstruction,
     unit,live,own,enemies,round,fmt,engaged,opponents,disconnect,test,unform,
-    casualties,nextDecision,heroSlot,heroProfile,loseHero,profile,allocations}=env
+    emit,casualties,nextDecision,heroSlot,heroProfile,loseHero,profile,allocations}=env
 
   function clearPursuit(s,broken) {
     for(const f of live(s)) if(f.pursuing) {
@@ -18,7 +18,10 @@ function createMorale(env) {
     return [u.y,w-u.x,h-u.y,u.x].map((d,i)=>({d,a:i*90})).sort((a,b)=>a.d-b.d)[0].a
   }
   function flee(s,u,a,e,pursuers=[],secondHack) {
-    if(u.side===s.side && env.edition.weapons[u.weapon]?.stationary) u.shifted=round(s)
+    if(u.side===s.side && env.edition.weapons[u.weapon]?.stationary && u.shifted!==round(s)) {
+      u.shifted=round(s)
+      emit(e,{type:'stationary_shifted',unit:u.id,round:round(s)})
+    }
     const origin={...u}
     u.a=wrap(a)
     let distance=0,spent=0
@@ -84,6 +87,7 @@ function createMorale(env) {
     }
     if(leaving && u.n) {
       u.n=0
+      emit(e,{type:'unit_destroyed',unit:u.id,side:u.side,fled:true})
       e.notes.push(u.name+' leave the field.')
     }
   }
@@ -98,7 +102,13 @@ function createMorale(env) {
   function breakUnits(s,e,broken,melee=false) {
     if(!broken.length) return
     // Test nearby troops at the original position, before any flight (p. 73).
-    const mark=u=>{env.artillery.abandon(s,e,u);u.routing=true;u.broke=round(s);u.done=true}
+    const mark=u=>{
+      env.artillery.abandon(s,e,u)
+      u.routing=true
+      u.broke=round(s)
+      u.done=true
+      emit(e,{type:'unit_routed',unit:u.id,side:u.side})
+    }
     broken.forEach(mark)
     if(s.brawl) env.animosity.intervene(s,e)
     for(const u of broken) {
@@ -156,7 +166,7 @@ function createMorale(env) {
       v.hero.w=Math.max(0,v.hero.w-loss)
       if(!v.hero.w) {loseHero(s,v,e);slain=1}
     }
-    casualties(v,slain)
+    casualties(v,slain,e)
     e.notes.push(u.name+' · '+(second?'second ':'')+'free hack against '+v.name+', '+(count+mounts+(hero?u.hero.attacks-1:0))+' automatic hits, '+slain+' slain.')
   }
   function advanceRoutes(s,e) {
@@ -185,6 +195,7 @@ function createMorale(env) {
     if(env.psychology.hates(s,unit(s,s.pending.id),unit(s,s.pending.target))) {
       if(kind!=='pursue') return 'Hatred makes pursuit compulsory.'
       e.hatred=true
+      emit(e,{type:'hatred_pursuit',unit:s.pending.id,target:s.pending.target})
       e.notes.push('Hatred compels pursuit without a Leadership test (p. 73).')
     }
     const route=s.routes[0],choice=route.choices.shift()
@@ -214,7 +225,11 @@ function createMorale(env) {
         u.routing=false
         u.rallied=s.turn
         u.a=wrap(u.a+180)
-        if(env.edition.weapons[u.weapon]?.stationary) u.shifted=round(s)
+        emit(e,{type:'unit_rallied',unit:u.id,side:u.side})
+        if(env.edition.weapons[u.weapon]?.stationary && u.shifted!==round(s)) {
+          u.shifted=round(s)
+          emit(e,{type:'stationary_shifted',unit:u.id,round:round(s)})
+        }
         e.notes.push(u.name+' re-form facing the enemy.')
       }
     }

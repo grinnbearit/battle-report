@@ -2,7 +2,7 @@
 // Bolt Pass has two same-race, hand-weapon regiments and no hero Ld bonuses.
 function createAnimosity(env) {
   const {unit,own,enemies,engaged,disconnect,die,test,round,gap,eps,fmt,proj,extent,
-    visible,canCharge,charge,travel,size,wrap,obstruction,closeRanks,breakUnits}=env
+    visible,canCharge,charge,travel,size,wrap,obstruction,closeRanks,breakUnits,emit}=env
 
   // Dwarfs are not hated by Orcs. Their presence within 12″ is enough even
   // behind the Boyz or a wood. The Boyz have only 7″ charge reach.
@@ -42,6 +42,7 @@ function createAnimosity(env) {
     if(charges.length) {
       const u=charges[0],v=pair.find(f=>f!==u)
       s.quarrel={charge:u.id,target:v.id}
+      emit(e,{type:'animosity_charge',unit:u.id,target:v.id})
       u.done=v.done=true
       e.message=u.name+' must charge '+v.name+' when movement begins.'
       if(charges.length>1) e.notes.push('Both would charge. Resolve one charge in roster order.')
@@ -49,6 +50,7 @@ function createAnimosity(env) {
       s.quarrel={jeers:jeers.map(f=>f.id)}
       for(const u of jeers) u.done=true
       for(const u of pair) u.noReserve=true
+      emit(e,{type:'animosity_jeers',units:[...s.quarrel.jeers],involved:pair.map(f=>f.id),round:round(s)})
       e.message=jeers.map(f=>f.name).join(' and ')+' must approach their rivals. Neither unit can make a reserve move.'
     } else if(e.rolls.length>before) e.message='The Boyz pass their animosity tests.'
     if(e.message) e.notes.push(e.message)
@@ -130,6 +132,7 @@ function createAnimosity(env) {
   function settle(s,e,group,totals) {
     e.animosity=true
     const [a,b]=group
+    emit(e,{type:'brawl_resolved',units:[a.id,b.id],totals:[...totals]})
     e.message='Animosity · '+a.name+' '+totals[0]+'–'+totals[1]+' '+b.name+'.'
     if(!a.n || !b.n) {
       for(const u of group) if(!u.n) e.message+=' '+u.name+' destroyed.'

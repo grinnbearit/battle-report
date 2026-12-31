@@ -1,5 +1,5 @@
-// Read only the recorded snapshots. A report can include older entries without
-// rule tags, or stop in the middle of a compulsory order.
+// Read structured domain events emitted by the engine. Older saved snapshots
+// without entry.events fall back to a small legacy adapter.
 function createReport(B) {
   const P=B.PHASE
   // An end order belongs to the phase it opens. Other orders (including
@@ -8,10 +8,63 @@ function createReport(B) {
     return entry.kind==='end'?state.side:entry.side??B.unit(state,entry.id)?.side??state.side
   }
 
+  // Reconstruct domain events for historical saves recorded before entry.events existed.
+  function deriveLegacyEvents(before,s,e,actor) {
+    const out=[],q=s.quarrel,p=s.pending
+    if(q && !before.quarrel) {
+      if(q.jeers) out.push({type:'animosity_jeers',units:q.jeers,round:B.round(s),
+        involved:s.units.filter(u=>u.side===s.side && u.race==='orc' && u.noReserve).map(u=>u.id)})
+      else if(q.charge) out.push({type:'animosity_charge',unit:q.charge,target:q.target})
+    }
+    if(before.phase!==P.RESERVE && s.phase===P.RESERVE)
+      out.push({type:'phase_entered',phase:P.RESERVE,side:s.side,round:B.round(s)})
+    if(before.pending?.kind==='hatred' && e.id===before.pending.id)
+      out.push({type:'hatred_order',unit:e.id,order:e.kind,target:e.target})
+    if(p?.kind==='hatred' && (before.pending?.kind!=='hatred' || before.pending.id!==p.id))
+      out.push({type:'hatred_compelled',unit:p.id,action:s.phase===P.CHARGE?'charge':'shoot',choices:p.choices})
+    if(e.kind==='pursue' && e.hatred)
+      out.push({type:'hatred_pursuit',unit:e.id,target:before.pending?.target})
+    if(e.kind==='fight' && before.pending?.kind==='brawl')
+      out.push({type:'brawl_resolved'})
+    else if(e.kind==='fight') {
+      const u=B.unit(before,e.id)
+      out.push({type:'melee_started',unit:e.id,opponents:u?B.opponents(before,u).map(v=>v.id):[]})
+    }
+    let losses=0
+    for(const u of s.units) {
+      const old=B.unit(before,u.id)
+      if(!old?.n) continue
+      if(u.side!==actor) losses+=Math.max(0,old.n-u.n)
+      if(B.edition.weapons[u.weapon]?.stationary) {
+        if(u.lastShot!==old.lastShot) out.push({type:'stationary_fired',unit:u.id,round:B.round(s)})
+        else if(u.shifted!==old.shifted || u.chargedTurn!==old.chargedTurn) out.push({type:'stationary_shifted',unit:u.id,round:B.round(s)})
+        if(p?.kind==='response' && p.id===u.id) {
+          const reason=B.reactionBlockReason(s,u,B.unit(s,p.target))
+          if(reason) out.push({type:'reaction_blocked',unit:u.id,attacker:p.target,reason,round:B.round(s)-1})
+        }
+      }
+      if(!u.n) out.push({type:'unit_destroyed',unit:u.id,side:u.side})
+      else if(!old.routing && u.routing) out.push({type:'unit_routed',unit:u.id,side:u.side})
+      else if(old.routing && !u.routing && u.rallied===s.turn) out.push({type:'unit_rallied',unit:u.id,side:u.side})
+      else if(!old.disabled && u.disabled) out.push({type:'engine_disabled',unit:u.id,engine:u.engine,reason:u.disabled})
+    }
+    for(const k of [0,1]) if(s.slain?.[k] && !before.slain?.[k]) out.push({type:'general_slain',side:k})
+    for(const f of s.standards||[]) {
+      const old=before.standards?.find(a=>a.owner===f.owner)
+      if(old && f.holder && old.holder!==f.holder)
+        out.push({type:'standard_taken',owner:f.owner,name:f.name,by:f.holder,friendly:B.unit(s,f.holder)?.side===f.side})
+    }
+    if(['shoot','fire','bombard'].includes(e.kind)) {
+      const shooter=B.unit(before,e.id)
+      if(shooter) out.push({type:'ranged_attack',unit:shooter.id,side:actor,weapon:shooter.weapon,engine:e.engine||shooter.engine,losses})
+    }
+    return out
+  }
+
   /** @param {{state: BattleState, entry: LogEntry}[]} records */
   function summarize(records) {
-    const events=new Map(),links=new Map(),volleys=new Map(),crossbows=new Map(),routOf=new Map()
-    let firstFight=null,brawls=0,insults=null,forcedCharge=null
+    const pointsByIndex=new Map(),links=new Map(),volleys=new Map(),crossbows=new Map(),routOf=new Map()
+    let firstFight=null,brawls=0,insults=null,forcedCharge=null,compulsion=null
     function link(i,to,label,topic) {
       if(!links.has(i)) links.set(i,[])
       links.get(i).push({to,label,topic})
@@ -19,125 +72,151 @@ function createReport(B) {
     // Several effects can share one replay position, e.g. a rout and
     // a captured standard. Give that position one jump in the summary.
     function add(i,title,text,topic) {
-      const point=events.get(i)
-      if(point) point.text+=' '+(topic==='crossbows'?text:title)
-      else events.set(i,{i,title,text,topic})
-    }
-    // Follow movement and firing restrictions only as far as the snapshots
-    // actually go. A player may have saved before reserves or during a charge.
-    function traceCrossbow(i,u,old) {
-      const s=records[i].state,before=records[i-1].state,p=s.pending
-      if(u.lastShot!==old.lastShot || u.shifted!==old.shifted)
-        crossbows.set(u.id,{i,round:B.round(s),fired:u.lastShot!==old.lastShot})
-      const source=crossbows.get(u.id)
-      if(source?.fired && source.round===B.round(s) && u.n && s.phase===P.RESERVE && before.phase!==P.RESERVE) {
-        link(source.i,i,'See Reserves','crossbows')
-        link(i,source.i,u.name+' fired and cannot move in reserves.','crossbows')
-      }
-      if(p?.kind==='response' && p.id===u.id && source?.round===B.round(s)-1 &&
-        B.fireRestriction(s,u,B.unit(s,p.target)).includes('last turn')) {
-        const reason=u.name+(source.fired?' fired':' moved')+' last turn and cannot stand and shoot against '+B.unit(s,p.target).name+'.'
-        link(source.i,i,'See charge response','crossbows')
-        link(i,source.i,reason,'crossbows')
-        add(source.i,'No reaction fire',reason,'crossbows')
-      }
+      const point=pointsByIndex.get(i)
+      if(point) point.text+=' '+(topic==='crossbows' || topic==='standard'?text:title)
+      else pointsByIndex.set(i,{i,title,text,topic})
     }
     for(let i=1;i<records.length;i++) {
       const before=records[i-1].state,{state:s,entry:e}=records[i]
       const name=id=>B.unit(s,id)?.name||B.unit(before,id)?.name
-      const q=s.quarrel,p=s.pending
-      if(before.turn!==s.turn || before.side!==s.side) insults=null
-      if(q && !before.quarrel) {
-        if(q.jeers) {
-          insults=i
-          add(i,'The Boyz exchange insults',q.jeers.map(name).join(' and ')+' must approach. Both regiments lose their reserve moves.','animosity')
-        } else if(q.charge) {
-          forcedCharge=i
-          add(i,'Animosity forces a charge',name(q.charge)+' must charge '+name(q.target)+'.','animosity')
-        }
+      const domain=Array.isArray(e.events)?e.events:deriveLegacyEvents(before,s,e,side(records[i]))
+      if(!domain.length) continue
+      // Prefer the final fate of a unit that routs or loses its engine and
+      // leaves the field during the same order. Preserve causal order otherwise.
+      const destroyed=new Set(),routed=new Set(),fallen=new Map()
+      for(const ev of domain) {
+        if(ev.type==='unit_destroyed') destroyed.add(ev.unit)
+        if(ev.type==='unit_routed') routed.add(ev.unit)
+        if(ev.type==='standard_fallen') fallen.set(ev.owner,ev.holder)
       }
-      if(insults!==null && before.phase!==P.RESERVE && s.phase===P.RESERVE) {
-        const lost=s.units.filter(u=>u.side===s.side && u.race==='orc' && u.n && u.noReserve)
-        if(lost.length) {
-          link(insults,i,'See Reserves','animosity')
-          link(i,insults,lost.map(u=>u.name).join(' and ')+' lost reserve movement after exchanging insults.','animosity')
-        }
-      }
-      if(p?.kind==='hatred' && (before.pending?.kind!=='hatred' || before.pending.id!==p.id)) {
-        const action=s.phase===P.CHARGE?'charge':'shoot at'
-        add(i,'Hatred forces '+(action==='charge'?'a charge':'a volley'),name(p.id)+' must '+action+' '+p.choices.map(name).join(' or ')+'.','hatred')
-      }
-      if(before.pending?.kind==='hatred' && e.id===before.pending.id) {
-        link(i-1,i,e.kind==='declare'?'See declaration':'See volley','hatred')
-        link(i,i-1,'Hatred forced this order.','hatred')
-      }
-      if(e.kind==='pursue' && e.hatred) {
-        const rout=routOf.get(before.pending?.target)??i-1
-        add(i,'Hatred forces pursuit',e.message,'hatred')
-        link(rout,i,'See pursuit','hatred')
-        link(i,rout,'See the rout','hatred')
-      }
-      const brawl=e.kind==='fight' && before.pending?.kind==='brawl'
-      if(brawl) {
-        brawls++
-        // A compulsory charge and its first combat are one story. Keep the
-        // actual blows as the main replay jump, with the test one click away.
-        if(forcedCharge!==null) {
-          events.delete(forcedCharge)
-          link(i,forcedCharge,'See forced charge','animosity')
-          link(forcedCharge,i,'See brawl','animosity')
-        }
-        add(i,'Orc brawl',e.message,'animosity')
-      } else if(firstFight===null && e.kind==='fight') {
-        firstFight=i
-        const u=B.unit(before,e.id)
-        const clash=u && B.opponents(before,u).map(v=>v.name).join(' and ')
-        add(i,'First melee between armies',clash && p?.kind==='challenge'?u.name+' against '+clash+'. '+e.message:e.message,'fight')
-      }
-      if(brawl || before.brawl && !s.brawl || before.quarrel?.charge && !s.brawl) forcedCharge=null
-
-      const actor=side(records[i])
-      let losses=0,disabled=false
+      let brawl=false,disabled=false,slain=false
       const changes=[]
-      for(const u of s.units) {
-        const old=B.unit(before,u.id)
-        if(!old?.n) continue
-        if(u.side!==actor) losses+=Math.max(0,old.n-u.n)
-        if(u.weapon==='crossbow') traceCrossbow(i,u,old)
-        if(!u.n) changes.push(u.name+' leave the battle.')
-        else if(!old.routing && u.routing) {
-          routOf.set(u.id,i)
-          changes.push(u.name+' rout.')
+
+      for(const ev of domain) {
+        switch(ev.type) {
+          case 'animosity_jeers':
+            insults={i,round:ev.round,involved:ev.involved}
+            add(i,'The Boyz exchange insults',ev.units.map(name).join(' and ')+' must approach. Both regiments lose their reserve moves.','animosity')
+            break
+          case 'animosity_charge':
+            forcedCharge=i
+            add(i,'Animosity forces a charge',name(ev.unit)+' must charge '+name(ev.target)+'.','animosity')
+            break
+          case 'phase_entered':
+            if(ev.phase!==P.RESERVE) break
+            if(insults?.round===ev.round) {
+              const lost=insults.involved.filter(id=>B.unit(s,id)?.n)
+              if(lost.length) {
+                link(insults.i,i,'See Reserves','animosity')
+                link(i,insults.i,lost.map(name).join(' and ')+' lost reserve movement after exchanging insults.','animosity')
+              }
+            }
+            for(const [id,source] of crossbows) {
+              const u=B.unit(s,id)
+              if(source.fired && source.round===ev.round && u?.n) {
+                link(source.i,i,'See Reserves','crossbows')
+                link(i,source.i,u.name+' fired and cannot move in reserves.','crossbows')
+              }
+            }
+            break
+          case 'stationary_fired':
+          case 'stationary_shifted':
+            crossbows.set(ev.unit,{i,round:ev.round,fired:ev.type==='stationary_fired'})
+            break
+          case 'reaction_blocked': {
+            const source=crossbows.get(ev.unit)
+            if(source?.round===ev.round) {
+              const reason=name(ev.unit)+' '+ev.reason+' last turn and cannot stand and shoot against '+name(ev.attacker)+'.'
+              link(source.i,i,'See charge response','crossbows')
+              link(i,source.i,reason,'crossbows')
+              add(source.i,'No reaction fire',reason,'crossbows')
+            }
+            break
+          }
+          case 'hatred_compelled': {
+            compulsion={i,unit:ev.unit}
+            const verb=ev.action==='charge'?'charge':'shoot at'
+            add(i,'Hatred forces '+(ev.action==='charge'?'a charge':'a volley'),
+              name(ev.unit)+' must '+verb+' '+ev.choices.map(name).join(' or ')+'.','hatred')
+            break
+          }
+          case 'hatred_order':
+            if(compulsion?.unit===ev.unit) {
+              link(compulsion.i,i,ev.order==='declare'?'See declaration':'See volley','hatred')
+              link(i,compulsion.i,'Hatred forced this order.','hatred')
+              compulsion=null
+            }
+            break
+          case 'hatred_pursuit': {
+            const rout=routOf.get(ev.target)
+            add(i,'Hatred forces pursuit',e.message,'hatred')
+            if(rout===undefined) break
+            link(rout,i,'See pursuit','hatred')
+            link(i,rout,'See the rout','hatred')
+            break
+          }
+          case 'brawl_resolved':
+            brawl=true
+            brawls++
+            // A compulsory charge and its first combat are one story. Keep the
+            // actual blows as the main replay jump, with the test one click away.
+            if(forcedCharge!==null) {
+              pointsByIndex.delete(forcedCharge)
+              link(i,forcedCharge,'See forced charge','animosity')
+              link(forcedCharge,i,'See brawl','animosity')
+              forcedCharge=null
+            }
+            add(i,'Orc brawl',e.message,'animosity')
+            break
+          case 'melee_started':
+            if(firstFight===null) {
+              firstFight=i
+              const clash=ev.opponents.map(name).join(' and ')
+              add(i,'First melee between armies',
+                clash && s.pending?.kind==='challenge'?name(ev.unit)+' against '+clash+'. '+e.message:e.message,'fight')
+            }
+            break
+          case 'unit_destroyed':
+            changes.push(name(ev.unit)+' leave the battle.')
+            break
+          case 'unit_routed':
+            routOf.set(ev.unit,i)
+            if(!destroyed.has(ev.unit)) changes.push(name(ev.unit)+' rout.')
+            break
+          case 'unit_rallied':
+            routOf.delete(ev.unit)
+            changes.push(name(ev.unit)+' rally.')
+            break
+          case 'engine_disabled':
+            if(destroyed.has(ev.unit) || routed.has(ev.unit)) break
+            disabled=true
+            changes.push(name(ev.unit)+' disabled.')
+            break
+          case 'general_slain':
+            slain=true
+            changes.push(B.sideNames(s)[ev.side]+' lose their general.')
+            break
+          case 'standard_taken':
+            // Replacing a bearer immediately is different from recovering
+            // a flag that was still on the ground at the last replay position.
+            if(fallen.get(ev.owner)===ev.by) break
+            add(i,'Standard changes hands',name(ev.by)+(ev.friendly?' recover the ':' take the ')+ev.name+' standard.','standard')
+            break
+          case 'ranged_attack':
+            if(ev.losses>(volleys.get(ev.side)?.losses||0)) {
+              const topic=ev.engine||(ev.weapon==='crossbow'?'crossbows':'shoot')
+              volleys.set(ev.side,{i,losses:ev.losses,title:'Most damaging shot',text:e.message,topic})
+            }
+            break
         }
-        else if(old.routing && !u.routing && u.rallied===s.turn) changes.push(u.name+' rally.')
-        else if(!old.disabled && u.disabled) {
-          disabled=true
-          changes.push(u.name+' disabled.')
-        }
-      }
-      const slain=B.sideNames(s).filter((_,k)=>s.slain?.[k] && !before.slain?.[k])
-      for(const army of slain) changes.push(army+' lose their general.')
-      for(const f of s.standards||[]) {
-        const old=before.standards?.find(a=>a.owner===f.owner)
-        if(old && f.holder && old.holder!==f.holder)
-          add(i,'Standard changes hands',name(f.holder)+' take the '+f.name+' standard.','standard')
       }
       if(changes.length && !brawl) {
-        const topic=slain.length?'heroes':e.kind==='spike'?'spike':disabled?e.engine||'engines':s.phase===P.RALLY?'reserve':'rout'
+        const topic=slain?'heroes':e.kind==='spike'?'spike':disabled?e.engine||'engines':s.phase===P.RALLY?'reserve':'rout'
         add(i,changes.join(' '),e.kind==='end' && e.notes?.length?e.notes.join(' '):e.message,topic)
       }
-      // Keep just the most damaging ranged attack per side, taking the
-      // earliest on ties. Hits on friendly units do not increase the count.
-      if(['shoot','fire','bombard'].includes(e.kind)) {
-        const shooter=B.unit(before,e.id)
-        if(shooter && losses>(volleys.get(actor)?.losses||0)) {
-          const topic=e.engine||shooter.engine||(shooter.weapon==='crossbow'?'crossbows':'shoot')
-          volleys.set(actor,{i,losses,title:'Most damaging shot',text:e.message,topic})
-        }
-      }
     }
-    for(const volley of volleys.values()) if(!events.has(volley.i)) events.set(volley.i,volley)
-    const points=[...events.values()].sort((a,b)=>a.i-b.i)
+    for(const volley of volleys.values()) if(!pointsByIndex.has(volley.i)) pointsByIndex.set(volley.i,volley)
+    const points=[...pointsByIndex.values()].sort((a,b)=>a.i-b.i)
     return {points,links,firstFight,brawls}
   }
   return {side,summarize}

@@ -112,10 +112,10 @@ function createMagic(env) {
       h.w-=n
       wounded(s,v)
       e.notes.push(h.name+' suffers '+n+' wound'+(n===1?'':'s')+'.')
-      if(!h.w) {loseHero(s,v,e);casualties(v,1)}
+      if(!h.w) {loseHero(s,v,e);casualties(v,1,e)}
     } else {
       n=Math.min(n,v.n-Number(!!v.hero))
-      casualties(v,n)
+      casualties(v,n,e)
       e.notes.push(v.name+' lose '+n+' model'+(n===1?'':'s')+'.')
     }
     if(!v.n) for(const f of opponents(s,v)) disconnect(v,f)

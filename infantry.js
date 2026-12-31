@@ -152,8 +152,21 @@ const Infantry = (() => {
     e.rolls.push({name,threshold,rolls,marked})
     return rolls.filter(d=>d>=threshold).length
   }
-  function casualties(u,loss) {
+  /** @param {LogEntry} e @param {DomainEvent} event */
+  function emit(e,event) {
+    e.events.push(event)
+  }
+  // Count enemies removed by the shot and its immediate routs. A crew may
+  // abandon its machine during resolution, so retain the original profile.
+  function beginShot(s,e,u) {
+    const {id:unit,side,engine,weapon}=u
+    const remaining=()=>own(s,1-side).reduce((n,f)=>n+f.n,0)
+    const before=remaining()
+    return ()=>emit(e,{type:'ranged_attack',unit,side,...(engine?{engine}:{weapon}),losses:before-remaining()})
+  }
+  function casualties(u,loss,e) {
     if(!loss) return
+    const before=u.n
     const faces=Object.values(u.contacts)
     const a=u.a+(faces.includes(0)?0:faces[0]??(u.routing?180:0))
     const edge=extent(u,a)
@@ -173,6 +186,7 @@ const Infantry = (() => {
     size(u)
     if(u.standardSlot!=null && !hasStandard(u)) delete u.standardSlot
     if(u.n) Object.assign(u,offset(u,edge-extent(u,a),a))
+    else if(before>0) emit(e,{type:'unit_destroyed',unit:u.id,side:u.side})
   }
   function nextDecision(s,e) {
     s.pending=null
@@ -248,6 +262,7 @@ const Infantry = (() => {
         u.spent=u.man=0
         u.done=false
       }
+      emit(e,{type:'phase_entered',phase:PHASE.RESERVE,side:s.side,round:round(s)})
     } else if(s.phase===PHASE.RESERVE || s.phase===PHASE.MAGIC) {
       if(s.phase===PHASE.RESERVE) {
         for(const u of own(s)) if(u.reserveTravel>6+eps) u.rapidTurn=round(s)+1
@@ -313,7 +328,7 @@ const Infantry = (() => {
   function play(state,cmd) {
     const s=structuredClone(state),{kind,id,target}=cmd
     const u=unit(s,id),v=unit(s,target)
-    const e={kind,id,target,message:'',notes:[],rolls:[],side:actor(s)}
+    const e={kind,id,target,message:'',notes:[],rolls:[],events:[],side:actor(s)}
     let error
     if(s.winner!==null) return {error:'Battle complete.'}
     // A failed Cool test narrows the normal order, including the usual
@@ -325,6 +340,7 @@ const Infantry = (() => {
         return {error:'Hatred requires the nearest eligible enemy.'}
       s.pending=null
       e.hatred=true
+      emit(e,{type:'hatred_order',unit:id,order,target})
       e.notes.push(u.name+' must '+(order==='shoot'?'shoot at ':'charge ')+v.name+' because of hatred (p. 72).')
     }
     // Mark activity before an order can transfer the character to another host.
@@ -407,7 +423,7 @@ const Infantry = (() => {
   const env={
     edition,sideNames,phases,PHASE,SHOOT,MAGIC,turnOrder,
     unit,hasStandard,live,own,enemies,actor,round,fmt,regiment,cavalry,engaged,opponents,friendlyFire,connect,
-    disconnect,engagement,upgrade,die,test,reservable,ready,unform,scatter,pool,casualties,
+    disconnect,engagement,upgrade,die,test,reservable,ready,unform,scatter,pool,emit,beginShot,casualties,
     nextDecision,endPhase,strength,points,finish,play
   }
   const attach=factory=>Object.assign(env,factory(env))
@@ -429,13 +445,13 @@ const Infantry = (() => {
   const {eps,offset,extent,gap,rough,obstruction,size,scenarios,scenarioFor,boardOf,terrainOf,start,legacyTurns,centre,heroSlot,officer,led,
     leadership,testLeadership,single,heroOrders,command,joinPath,join,toHit,toDamage,
     initiative,profile,rankBonus,allocations,fighters,remaining,wheel,travel,manoeuvre,targets,
-    edgeName,faceOf,chargePath,nextDeclaration,respond,redirect,fireRestriction,nearbyPanic,
+    edgeName,faceOf,chargePath,nextDeclaration,respond,redirect,fireRestriction,reactionBlockReason,nearbyPanic,
     freeHack,pursuit,rally,magic,artillery,shots,shotTargets,volley,beginCombat,challenge,
     settleCombat,plan,wrap,proj}=env
 
   // Preserve the original default-deployment aliases for existing callers.
   const {sides,width,height,terrain}=scenarioFor()
-  return {edition,scenarios,scenarioFor,boardOf,terrainOf,standards,artillery,magic,PHASE,MAGIC,heroSlot,heroOrders,joinPath,leadership,led,officer,centre,hasStandard,friendlyFire,start,play,plan,SHOOT,turnOrder,shots,shotTargets,fireRestriction,upgrade,engaged,engagement,opponents,allocations,edgeName,faceOf,phases,sides,turns:legacyTurns,round,actor,unit,own,enemies,ready,live,targets,remaining,
+  return {edition,scenarios,scenarioFor,boardOf,terrainOf,standards,artillery,magic,PHASE,MAGIC,heroSlot,heroOrders,joinPath,leadership,led,officer,centre,hasStandard,friendlyFire,start,play,plan,SHOOT,turnOrder,shots,shotTargets,fireRestriction,reactionBlockReason,upgrade,engaged,engagement,opponents,allocations,edgeName,faceOf,phases,sides,turns:legacyTurns,round,actor,unit,own,enemies,ready,live,targets,remaining,
     psychology,sideNames,width,height,offset,proj,wrap,gap,extent,terrain,rough,fmt,chargePath,initiative,profile,rankBonus,
     toHit,toDamage,fighters,strength,points,reservable,wheel,travel}
 })()

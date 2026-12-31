@@ -1,7 +1,7 @@
 // Foot generals, attached heroes, unit command, leadership and joining/leaving ranks (pp. 71, 74–76, 90–94).
 function createCharacters(env) {
   const {PHASE,eps,own,round,regiment,offset,bearing,proj,extent,obstruction,size,baseAt,
-    engaged,engagement,ready}=env
+    engaged,engagement,ready,emit}=env
 
   // Standard level 10 generals (pp. 223, 229). A joined model occupies
   // one real slot in n, but keeps its own wounds, weapons and points.
@@ -62,6 +62,7 @@ function createCharacters(env) {
       e.notes.push(u.hero.name+' is slain. The enemy earns 50 points (p. 142).')
       s.slain??=[false,false]
       s.slain[u.side]=true
+      emit(e,{type:'general_slain',side:u.side,name:u.hero.name})
     }
     if(!u.solo) u.m=u.pace
     delete u.hero

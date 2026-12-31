@@ -2,7 +2,7 @@
 function createMovement(env) {
   const {PHASE,sideNames,rad,eps,sin,cos,wrap,offset,bearing,proj,extent,unit,live,own,
     enemies,round,fmt,overlaps,gap,rough,speed,obstruction,size,led,engaged,connect,test,
-    unform,edgeBases,canDefendBoth}=env
+    unform,edgeBases,canDefendBoth,emit}=env
   const remaining=u=>Math.max(0,u.m-u.spent)
   function wheel(u,angle,kind='wheel') {
     // One corner of the front rank stays fixed. Measure the opposite edge's arc.
@@ -107,6 +107,7 @@ function createMovement(env) {
     }
     Object.assign(u,p)
     if(env.edition.weapons[u.weapon]?.stationary && (u.spent>eps || u.man)) {
+      if(u.shifted!==round(s)) emit(e,{type:'stationary_shifted',unit:u.id,round:round(s)})
       u.shifted=round(s)
       e.notes.push(s.phase===PHASE.RESERVE?
         'Crossbows moved in reserves. No reaction fire next enemy turn (p. 87).':
@@ -211,6 +212,7 @@ function createMovement(env) {
   const canCharge=(s,u,v)=>gap(u,v)<=2*u.m+eps && approach(s,{...u},v).hit
   function charge(s,u,v,e,evaded) {
     u.chargedTurn=round(s)
+    if(env.edition.weapons[u.weapon]?.stationary) emit(e,{type:'stationary_shifted',unit:u.id,round:round(s)})
     const initial={...u},pinned=Object.values(v.contacts).includes(0)
     u.done=true
     const {r,face,zones,budget,stop,late,hit}=approach(s,u,v,e,evaded)
@@ -274,7 +276,10 @@ function createMovement(env) {
     const d=s.declarations[0]
     if(!d) {s.pending=null;startMoves(s,e);return}
     s.pending={kind:'response',id:d.target,target:d.id,side:1-s.side}
-    e.message ||= unit(s,d.id).name+' declare against '+unit(s,d.target).name+'.'
+    const target=unit(s,d.target),attacker=unit(s,d.id)
+    const block=reactionBlockReason(s,target,attacker)
+    if(block) emit(e,{type:'reaction_blocked',unit:target.id,attacker:attacker.id,reason:block,round:round(s)-1})
+    e.message ||= attacker.name+' declare against '+target.name+'.'
   }
   function respond(s,cmd,e) {
     const d=s.declarations.shift(),u=unit(s,d.id),v=unit(s,d.target)
@@ -288,7 +293,12 @@ function createMovement(env) {
       if(v.unformed) return 'An unformed unit must stand.'
       env.artillery.abandon(s,e,v)
       if(test(s,e,v,'evade')) v.evaded=true
-      else {v.routing=true;v.broke=round(s);env.standards.rout(s,e,v,false)}
+      else {
+        v.routing=true
+        v.broke=round(s)
+        emit(e,{type:'unit_routed',unit:v.id,side:v.side})
+        env.standards.rout(s,e,v,false)
+      }
       env.flee(s,v,bearing(u,v),e)
     }
     s.pending=null
@@ -336,10 +346,19 @@ function createMovement(env) {
     } else charge(s,u,unit(s,target),e,true)
     nextDeclaration(s,e)
   }
-  function fireRestriction(s,u,v) {
+  function reactionRestriction(s,u,v) {
     if(!(u?.range || u?.engine) || !v?.n || u.unformed || engaged(u)) return 'This unit cannot fire at chargers.'
     if(u.reacted===round(s)) return 'Already attempted reaction fire this turn.'
     if(gap(u,v)<=v.m+eps) return 'Too close. Chargers started within half their charge allowance.'
+    return ''
+  }
+  // A previous shot or move matters only after the general reaction checks.
+  function reactionBlockReason(s,u,v) {
+    return reactionRestriction(s,u,v) || u.engine?null:env.missileBlock(s,u)
+  }
+  function fireRestriction(s,u,v) {
+    const blocked=reactionRestriction(s,u,v)
+    if(blocked) return blocked
     if(u.engine) return env.artillery.blocked(s,u) || env.artillery.aim(s,u,v).error || ''
     const restriction=env.missileRestriction(s,u)
     if(restriction) return restriction
@@ -348,6 +367,6 @@ function createMovement(env) {
     return ''
   }
   return {remaining,wheel,travel,manoeuvre,visible,targets,edgeName,protectedZones,faceOf,chargePath,canCharge,
-    charge,startMoves,nextDeclaration,respond,redirect,fireRestriction}
+    charge,startMoves,nextDeclaration,respond,redirect,fireRestriction,reactionBlockReason}
 }
 if(typeof module!=='undefined') module.exports=createMovement

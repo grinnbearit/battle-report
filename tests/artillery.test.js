@@ -77,7 +77,10 @@ test('pp. 108–110 · validate aim and require consent before firing through fr
   for(const p of [[18,23],[0,18],[18,-1],[NaN,10]]) assert.ok(B.play(s,shot('cannon',...p)).error)
   unit(s,'orc').side=0
   assert.match(B.play(s,ball).error,/friendly/)
-  assert.equal(unit(run(s,{...ball,risk:true}),'orc').n,13)
+  const r=B.play(s,{...ball,risk:true})
+  assert.equal(unit(r.state,'orc').n,13)
+  assert.deepEqual(r.entry.events.find(ev=>ev.type==='ranged_attack'),
+    {type:'ranged_attack',unit:'cannon',engine:'cannon',side:0,losses:2})
   const t=lesson('stone')
   assert.ok(B.play(t,shot('stone',18,14.99)).error)
   assert.ok(!B.play(t,shot('stone',18,15)).error)
@@ -97,6 +100,10 @@ test('p. 110 · heat builds after the first shot, can cool and bursts before dis
   const hot=lesson('heat')
   const r=B.play(hot,ball)
   assert.equal(unit(r.state,'cannon').disabled,'Burst')
+  assert.deepEqual(r.entry.events,[
+    {type:'engine_disabled',unit:'cannon',engine:'cannon',reason:'Burst'},
+    {type:'ranged_attack',unit:'cannon',engine:'cannon',side:0,losses:0}
+  ])
   assert.deepEqual([unit(r.state,'cannon').n,unit(r.state,'orc').n],[2,15])
   assert.equal(r.entry.shot,undefined)
   assert.equal(B.points(r.state,0),20)

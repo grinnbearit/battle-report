@@ -456,6 +456,9 @@ async function exercise(page) {
       reset(seed===47,null,false,true,true)
       state().seed=seed
       while(state().winner===null && records.length<500) records.push(B.play(state(),B.plan(state())))
+      // Simulate resuming an A1 battle at the compulsory charge. The
+      // original test and the order answering it span the save formats.
+      if(seed===47) for(const r of records.slice(0,65)) delete r.entry.events
       save()
     },seed)
     await page.reload(navigation)
@@ -464,6 +467,8 @@ async function exercise(page) {
     await click('report')
     const moments=page.locator('.moments')
     if(seed===47) {
+      assert.equal(await page.evaluate(()=>records[64].entry.events),undefined)
+      assert.equal(await page.evaluate(()=>records[65].entry.events[0].type),'hatred_order')
       await moments.locator('[data-do=rule-animosity]').first().click()
       await page.waitForSelector('#article-animosity[open]')
       await page.keyboard.press('Escape')

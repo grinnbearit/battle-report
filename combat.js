@@ -2,7 +2,7 @@
 function createCombat(env) {
   const {eps,sideNames,unit,live,round,fmt,offset,off,overlaps,rough,size,obstruction,gap,
     centre,heroSlot,officer,led,heroProfile,loseHero,engaged,opponents,disconnect,engagement,
-    test,baseAt,toHit,toDamage,profile,rankBonus,allocations,fighters,pool,casualties,
+    test,baseAt,toHit,toDamage,profile,rankBonus,allocations,fighters,pool,emit,casualties,
     nextDecision,closeRanks,magic,artillery,hasStandard,standards}=env
   function strike(s,e,u,v,count,hack=false,assignment=null) {
     if(count<=0) return 0
@@ -81,6 +81,7 @@ function createCombat(env) {
   const chief=u=>u.solo || u.hero?.leads?model(u,'hero'):u.leader?model(u,'leader'):null
   const same=(a,b)=>a.id===b.id && a.role===b.role
   function beginCombat(s,e,u) {
+    if(!s.brawl?.includes(u.id)) emit(e,{type:'melee_started',unit:u.id,opponents:opponents(s,u).map(v=>v.id)})
     if(!s.characters) return combat(s,e,u)
     const group=engagement(s,u)
     const queue=[]
@@ -338,11 +339,11 @@ function createCombat(env) {
       if(f.hero?.w===0) loseHero(s,f,e)
       const dead=casualtiesByUnit.get(f)
       if(f.charged) charged.push(f.id)
-      fallen.push(...standards.fallen(s,f,dead))
+      fallen.push(...standards.fallen(s,e,f,dead))
       const keepStandard=hasStandard(f) && !dead.has(f.standardSlot)
       const frontStandard=keepStandard && f.standardSlot<f.files
       if(dead.has(f.standardSlot)) delete f.standardSlot
-      casualties(f,dead.size)
+      casualties(f,dead.size,e)
       if(!s.standards && keepStandard && !hasStandard(f)) {
         const free=Array.from({length:frontStandard?f.files:f.n},(_,i)=>i).filter(i=>i!==heroSlot(f))
         const slot=free.findLast(i=>!(officer(f) && i===centre(f))) ?? free.at(-1)

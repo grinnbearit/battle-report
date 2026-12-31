@@ -2,16 +2,21 @@
 function createShooting(env) {
   const {edition,eps,wrap,bearing,proj,live,own,enemies,round,fmt,gap,heroSlot,loseHero,engaged,
     opponents,disconnect,engagement,test,lane,baseAt,clearPursuit,toDamage,pool,
-    casualties,breakUnits,closeRanks,magic,scatter}=env
+    emit,casualties,breakUnits,closeRanks,magic,scatter}=env
   // Movement counters reset before reserves. Keep the side-turn stamps for
   // the whole of the enemy turn, even across a saved charge response (p. 87).
-  function missileRestriction(s,u) {
-    if(!edition.weapons[u.weapon]?.stationary) return ''
+  function missileBlock(s,u) {
+    if(!edition.weapons[u.weapon]?.stationary) return null
     const reaction=u.side!==s.side,turn=round(s)-Number(reaction)
-    if(u.shifted===turn || u.chargedTurn===turn)
-      return reaction?'Crossbows moved last turn. They cannot stand and shoot.':'Crossbows cannot move and shoot.'
-    if(reaction && u.lastShot===turn) return 'Crossbows fired last turn. They cannot stand and shoot.'
-    return ''
+    if(u.shifted===turn || u.chargedTurn===turn) return 'moved'
+    return reaction && u.lastShot===turn?'fired':null
+  }
+  function missileRestriction(s,u) {
+    const reason=missileBlock(s,u)
+    if(!reason) return ''
+    if(u.side===s.side) return 'Crossbows cannot move and shoot.'
+    return reason==='moved'?'Crossbows moved last turn. They cannot stand and shoot.':
+      'Crossbows fired last turn. They cannot stand and shoot.'
   }
   function shots(s,u,v,aimHero=false) {
     if(!u?.range || !v?.n || !u.n || u.side===v.side || engaged(u) || u.routing || u.pursuing || u.unformed) return []
@@ -39,10 +44,12 @@ function createShooting(env) {
   }
   const shotTargets=(s,u)=>enemies(s,u).filter(v=>shots(s,u,v).length)
   function volley(s,e,u,v,reaction=false,aimHero=false) {
+    const reportShot=env.beginShot(s,e,u)
     const group=engagement(s,v),lines=shots(s,u,v,aimHero)
     const weapon=edition.weapons[u.weapon],label=weapon.missileName
     if(weapon.stationary && !reaction) {
       u.lastShot=round(s)
+      emit(e,{type:'stationary_fired',unit:u.id,round:round(s)})
       e.notes.push('Crossbows fired. No reserve move this turn or reaction fire next enemy turn (p. 87).')
     }
     const moved=!reaction && (u.spent>eps || u.man>0)
@@ -103,10 +110,10 @@ function createShooting(env) {
         results.push(f.hero.name+' · '+f.hero.w+'/2 wounds left')
         if(f.hero.w) continue
         loseHero(s,f,e)
-        casualties(f,1)
+        casualties(f,1,e)
       } else {
         const slain=Math.min(loss,f.n-Number(!!f.hero))
-        casualties(f,slain)
+        casualties(f,slain,e)
         results.push(f.name+' lose '+slain)
       }
       if(!f.n) {
@@ -126,8 +133,9 @@ function createShooting(env) {
       e.message+=' '+broken.map(f=>f.name).join(' and ')+' rout!'
       breakUnits(s,e,broken)
     }
+    reportShot()
     e.notes.push(e.message)
   }
-  return {missileRestriction,shots,shotTargets,volley}
+  return {missileBlock,missileRestriction,shots,shotTargets,volley}
 }
 if(typeof module!=='undefined') module.exports=createShooting

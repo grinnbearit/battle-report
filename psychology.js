@@ -1,5 +1,5 @@
 // Warhammer Fantasy Battle Third Edition, pp. 71–73, 213, 293, 296.
-function createPsychology({edition,PHASE,ready,targets,canCharge,shots,enemies,opponents,gap,eps,test}) {
+function createPsychology({edition,PHASE,ready,targets,canCharge,shots,enemies,opponents,gap,eps,test,emit}) {
   function hates(s,u,v) {
     if(!s.hatred || !u || !v || u.side===v.side) return false
     const family=edition.race(u.race)?.hates
@@ -35,6 +35,7 @@ function createPsychology({edition,PHASE,ready,targets,canCharge,shots,enemies,o
       }
       s.pending={kind:'hatred',side:u.side,id:u.id,choices:options.map(v=>v.id)}
       e.id??=u.id
+      emit(e,{type:'hatred_compelled',unit:u.id,action,choices:options.map(v=>v.id)})
       const message=u.name+' must '+(charge?'charge ':'shoot at ')+options.map(v=>v.name).join(' or ')+' (p. 72).'
       e.notes.push(message)
       e.message=[e.message,message].filter(Boolean).join(' ')

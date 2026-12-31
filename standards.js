@@ -1,7 +1,7 @@
 // Regimental flags (pp. 77–78). Owner is permanent. A holder carries a trophy
 // in a separate slot. Only the owner's own standardSlot earns a combat bonus.
 function createStandards(env) {
-  const {unit,centre,heroSlot,officer,opponents,engaged,PHASE}=env
+  const {unit,centre,heroSlot,officer,opponents,engaged,PHASE,emit}=env
   // A lone hero may leave a destroyed regiment and join another, removing its unit ID.
   const flag=(s,id)=>s.standards.find(f=>f.owner===id)
   function carried(s,u) {
@@ -57,6 +57,7 @@ function createStandards(env) {
     const friendly=u.side===f.side
     const i=u===owner?spaces[0]:spaces.at(-1)
     place(f,u,i)
+    emit(e,{type:'standard_taken',owner:f.owner,name:f.name,by:u.id,friendly})
     if(owner && !owner.solo) {
       if(friendly) delete owner.standardLoss
       else owner.standardLoss=2
@@ -91,10 +92,11 @@ function createStandards(env) {
       }
     }
   }
-  function fallen(s,u,dead) {
+  function fallen(s,e,u,dead) {
     const losses=[]
     for(const f of carried(s,u)) if(dead.has(slot(f,u))) {
       losses.push({owner:f.owner,defender:u.id})
+      emit(e,{type:'standard_fallen',owner:f.owner,holder:u.id})
       remove(f,u)
     }
     return losses

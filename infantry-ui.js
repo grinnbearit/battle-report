@@ -84,8 +84,8 @@ function reset(ai,books=B.magic.defaultBooks(scenario),standards=false,hatred=fa
   computer=ai
   const s=B.start({seed:crypto.getRandomValues(new Uint32Array(1))[0],scenario:scenario.id,
     books,engines:!!books,rules:{standards,hatred,animosity}})
-  records=[{state:s,entry:{kind:'start',message:scenario.deployment+(s.animosity?' Orc animosity is in play.':'')+(s.hatred?' Dwarf hatred is in play.':'')+(s.standards?' Four front-rank standards are in play.':'')}},
-    {state:s,entry:{kind:'end',message:scenario.opening}}]
+  records=[{state:s,entry:{kind:'start',events:[],message:scenario.deployment+(s.animosity?' Orc animosity is in play.':'')+(s.hatred?' Dwarf hatred is in play.':'')+(s.standards?' Four front-rank standards are in play.':'')}},
+    {state:s,entry:{kind:'end',events:[],message:scenario.opening}}]
   stopReplay()
   historyIndex=null
   tab='unit'
@@ -440,7 +440,7 @@ function changeLesson() {
     $('#new').outerHTML='<a id="new" href="'+home+'" aria-label="Exit tutorial">'+icon('prev',17)+'Exit tutorial</a>'
     $('#scenario').textContent='Field school · Chapter '+(chapters.indexOf(lesson)+1)
     const s=FieldGuide.setup(B,lesson.id)
-    records=[{state:s,entry:{kind:'start',message:lesson.summary}}]
+    records=[{state:s,entry:{kind:'start',events:[],message:lesson.summary}}]
     select(lesson.steps[0].cmd.id??firstReady())
   } else {
     restoreSession(pausedBattle)

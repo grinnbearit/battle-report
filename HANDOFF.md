@@ -1,9 +1,9 @@
 # Battle Report handoff
 
-**A1 · Complete and reviewed.** [Scenario setup](ARCHITECTURE.md#scenario-setup-a1) now owns board geometry and deployments. Edition profiles supply unit identities. Named battle options preserve positional calls and historical rosters. No unfinished A1 files.
+**A2 · Complete and reviewed.** The [battle report](report.js) uses ordered `entry.events` for turning points and replay links. Older entries still use snapshot inference. No unfinished A2 files.
 
-Neon verified profile selection, board sizing and saved games. Bolt Pass retains two-regiment animosity. Generalized animosity remains deferred.
+Neon verified delayed standard recoveries and fixed links for consecutive hatred orders and crossbow units that flee and rally in the same turn. Preserve missing event arrays in historical saves.
 
-**Checks passed** — 172 Node tests, generated rules, 2,400 simulations (266,496 orders) and offline Chrome including a 48 × 30 board, saves, trials and mobile. All 240 comparison battles (28,060 orders) and 81 tutorial steps matched R8b.
+**Checks passed** — 177 Node tests, generated rules, 2,400 simulations, offline Chrome including trials and mobile, and 720 comparisons of mixed and legacy histories. Across 240 seeded battles and all 81 tutorial steps, gameplay matched A1.
 
 **Next** — For [R8c](ROADMAP.md#r8c--proposed), compare four-file Orc openings with the current approach at Bolt Pass using identical seeds and both faction rules.

@@ -40,7 +40,7 @@ console.log(B.phases[result.state.phase], result.entry.message)
 | [planner.js](planner.js) | Computer orders, including responses and the specialist planners |
 | [ui-board.js](ui-board.js) | SVG battlefield renderer, overlays, viewport zoom/pan and pointer interaction |
 | [trial.js](trial.js) | Copy a recorded position, compare alternate orders and restore a trial in the current tab |
-| [report.js](report.js) | Read-only turning points, faction attribution and links between saved events |
+| [report.js](report.js) | Turning points and replay links from ordered domain events, with a read-only adapter for historical records |
 | [ui-panels.js](ui-panels.js) | Inspector sidebar, order controls, modals, battle report, rules reference and field school views |
 | [infantry-ui.js](infantry-ui.js) | Session state, saves, replay, tutorial lifecycle, AI scheduling and DOM input controller |
 
@@ -67,9 +67,13 @@ Trial saves use `sessionStorage` under the scenario save key with a `-trial-v1` 
 
 [Trial tests](tests/trial.test.js) cover deterministic replay, pending choices, score comparisons and stale saves. For comparison, the second opening caption counts as zero orders. Compare equal order counts when possible and use final results once both games finish.
 
-### Turning points (R8a)
+### Turning points (R8a, A2)
 
-[The report](report.js) compares consecutive snapshots. It uses the incoming side for phase transitions and the recorded actor for orders, including reactions. Each point and its related events use the original zero-based replay indices. The UI displays event numbers starting at one. The summary requires no additional saved state or dice rolls.
+Each successful `play` returns an ordered `entry.events` array. Emit a [DomainEvent](types.js) where a rule resolves, using unit IDs, scalar values and copies of any lists. Keep these facts out of `BattleState`. They describe the order for the report and never drive play or consume dice. Rejected commands discard the working entry.
+
+[The report](report.js) reads each array in order. An empty array means the entry has no report events. Only records missing the array need `deriveLegacyEvents`, which reconstructs facts from consecutive snapshots without writing to a save. Leave older entries intact on reload, including when a trial adds new orders. A legacy snapshot can show which units routed together but may lack the order of the routs.
+
+Use the incoming side for phase transitions and the recorded actor for orders, including reactions. The report keeps one turning point per replay position and uses zero-based replay indices. The UI displays event numbers starting at one. Crossbow reaction links use the same eligibility checks as the order itself. A fallen standard returned to its holder immediately stays out of the summary. A recovery on a later order gets a turning point.
 
 [Report tests](tests/report.test.js) cover the two Bolt Pass playtests and partial histories. Keep actual brawl resolutions separate from their compulsory charges and from combat between armies. A link to a later order appears only once its snapshot exists.
 

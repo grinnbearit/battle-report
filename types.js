@@ -266,6 +266,30 @@
  */
 
 /**
+ * Ordered facts for one accepted command. Unit references are IDs. Rounds
+ * count side turns. Older entries may lack the event list altogether.
+ * @typedef {(
+ *   {type: 'animosity_charge', unit: string, target: string} |
+ *   {type: 'animosity_jeers', units: string[], involved: string[], round: number} |
+ *   {type: 'brawl_resolved', units: string[], totals: number[]} |
+ *   {type: 'hatred_compelled', unit: string, action: 'charge' | 'shoot', choices: string[]} |
+ *   {type: 'hatred_order', unit: string, order: 'declare' | 'shoot', target: string} |
+ *   {type: 'hatred_pursuit', unit: string, target: string} |
+ *   {type: 'melee_started', unit: string, opponents: string[]} |
+ *   {type: 'phase_entered', phase: number, side: 0 | 1, round: number} |
+ *   {type: 'stationary_fired' | 'stationary_shifted', unit: string, round: number} |
+ *   {type: 'reaction_blocked', unit: string, attacker: string, reason: 'fired' | 'moved', round: number} |
+ *   {type: 'ranged_attack', unit: string, side: 0 | 1, losses: number, weapon?: string, engine?: string} |
+ *   {type: 'engine_disabled', unit: string, engine: string, reason: string} |
+ *   {type: 'general_slain', side: 0 | 1, name: string} |
+ *   {type: 'unit_routed' | 'unit_rallied', unit: string, side: 0 | 1} |
+ *   {type: 'unit_destroyed', unit: string, side: 0 | 1, fled?: boolean} |
+ *   {type: 'standard_fallen', owner: string, holder: string} |
+ *   {type: 'standard_taken', owner: string, name: string, by: string, friendly: boolean}
+ * )} DomainEvent
+ */
+
+/**
  * @typedef {Object} LogEntry
  * @property {string} kind
  * @property {string} [id]
@@ -275,6 +299,7 @@
  * @property {string} message
  * @property {string[]} notes
  * @property {RollRecord[]} rolls
+ * @property {DomainEvent[]} [events] An empty array means the command produced no report events.
  * @property {0 | 1} side
  * @property {[number, number, number, number]} [arrow]
  * @property {any} [shot]

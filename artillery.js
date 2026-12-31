@@ -3,7 +3,7 @@
 function createArtillery(env) {
   const {edition,round,die,live,own,regiment,size,baseAt,heroSlot,
     lane,interval,extent,offset,bearing,proj,wrap,gap,rough,obstruction,engaged,engagement,
-    opponents,disconnect,closeRanks,clearPursuit,toDamage,pool,test,casualties,loseHero,breakUnits,magic,fmt}=env
+    opponents,disconnect,closeRanks,clearPursuit,toDamage,pool,test,emit,casualties,loseHero,breakUnits,magic,fmt}=env
   const profiles=edition.engines
   function deploy(s,placements=env.scenarioFor(s.scenario).engines) {
     if(!placements?.length) return
@@ -163,6 +163,7 @@ function createArtillery(env) {
       e.notes.push(v.name+' · '+detail+' · S'+str+', −'+pierce+' save.')
       if(stone && v.engine && !v.disabled && roll(s,e,'Disable '+v.name+' on 6',6)===6) {
         v.disabled='Disabled'
+        emit(e,{type:'engine_disabled',unit:v.id,engine:v.engine,reason:v.disabled})
         e.notes.push(v.name+' disabled by the stone.')
       }
       const before=v.n
@@ -177,7 +178,7 @@ function createArtillery(env) {
           if(!h.w) {loseHero(s,v,e);lost++}
         }
       }
-      casualties(v,lost)
+      casualties(v,lost,e)
       if(!v.solo) results.push(v.name+(v.engine?' crew':'')+' lose '+(before-v.n))
       else results.push(v.name+(v.n?' survives':' is slain'))
       if(!v.n) for(const f of opponents(s,v)) disconnect(f,v)
@@ -203,6 +204,7 @@ function createArtillery(env) {
     const first=u.lastShot==null
     u.lastShot=round(s)
     u.done=true
+    const reportShot=env.beginShot(s,e,u)
     e.engine=u.engine
     if(u.engine==='stone') {
       const end=scatter(s,e,p,shot)
@@ -215,8 +217,9 @@ function createArtillery(env) {
         u.disabled='Burst'
         e.message='Cannon explodes. Each gunner takes one hit.'
         e.notes.push('Explosion resolved at muzzle strength (S7).')
+        emit(e,{type:'engine_disabled',unit:u.id,engine:u.engine,reason:u.disabled})
         resolve(s,e,[{v:u,d:0,burst:true}],false)
-        return
+        return reportShot()
       }
       if(!first) u.heat++
       e.shot={start:shot.start,aim:p,end:shot.end}
@@ -224,11 +227,15 @@ function createArtillery(env) {
       e.notes.push(...shot.notes)
       resolve(s,e,shot.hits,false)
     }
+    reportShot()
   }
   function spike(s,e,u) {
     if(u.engine!=='cannon' || u.disabled || engaged(u)) return 'No available cannon to spike.'
     const spiked=roll(s,e,'Spike cannon · 2+',6)>=2
-    if(spiked) u.disabled='Spiked'
+    if(spiked) {
+      u.disabled='Spiked'
+      emit(e,{type:'engine_disabled',unit:u.id,engine:u.engine,reason:u.disabled})
+    }
     e.message=spiked?'Gunners spike the cannon and stand.':'Spiking fails. The gunners stand.'
   }
   function abandon(s,e,u,captured=false) {
