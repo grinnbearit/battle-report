@@ -85,3 +85,53 @@ test('each scenario accepts live positions and rejects finished, invalid or mism
     assert.equal(resume(live,pack(live,5,[...branch,{}])),null)
   }
 })
+
+test('trial checkpoints and orders upgrade the same legacy pursuit as the saved history',()=>{
+  const records=[{state:B.start({seed:24,scenario:'field'}),entry:{kind:'start'}}]
+  while(records.length<100 && !records.at(-1).state.continuations) {
+    const s=records.at(-1).state
+    records.push(B.play(s,B.plan(s)))
+  }
+  const last=records.length-1,s=records[last].state
+  assert.deepEqual(s.continuations,[{kind:'turnStart'}])
+  delete s.continuations
+  s.turnStartPanic=true
+  const original=json(records)
+  const atCheckpoint=pack(original,last,fork(original,last))
+  const inTail=pack(original,last-1,records)
+  for(const record of original) B.upgrade(record.state)
+  for(const raw of [atCheckpoint,inTail]) {
+    const restored=resume(original,raw)
+    assert.deepEqual(restored.records,original)
+    const current=restored.records.at(-1).state
+    assert.deepEqual(current.continuations,[{kind:'turnStart'}])
+    assert.equal(B.play(current,B.plan(current)).state.phase,B.PHASE.CHARGE)
+  }
+  original.at(-1).state.seed++
+  assert.equal(resume(original,atCheckpoint),null)
+
+  // Legacy compulsory volley pursuit (pending.resumeAfter) also migrates across trial checkpoints and tails.
+  let c=B.start({seed:1,scenario:'crossbows',rules:{hatred:true}})
+  c=B.play(c,{kind:'end'}).state
+  c=B.play(c,{kind:'end'}).state
+  const boyz=B.unit(c,'boyzWest'),ally=B.unit(c,'boltsEast')
+  Object.assign(ally,{x:boyz.x,y:boyz.y-(ally.h+boyz.h)/2,a:180,contacts:{boyzWest:0}})
+  boyz.contacts={boltsEast:180}
+  c.dice=[6,6,...[6,1,6,1].flatMap(d=>Array(7).fill(d)),5,5,...Array(30).fill(1)]
+  const r1=B.play(c,{kind:'end'}),r2=B.play(r1.state,{kind:'shoot',id:'boltsWest',target:'boyzWest',risk:true})
+  const volleyHistory=[{state:c,entry:{kind:'start',events:[]}},r1,r2]
+  delete volleyHistory[2].state.continuations
+  volleyHistory[2].state.pending.resumeAfter='boltsWest'
+  const volleyOriginal=json(volleyHistory)
+  const volleyAt=pack(volleyOriginal,2,fork(volleyOriginal,2))
+  const volleyTail=pack(volleyOriginal,1,volleyHistory)
+  for(const record of volleyOriginal) B.upgrade(record.state)
+  for(const raw of [volleyAt,volleyTail]) {
+    const restored=resume(volleyOriginal,raw)
+    assert.deepEqual(restored.records,volleyOriginal)
+    const after=B.play(restored.records[2].state,B.plan(restored.records[2].state))
+    assert.ifError(after.error)
+    assert.equal(after.state.phase,B.PHASE.COMBAT)
+    assert.equal(after.state.continuations,undefined)
+  }
+})

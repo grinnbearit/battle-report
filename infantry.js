@@ -64,7 +64,19 @@ const Infantry = (() => {
     return s.units.filter(f=>group.has(f))
   }
   const limit=s=>Number.isSafeInteger(s.turnLimit) && s.turnLimit>=1?s.turnLimit:legacyTurns
+  /** @param {BattleState} s @param {ContinuationFrame} frame */
+  function pushContinuation(s,frame) {
+    s.continuations??=[]
+    s.continuations.push(frame)
+  }
+  function upgradeContinuations(s) {
+    if(s.turnStartPanic) pushContinuation(s,{kind:'turnStart'})
+    if(s.pending?.resumeAfter) pushContinuation(s,{kind:'endPhase',after:s.pending.resumeAfter})
+    delete s.turnStartPanic
+    if(s.pending) delete s.pending.resumeAfter
+  }
   function upgrade(s) {
+    upgradeContinuations(s)
     s.turnLimit=limit(s)
     for(const u of s.units) {
       u.bs??=3
@@ -192,38 +204,32 @@ const Infantry = (() => {
     s.pending=null
     while(s.decisions?.length) {
       const next=s.decisions.shift()
-      if(next.kind==='expand') {
-        const u=unit(s,next.id)
-        if(!u?.n || u.routing || !engaged(u) || !u.follow) continue
-        s.pending=next
-        break
-      }
-      if(next.kind==='flagFight') {
-        const active=[]
-        for(const c of next.claims) {
-          const u=unit(s,c.claimant),v=unit(s,c.defender)
-          if(u?.n && v?.n && !u.routing && !v.routing && u.follow && engaged(u) && v.id in u.contacts) active.push(c)
-          else standards.give(s,e,standards.flag(s,c.owner),v?.routing && u?.n && !u.routing?u:null)
-        }
-        if(!active.length) continue
-        next.claims=active
-        next.id=active[0].claimant
-        next.side=unit(s,next.id).side
-        s.pending=next
-        break
-      }
+      const prepare=decisionFor(next)?.prepare
+      if(prepare && !prepare(s,e,next)) continue
       s.pending=next
       break
     }
-    if(!s.pending && s.phase===PHASE.CHARGE && !s.turnStartPanic) nextDeclaration(s,e)
-    if(!s.pending && s.turnStartPanic) {
-      delete s.turnStartPanic
-      animosity.startTurn(s,e)
+    // During turn-start panic the first declarations have yet to be made.
+    if(!s.pending && s.phase===PHASE.CHARGE && !s.continuations?.length) nextDeclaration(s,e)
+  }
+
+  // A resumed step may itself open a decision. Leave older frames in place
+  // until that decision and any queued responses have been resolved.
+  function resumeContinuations(s,e) {
+    while(!s.pending && s.continuations?.length) {
+      const frame=s.continuations.pop()
+      if(!s.continuations.length) delete s.continuations
+      if(frame.kind==='turnStart') hooks.run('onTurnStart',s,e)
+      else if(frame.kind==='endPhase') {
+        if(!strength(s,0) || !strength(s,1)) continue
+        const error=endPhase(s,e,unit(s,frame.after))
+        if(error) return error
+      } else return 'Unknown continuation.'
     }
   }
 
   function endPhase(s,e,after) {
-    if(psychology.check(s,e,after)) return
+    if(hooks.interrupt('beforeEndPhase',s,e,after)) return
     if(s.phase===PHASE.CHARGE) return nextDeclaration(s,e)
     if(s.phase===PHASE.MOVE) {
       for(const u of own(s)) {
@@ -252,7 +258,7 @@ const Infantry = (() => {
           if(!v.n || gap(chaser,v)>.001) {chaser.pursuing=null;unform(s,chaser)}
         }
       }
-      animosity.fight(s)
+      hooks.run('onCombatPhaseStart',s,e)
     } else if(s.phase===PHASE.COMBAT) {
       if(own(s).some(u=>ready(s,u))) return 'Resolve outstanding combats first.'
       s.phase=PHASE.RESERVE
@@ -298,8 +304,8 @@ const Infantry = (() => {
         u.man=u.spent=0
       }
       nearbyPanic(s,e)
-      if(s.pending) s.turnStartPanic=true
-      else animosity.startTurn(s,e)
+      if(s.pending) pushContinuation(s,{kind:'turnStart'})
+      else hooks.run('onTurnStart',s,e)
     }
     e.message ||= sideNames(s)[s.side]+' · '+phases[s.phase]+'.'
   }
@@ -331,60 +337,21 @@ const Infantry = (() => {
     const e={kind,id,target,message:'',notes:[],rolls:[],events:[],side:actor(s)}
     let error
     if(s.winner!==null) return {error:'Battle complete.'}
-    // A failed Cool test narrows the normal order, including the usual
-    // friendly-fire confirmation. Only then resume the committed phase end.
-    const compelled=s.pending?.kind==='hatred'
-    if(compelled) {
-      const order=s.phase===PHASE.CHARGE?'declare':'shoot'
-      if(id!==s.pending.id || kind!==order || !s.pending.choices.includes(target) || cmd.aimHero)
-        return {error:'Hatred requires the nearest eligible enemy.'}
+    upgradeContinuations(s)
+    const decision=s.pending && decisionFor(s.pending)
+    if(s.pending && !decision) return {error:'Unknown pending decision.'}
+    // Narrowed orders still pass through ordinary validation and execution.
+    if(decision?.narrow) {
+      error=decision.narrow(s,e,cmd)
+      if(error) return {error}
       s.pending=null
-      e.hatred=true
-      emit(e,{type:'hatred_order',unit:id,order,target})
-      e.notes.push(u.name+' must '+(order==='shoot'?'shoot at ':'charge ')+v.name+' because of hatred (p. 72).')
     }
     // Mark activity before an order can transfer the character to another host.
     if(u?.hero?.wizard && ['move','turn','reform','wheel','back','backWheel','pivot','join','leave',
       'declare','shoot','rear','front','evade','fire'].includes(kind)) u.hero.active=round(s)
     if(s.pending) {
       if(id!==s.pending.id) return {error:'Resolve the pending decision.'}
-      if(s.pending.kind==='brawl' && kind==='fight') {
-        s.pending=null
-        beginCombat(s,e,u)
-      }
-      else if(s.pending.kind==='targetFlag') error=env.targetFlag(s,e,cmd)
-      else if(s.pending.kind==='capture') error=env.claimFlag(s,e,cmd)
-      else if(s.pending.kind==='flagFight' && kind==='fight') {
-        const {claims,charged}=s.pending
-        s.flagFight={claims}
-        for(const f of engagement(s,u)) f.charged=charged.includes(f.id)
-        s.pending=null
-        beginCombat(s,e,u)
-      }
-      else if(s.pending.kind==='augment') error=magic.augment(s,e,cmd)
-      else if(s.pending.kind==='battleMagic') {
-        const {result}=s.pending
-        if(kind!=='defer') error=magic.cast(s,e,u,cmd,result)
-        if(error) return {error}
-        if(e.message) e.notes.push(e.message)
-        s.pending=null
-        settleCombat(s,e,result,state)
-      }
-      else if(['challenge','answer'].includes(s.pending.kind)) error=challenge(s,e,cmd)
-      else if(s.pending.kind==='response' && ['stand','evade','fire','spike'].includes(kind)) error=respond(s,cmd,e)
-      else if(s.pending.kind==='redirect' && ['redirect','continue'].includes(kind)) error=redirect(s,e,cmd)
-      else if(s.pending.kind==='pursuit' && ['pursue','restrain'].includes(kind)) error=pursuit(s,e,kind)
-      else if(s.pending.kind==='expand' && ['expand','keep'].includes(kind)) {
-        if(kind==='expand') {
-          const extra=Math.min(4,u.n-u.files)
-          const p=size({...u,files:u.files+extra})
-          Object.assign(p,offset(u,(u.h-p.h)/2))
-          if(obstruction(s,p,0)) return {error:'No space to expand. Keep the current frontage.'}
-          Object.assign(u,p)
-        }
-        e.message=u.name+' follow up in '+u.files+' files.'
-        nextDecision(s,e)
-      } else return {error:'Choose a response.'}
+      error=decision.handle(s,e,cmd,state)
     } else if(kind==='end') error=endPhase(s,e)
     else if(kind==='positionFlag') error=standards.reposition(s,e,u,cmd)
     else if(['lead','leave','handover','rear','front'].includes(kind)) error=command(s,u,kind,e)
@@ -405,22 +372,20 @@ const Infantry = (() => {
     else if(s.phase===PHASE.MOVE || s.phase===PHASE.RESERVE) error=manoeuvre(s,u,cmd,e)
     else error='That order is unavailable.'
     if(error) return {error}
-    // A compulsory volley can destroy a brawler before entering Combat.
-    animosity.intervene(s,e)
-    // A volley into melee may interrupt the phase end with pursuit decisions.
-    const after=compelled?id:state.pending?.resumeAfter
-    if(after) {
-      if(s.pending) s.pending.resumeAfter=after
-      else if(strength(s,0) && strength(s,1)) endPhase(s,e,unit(s,after))
-    }
-    artillery.update(s,e)
-    standards.refresh(s,e,state)
+    // A compulsory volley can end a brawl before the phase resumes.
+    hooks.run('onOrderResolved',s,e)
+    error=resumeContinuations(s,e)
+    if(error) return {error}
+    hooks.run('afterOrder',s,e,state)
     finish(s,e)
     return {state:s,entry:e}
   }
 
   // Wire the same rule factories for browser scripts and Node tests through a shared env.
+  const runtime=(typeof module!=='undefined'?require('./rule-runtime'):createRuleRuntime)()
+  const {hooks,decisionFor}=runtime
   const env={
+    ...runtime,pushContinuation,
     edition,sideNames,phases,PHASE,SHOOT,MAGIC,turnOrder,
     unit,hasStandard,live,own,enemies,actor,round,fmt,regiment,cavalry,engaged,opponents,friendlyFire,connect,
     disconnect,engagement,upgrade,die,test,reservable,ready,unform,scatter,pool,emit,beginShot,casualties,
@@ -429,25 +394,25 @@ const Infantry = (() => {
   const attach=factory=>Object.assign(env,factory(env))
   attach(typeof module!=='undefined'?require('./geometry'):createGeometry)
   attach(typeof module!=='undefined'?require('./characters'):createCharacters)
-  const standards=env.standards=(typeof module!=='undefined'?require('./standards'):createStandards)(env)
   attach(typeof module!=='undefined'?require('./formation'):createFormation)
   attach(typeof module!=='undefined'?require('./movement'):createMovement)
   attach(typeof module!=='undefined'?require('./morale'):createMorale)
   env.magic=(typeof module!=='undefined'?require('./magic'):createMagic)(env)
   env.artillery=(typeof module!=='undefined'?require('./artillery'):createArtillery)(env)
+  // afterOrder listeners run in registration order, artillery before standards.
+  const standards=env.standards=(typeof module!=='undefined'?require('./standards'):createStandards)(env)
   attach(typeof module!=='undefined'?require('./scenarios'):createScenarios)
   attach(typeof module!=='undefined'?require('./shooting'):createShooting)
   const psychology=env.psychology=(typeof module!=='undefined'?require('./psychology'):createPsychology)(env)
   attach(typeof module!=='undefined'?require('./combat'):createCombat)
-  const animosity=env.animosity=(typeof module!=='undefined'?require('./animosity'):createAnimosity)(env)
+  env.animosity=(typeof module!=='undefined'?require('./animosity'):createAnimosity)(env)
   attach(typeof module!=='undefined'?require('./planner'):createPlanner)
 
-  const {eps,offset,extent,gap,rough,obstruction,size,scenarios,scenarioFor,boardOf,terrainOf,start,legacyTurns,centre,heroSlot,officer,led,
+  const {eps,offset,extent,gap,rough,size,scenarios,scenarioFor,boardOf,terrainOf,start,legacyTurns,centre,heroSlot,officer,led,
     leadership,testLeadership,single,heroOrders,command,joinPath,join,toHit,toDamage,
     initiative,profile,rankBonus,allocations,fighters,remaining,wheel,travel,manoeuvre,targets,
-    edgeName,faceOf,chargePath,nextDeclaration,respond,redirect,fireRestriction,reactionBlockReason,nearbyPanic,
-    freeHack,pursuit,rally,magic,artillery,shots,shotTargets,volley,beginCombat,challenge,
-    settleCombat,plan,wrap,proj}=env
+    edgeName,faceOf,chargePath,nextDeclaration,fireRestriction,reactionBlockReason,nearbyPanic,
+    freeHack,rally,magic,artillery,shots,shotTargets,volley,beginCombat,plan,wrap,proj}=env
 
   // Preserve the original default-deployment aliases for existing callers.
   const {sides,width,height,terrain}=scenarioFor()

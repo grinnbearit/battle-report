@@ -44,8 +44,11 @@ function createTrials(B) {
     try {
       /** @type {TrialSave} */
       const {index,length,anchor,latest,tail}=JSON.parse(raw)
-      if(length!==original.length || !Array.isArray(tail) ||
-         JSON.stringify(anchor)!==JSON.stringify(original[index]) ||
+      if(length!==original.length || !Array.isArray(tail)) return null
+      // The controller already upgraded the original history on load.
+      B.upgrade(anchor.state)
+      B.upgrade(latest.state)
+      if(JSON.stringify(anchor)!==JSON.stringify(original[index]) ||
          JSON.stringify(latest)!==JSON.stringify(original.at(-1))) return null
       const records=fork(original,index)
       if(!records) return null

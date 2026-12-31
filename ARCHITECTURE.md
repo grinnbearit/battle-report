@@ -24,6 +24,7 @@ console.log(B.phases[result.state.phase], result.entry.message)
 | [types.js](types.js) | Zero-build JSDoc `@typedef` contracts for `BattleState`, `Unit`, `Hero`, `PendingDecision`, `Command`, `LogEntry`, `Scenario`, `StartOptions` and `EditionConfig` (paired with [jsconfig.json](jsconfig.json)) |
 | [editions/wfb3.js](editions/wfb3.js) | Data-driven Third Edition tables (`PHASE`, races, armour, weapons, mounts, generals, wizards, spells, artillery profiles, combat charts, psychology modifiers and victory scoring) |
 | [infantry.js](infantry.js) | Regiment and cavalry construction, turn transitions, `play` command boundary, shared dice and casualties, scoring, save upgrades and `env` module wiring |
+| [rule-runtime.js](rule-runtime.js) | Private rule hooks and decision registry shared by the command boundary and planner |
 | [scenarios.js](scenarios.js) | `start`, board dimensions and terrain, preset rosters, turn limits, placements and contacts, side and scenario names, links, opening reports and save keys |
 | [geometry.js](geometry.js) | Rotated footprints, gaps, scenario terrain, lines of sight and individual base positions |
 | [characters.js](characters.js) | Foot generals, attached heroes, Leadership range, unit command and joining/leaving ranks |
@@ -37,7 +38,7 @@ console.log(B.phases[result.state.phase], result.entry.message)
 | [combat.js](combat.js) | Challenges, strike resolution, attack order, connected engagements, push-backs and results |
 | [magic.js](magic.js) | Spells, targeting, casting, resistance, combat magic and wizard orders |
 | [artillery.js](artillery.js) | Machine movement, trajectories, templates, heat, crew status and aiming orders |
-| [planner.js](planner.js) | Computer orders, including responses and the specialist planners |
+| [planner.js](planner.js) | Ordinary computer orders and dispatch to registered decisions and specialist planners |
 | [ui-board.js](ui-board.js) | SVG battlefield renderer, overlays, viewport zoom/pan and pointer interaction |
 | [trial.js](trial.js) | Copy a recorded position, compare alternate orders and restore a trial in the current tab |
 | [report.js](report.js) | Turning points and replay links from ordered domain events, with a read-only adapter for historical records |
@@ -50,13 +51,26 @@ Factory order matters. Destructure helpers that already exist when the factory r
 
 Keep DOM access in the UI. The [original prototype](prototype.html) has separate scripts, `engine.js` and `app.js`. It shares artwork and base styling.
 
+## Rule hooks, decisions and continuations (A4)
+
+Each engine creates one [registry](rule-runtime.js). Factories register listeners with `hooks.on` in wiring order. `beforeEndPhase` stops at the first interruption. `onHitBonus` and `onRoutBonus` sum modifiers. The other hooks run every listener.
+
+- Turn-start panic precedes `onTurnStart`. Movement and combat use `onMoveStart` and `onCombatPhaseStart`. `onBreakUnits` runs after marking routers and before testing nearby friends.
+- After an accepted order, `onOrderResolved` lets animosity end an interrupted brawl. The engine resumes deferred work, runs `afterOrder` (artillery, then standards) and checks victory.
+
+Use `registerDecision(kind, {handle, plan})` in the rule module that owns a choice. Both `play` and the computer look up the same registration. Use `narrow` in place of `handle` when an ordinary order needs extra constraints. For example, hatred restricts the target and the normal shooting path still checks friendly fire. Queued decisions can supply `prepare` to refresh or skip a choice after earlier orders.
+
+Save plain data only. `s.pending` identifies the current choice, `s.decisions` queues later choices and `s.routes` tracks pursuits. `s.continuations` holds deferred engine steps, newest first on resumption. Pop one frame at a time until another choice opens or the stack empties. `upgrade` converts `turnStartPanic` to a `turnStart` frame and `pending.resumeAfter` to an `endPhase` frame with the shooter's ID. Trial checkpoints and tails use the same migration.
+
+See [runtime tests](tests/rule-runtime.test.js) for Field seed 24, [hatred tests](tests/hatred.test.js) for interrupted volleys and [trial tests](tests/trial.test.js) for replay saves.
+
 ## Button dispatch and type checks (A3)
 
 Use `button` for a simple action and `actButton` for an action with arguments. For example, `actButton('join', {target: u.id}, 'Join')` renders a button with `data-act="join"` and a separate `data-target`. The click handler in [infantry-ui.js](infantry-ui.js) looks up the action and reads its fields from the button’s dataset. Keep `data-do` stable for CSS and Playwright. Different buttons can share that selector, so never parse it to recover an order.
 
 Add parameterized actions to `ActionFields` in [types.js](types.js) and the corresponding handler to `actions`. Dataset values arrive as strings. Convert numeric and boolean arguments before calling `commit`. Use `directOrders` for commands that need only the selected unit and `dialogs` for buttons that open a panel. The engine still validates each command in `play`.
 
-TypeScript checks the controller, panels, board, trial helpers and Third Edition tables through `// @ts-check`. [browser.d.ts](browser.d.ts) describes the browser globals using the shared modules’ CommonJS exports. The independent prototype runs in its own page and is outside this project’s type checks. Neither TypeScript nor the declarations are loaded by the game.
+TypeScript checks the controller, panels, board, trial helpers, rule registry and Third Edition tables through `// @ts-check`. [browser.d.ts](browser.d.ts) describes the browser globals using the shared modules’ CommonJS exports. The independent prototype runs in its own page and is outside this project’s type checks. Neither TypeScript nor the declarations are loaded by the game.
 
 With TypeScript 5.6.3 installed, run `tsc --noEmit -p jsconfig.json`. To run it through npm without adding project dependencies, use the following command.
 

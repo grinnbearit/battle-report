@@ -3,7 +3,7 @@
 function createArtillery(env) {
   const {edition,round,die,live,own,regiment,size,baseAt,heroSlot,
     lane,interval,extent,offset,bearing,proj,wrap,gap,rough,obstruction,engaged,engagement,
-    opponents,disconnect,closeRanks,clearPursuit,toDamage,pool,test,emit,casualties,loseHero,breakUnits,magic,fmt}=env
+    opponents,disconnect,closeRanks,clearPursuit,toDamage,pool,test,emit,casualties,loseHero,breakUnits,magic,fmt,hooks}=env
   const profiles=edition.engines
   function deploy(s,placements=env.scenarioFor(s.scenario).engines) {
     if(!placements?.length) return
@@ -270,6 +270,9 @@ function createArtillery(env) {
     }
     return orders.sort((a,b)=>b.score-a.score)[0]?.cmd
   }
+
+  hooks.on('afterOrder',update)
+
   return {deploy,value,origin,blocked,move,trace,template,aim,fire,spike,abandon,update,plan}
 }
 if(typeof module!=='undefined') module.exports=createArtillery

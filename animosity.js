@@ -2,7 +2,7 @@
 // Bolt Pass has two same-race, hand-weapon regiments and no hero Ld bonuses.
 function createAnimosity(env) {
   const {unit,own,enemies,engaged,disconnect,die,test,round,gap,eps,fmt,proj,extent,
-    visible,canCharge,charge,travel,size,wrap,obstruction,closeRanks,breakUnits,emit}=env
+    visible,canCharge,charge,travel,size,wrap,obstruction,closeRanks,breakUnits,emit,hooks,registerDecision}=env
 
   // Dwarfs are not hated by Orcs. Their presence within 12″ is enough even
   // behind the Boyz or a wood. The Boyz have only 7″ charge reach.
@@ -165,6 +165,21 @@ function createAnimosity(env) {
     }
     for(const u of group) u.unformed=false
   }
+
+  hooks.on('onTurnStart',startTurn)
+  hooks.on('onMoveStart',move)
+  hooks.on('onCombatPhaseStart',fight)
+  hooks.on('onBreakUnits',intervene)
+  hooks.on('onOrderResolved',intervene)
+  registerDecision('brawl',{
+    handle(s,e,cmd) {
+      if(cmd.kind!=='fight') return 'Choose a response.'
+      s.pending=null
+      env.beginCombat(s,e,unit(s,cmd.id))
+    },
+    plan:(s,p)=>({kind:'fight',id:p.id})
+  })
+
   return {startTurn,move,intervene,fight,settle}
 }
 if(typeof module!=='undefined') module.exports=createAnimosity

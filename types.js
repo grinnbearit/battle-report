@@ -158,6 +158,14 @@
 /** @typedef {{owner: string, defender: string, claimant: string}} FlagClaim */
 
 /**
+ * @typedef {Object} DecisionHandler
+ * @property {(s:BattleState, e:LogEntry, next:PendingDecision)=>boolean} [prepare] Recheck a queued choice before presenting it.
+ * @property {(s:BattleState, pending:PendingDecision)=>Command} plan
+ * @property {(s:BattleState, e:LogEntry, cmd:Command, before:BattleState)=>string|void} [handle] Resolve the entire order.
+ * @property {(s:BattleState, e:LogEntry, cmd:Command)=>string|void} [narrow] Constrain an ordinary order, then let play validate it.
+ */
+
+/**
  * @typedef {Object} PendingDecision
  * @property {'brawl' | 'hatred' | 'response' | 'redirect' | 'challenge' | 'answer' | 'battleMagic' | 'augment' | 'pursuit' | 'expand' | 'targetFlag' | 'capture' | 'flagFight'} kind
  * @property {string} id
@@ -166,7 +174,7 @@
  * @property {string} [source]
  * @property {number} [boost]
  * @property {any[]} [choices] For hatred, nearest eligible IDs for declare or shoot in the current phase.
- * @property {string} [resumeAfter] Shooter ID when pursuit interrupts a compulsory volley.
+ * @property {string} [resumeAfter] Legacy shooter ID migrated to an endPhase frame.
  * @property {any} [from]
  * @property {any} [to]
  * @property {boolean} [personal]
@@ -215,6 +223,10 @@
  */
 
 /**
+ * @typedef {{kind: 'turnStart'} | {kind: 'endPhase', after: string}} ContinuationFrame
+ */
+
+/**
  * @typedef {Object} BattleState
  * @property {string} [edition]
  * @property {Scenario['id']} scenario
@@ -239,7 +251,8 @@
  * @property {boolean} [magic]
  * @property {Array<{engine: string, x: number, y: number, a: number, captured?: boolean}>} [emplacements]
  * @property {[boolean, boolean]} [slain]
- * @property {boolean} [turnStartPanic]
+ * @property {ContinuationFrame[]} [continuations] Deferred engine steps waiting on pending decisions.
+ * @property {boolean} [turnStartPanic] Legacy save flag upgraded to a turnStart continuation.
  * @property {0 | 1 | 2 | null} winner
  * @property {Unit[]} units
  */

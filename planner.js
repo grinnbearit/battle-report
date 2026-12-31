@@ -1,38 +1,13 @@
 // Deterministic computer orders. Speculative moves go through the same play boundary as user input.
-function createPlanner({PHASE,eps,wrap,bearing,unit,own,enemies,round,gap,heroOrders,joinPath,friendlyFire,
-  ready,remaining,targets,chargePath,shots,shotTargets,fireRestriction,play,magic,
-  artillery}) {
+function createPlanner({PHASE,eps,wrap,bearing,own,enemies,round,gap,heroOrders,joinPath,friendlyFire,
+  ready,remaining,targets,chargePath,shots,shotTargets,play,magic,artillery,decisionFor}) {
   function plan(s) {
-    const p=s.pending
-    if(p?.kind==='hatred') {
-      const target=p.choices.find(id=>!friendlyFire(s,unit(s,id)))||p.choices[0]
-      return s.phase===PHASE.CHARGE?{kind:'declare',id:p.id,target}:
-        {kind:'shoot',id:p.id,target,risk:friendlyFire(s,unit(s,target))}
-    }
-    if(p?.kind==='targetFlag') return {kind:'targetFlag',id:p.id,value:p.max}
-    if(p?.kind==='capture') return {kind:'capture',id:p.id,target:p.choices[0]}
-    if(p?.kind==='flagFight' || p?.kind==='brawl') return {kind:'fight',id:p.id}
-    if(s.pending?.kind==='augment') return {kind:'augment',id:s.pending.id,value:Math.min(1,unit(s,s.pending.id).hero.mp)}
-    if(s.pending?.kind==='battleMagic') return magic.plan(s,unit(s,s.pending.id),s.pending.result)
-    if(!s.pending && s.phase===PHASE.MAGIC) {
+    // An unknown saved decision must reach play's rejection path.
+    if(s.pending) return decisionFor(s.pending)?.plan(s,s.pending)??{kind:'end'}
+    if(s.phase===PHASE.MAGIC) {
       const u=magic.caster(s)
       return u?magic.plan(s,u):{kind:'end'}
     }
-    if(s.pending?.kind==='challenge') {
-      const {id,from,personal,choices}=s.pending
-      const v=choices[0]
-      const issue=personal || from.role==='hero' && (!unit(s,v.id).hero || v.role==='hero')
-      return issue?{kind:'challenge',id,target:v.id}:{kind:'pass',id}
-    }
-    if(s.pending?.kind==='answer') return {id:s.pending.id,kind:s.pending.substitute && s.pending.from.role==='hero'?'defend':'accept'}
-    if(s.pending?.kind==='redirect') return {kind:'redirect',id:s.pending.id,target:s.pending.choices[0]}
-    if(s.pending?.kind==='response') {
-      const {id,target}=s.pending
-      const defender=unit(s,id),charger=unit(s,target)
-      const stand=fireRestriction(s,defender,charger) || defender.engine && artillery.aim(s,defender,charger).risk
-      return {id,kind:stand?'stand':'fire'}
-    }
-    if(s.pending) return {id:s.pending.id,kind:{pursuit:'pursue',expand:'keep'}[s.pending.kind]}
     if(s.phase===PHASE.CHARGE && !s.declarations.length) {
       const host=own(s).find(f=>heroOrders(s,f).includes('lead'))
       if(host) return {kind:'lead',id:host.id}

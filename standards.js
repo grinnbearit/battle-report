@@ -1,7 +1,7 @@
 // Regimental flags (pp. 77–78). Owner is permanent. A holder carries a trophy
 // in a separate slot. Only the owner's own standardSlot earns a combat bonus.
 function createStandards(env) {
-  const {unit,centre,heroSlot,officer,opponents,engaged,PHASE,emit}=env
+  const {unit,centre,heroSlot,officer,opponents,engaged,PHASE,emit,hooks}=env
   // A lone hero may leave a destroyed regiment and join another, removing its unit ID.
   const flag=(s,id)=>s.standards.find(f=>f.owner===id)
   function carried(s,u) {
@@ -118,6 +118,9 @@ function createStandards(env) {
         (f.side===s.winner?' (friendly).':' · +50 points after victory.'))
     }
   }
+
+  hooks.on('afterOrder',refresh)
+
   return {flag,deploy,carried,slot,available,positions,reposition,refresh,fallen,ground,give,rout,trophyCount,award}
 }
 if(typeof module!=='undefined') module.exports=createStandards

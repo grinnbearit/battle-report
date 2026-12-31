@@ -1,9 +1,9 @@
 # Battle Report handoff
 
-**A3 · Complete and reviewed.** [Button dispatch](ARCHITECTURE.md#button-dispatch-and-type-checks-a3) reads `data-act` and separate fields. Existing CSS and Playwright selectors retain `data-do`. The game still opens offline without a build. No unfinished A3 files.
+**A4 · Complete and reviewed.** [Rule hooks and the decision registry](ARCHITECTURE.md#rule-hooks-decisions-and-continuations-a4) keep all 13 pending choices with their computer plans. Serializable continuations resume interrupted turns and phases. Existing saves and replay trials migrate on load. No unfinished A4 files.
 
-Neon audited 81 actions, checked trial header changes and ensured optional fields are omitted when undefined. [browser.d.ts](browser.d.ts) supplies browser globals for type checking.
+Neon audited hook order and legacy saves, then added checks for unknown continuations and compulsory volley pursuit across trial reloads.
 
-**Checks passed** — TypeScript 5.6.3, 178 Node tests, generated rules, 900 simulations and offline Chrome including trials, mobile and hyphenated IDs. All 240 comparison battles (28,060 orders) and 81 tutorial steps matched A2.
+**Checks passed** — 184 Node tests, TypeScript, generated rules, 2,400 simulations (266,496 orders) and offline Chrome including all 26 lessons, trials, saves and mobile. All 240 comparison battles and 81 lesson steps matched A3 after save migration.
 
 **Next** — For [R8c](ROADMAP.md#r8c--proposed), compare four-file Orc openings with the current approach at Bolt Pass using identical seeds and both faction rules.

@@ -3,12 +3,12 @@ function createCombat(env) {
   const {eps,sideNames,unit,live,round,fmt,offset,off,overlaps,rough,size,obstruction,gap,
     centre,heroSlot,officer,led,heroProfile,loseHero,engaged,opponents,disconnect,engagement,
     test,baseAt,toHit,toDamage,profile,rankBonus,allocations,fighters,pool,emit,casualties,
-    nextDecision,closeRanks,magic,artillery,hasStandard,standards}=env
+    nextDecision,closeRanks,magic,artillery,hasStandard,standards,hooks,registerDecision}=env
   function strike(s,e,u,v,count,hack=false,assignment=null) {
     if(count<=0) return 0
     const attack=assignment?.attack??profile(u,v,false,hack)
-    const hatred=hack?0:env.psychology.hitBonus(s,e,u,v)
-    const required=toHit(attack.ws,v.ws,Number(u.charged)+Number(u.follow)+attack.bonus+hatred)
+    const hitBonus=hack?0:hooks.sum('onHitBonus',s,e,u,v)
+    const required=toHit(attack.ws,v.ws,Number(u.charged)+Number(u.follow)+attack.bonus+hitBonus)
     // One opponent directly facing a leader directs its blow at that model
     // (p. 75). Carry the marked die through hit, damage and armour.
     let marked=!hack && (assignment ? assignment.leader && v.leader : fighters(v,u).leader)
@@ -465,7 +465,7 @@ function createCombat(env) {
         }
         const automatic=lost && (f.unformed || interrupted)
         const check=lost && f.max-f.n>=f.max/4 || checks.includes(f.id)
-        if(automatic || check && !test(s,e,f,'rout','ld',lost?env.psychology.routBonus(s,e,f):0)) {
+        if(automatic || check && !test(s,e,f,'rout','ld',lost?hooks.sum('onRoutBonus',s,e,f):0)) {
           out.push(f)
           e.message+=' '+f.name+' rout!'
           if(lost && f.unformed) e.notes.push('Unformed troops break automatically on losing the first round.')
@@ -520,6 +520,73 @@ function createCombat(env) {
     s.decisions.push(...rounds)
     if(!s.pending) nextDecision(s,e)
   }
+
+  registerDecision('targetFlag',{
+    handle:targetFlag,
+    plan:(s,p)=>({kind:'targetFlag',id:p.id,value:p.max})
+  })
+  registerDecision('capture',{
+    handle:claimFlag,
+    plan:(s,p)=>({kind:'capture',id:p.id,target:p.choices[0]})
+  })
+  registerDecision('flagFight',{
+    // Pursuit or another queued combat may already have settled a claim.
+    prepare(s,e,next) {
+      const active=[]
+      for(const c of next.claims) {
+        const u=unit(s,c.claimant),v=unit(s,c.defender)
+        if(u?.n && v?.n && !u.routing && !v.routing && u.follow && engaged(u) && v.id in u.contacts) active.push(c)
+        else standards.give(s,e,standards.flag(s,c.owner),v?.routing && u?.n && !u.routing?u:null)
+      }
+      if(!active.length) return false
+      next.claims=active
+      next.id=active[0].claimant
+      next.side=unit(s,next.id).side
+      return true
+    },
+    handle(s,e,cmd) {
+      if(cmd.kind!=='fight') return 'Choose a response.'
+      const u=unit(s,cmd.id),{claims,charged}=s.pending
+      s.flagFight={claims}
+      for(const f of engagement(s,u)) f.charged=charged.includes(f.id)
+      s.pending=null
+      beginCombat(s,e,u)
+    },
+    plan:(s,p)=>({kind:'fight',id:p.id})
+  })
+  registerDecision('challenge',{
+    handle:challenge,
+    plan(s,p) {
+      const {id,from,personal,choices}=p,v=choices[0]
+      const issue=personal || from.role==='hero' && (!unit(s,v.id).hero || v.role==='hero')
+      return issue?{kind:'challenge',id,target:v.id}:{kind:'pass',id}
+    }
+  })
+  registerDecision('answer',{
+    handle:challenge,
+    plan:(s,p)=>({id:p.id,kind:p.substitute && p.from.role==='hero'?'defend':'accept'})
+  })
+  registerDecision('expand',{
+    prepare(s,e,next) {
+      const u=unit(s,next.id)
+      return Boolean(u?.n && !u.routing && engaged(u) && u.follow)
+    },
+    handle(s,e,cmd) {
+      if(!['expand','keep'].includes(cmd.kind)) return 'Choose a response.'
+      const u=unit(s,cmd.id)
+      if(cmd.kind==='expand') {
+        const extra=Math.min(4,u.n-u.files)
+        const p=size({...u,files:u.files+extra})
+        Object.assign(p,offset(u,(u.h-p.h)/2))
+        if(obstruction(s,p,0)) return 'No space to expand. Keep the current frontage.'
+        Object.assign(u,p)
+      }
+      e.message=u.name+' follow up in '+u.files+' files.'
+      nextDecision(s,e)
+    },
+    plan:(s,p)=>({id:p.id,kind:'keep'})
+  })
+
   return {strike,beginCombat,challenge,settleCombat,advance,push,targetFlag,claimFlag}
 }
 if(typeof module!=='undefined') module.exports=createCombat

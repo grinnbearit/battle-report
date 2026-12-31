@@ -2,7 +2,7 @@
 // geometry, seeded dice and casualty handling for both lessons and battles.
 function createMagic(env) {
   const {edition,round,die,live,own,unit,gap,baseAt,heroSlot,engaged,engagement,opponents,
-    lane,proj,scatter,pool,toDamage,casualties,loseHero,disconnect,closeRanks,breakUnits,test,clearPursuit}=env
+    lane,proj,scatter,pool,toDamage,casualties,loseHero,disconnect,closeRanks,breakUnits,test,clearPursuit,registerDecision}=env
   const spells=edition.spells
   const defaultBooks=layout=>layout.wizards?.map(id=>[...wizardProfile(id).defaultSpells])??null
   const valid=list=>Array.isArray(list) && list.length===3 && new Set(list).size===3 &&
@@ -262,6 +262,23 @@ function createMagic(env) {
     }
     return combat?{kind:'defer',id:u.id}:{kind:'end'}
   }
+
+  registerDecision('augment',{
+    handle:augment,
+    plan:(s,p)=>({kind:'augment',id:p.id,value:Math.min(1,unit(s,p.id).hero.mp)})
+  })
+  registerDecision('battleMagic',{
+    handle(s,e,cmd,prevState) {
+      const {result}=s.pending,u=unit(s,cmd.id)
+      const error=cmd.kind!=='defer'?cast(s,e,u,cmd,result):null
+      if(error) return error
+      if(e.message) e.notes.push(e.message)
+      s.pending=null
+      env.settleCombat(s,e,result,prevState)
+    },
+    plan:(s,p)=>plan(s,unit(s,p.id),p.result)
+  })
+
   return {spells,defaultBooks,get defaults(){return defaultBooks(env.scenarioFor())},valid,wizard,caster,threshold,blocked,canRest,wounded,targets,cast,augment,plan,will}
 }
 if(typeof module!=='undefined') module.exports=createMagic

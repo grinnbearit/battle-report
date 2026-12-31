@@ -87,6 +87,20 @@ test('p. 72 · two compulsory charges survive reload, queue normal responses and
   assert.ok(B.engaged(unit(moved,west)) && B.engaged(unit(moved,east)))
 })
 
+test('a nested phase end waits for the defender before consuming the outer continuation',()=>{
+  const s=close()
+  s.dice=[6,6]
+  const forced=end(s)
+  // Synthetic outer wait exercises the stack independently of today's presets.
+  forced.continuations=[{kind:'turnStart'}]
+  const response=restore(order(forced,'declare',west,boyz).state)
+  assert.equal(response.pending.kind,'response')
+  assert.deepEqual(response.continuations,[{kind:'turnStart'}])
+  const moved=order(response,'stand',boyz).state
+  assert.equal(moved.phase,P.MOVE)
+  assert.equal(moved.continuations,undefined)
+})
+
 test('p. 72 · a passed test before a failure is not repeated when the forced order resumes',()=>{
   const s=close()
   unit(s,other).y+=11
@@ -172,8 +186,19 @@ test('pp. 72–73 · pursuit after a compulsory volley resumes the committed pha
   const r=order(end(s),'shoot',west,boyz,{risk:true})
   const pending=restore(r.state)
   assert.equal(pending.pending.kind,'pursuit')
+  assert.deepEqual(pending.continuations,[{kind:'endPhase',after:west}])
+  assert.equal(pending.pending.resumeAfter,undefined)
   reject(pending,{kind:'restrain',id:east})
+  const legacy=structuredClone(pending)
+  delete legacy.continuations
+  legacy.pending.resumeAfter=west
+  assert.deepEqual(restore(legacy),pending)
+  const combined=restore({...legacy,turnStartPanic:true})
+  assert.deepEqual(combined.continuations,[{kind:'turnStart'},{kind:'endPhase',after:west}])
+  assert.deepEqual(restore(combined),combined)
   const next=order(pending,'pursue',east).state
+  assert.deepEqual(B.play(legacy,B.plan(legacy)).state,next)
+  assert.equal(next.continuations,undefined)
   assert.equal(next.pending,null)
   assert.equal(next.phase,P.COMBAT)
 })

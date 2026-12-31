@@ -1,5 +1,6 @@
 // Warhammer Fantasy Battle Third Edition, pp. 71–73, 213, 293, 296.
-function createPsychology({edition,PHASE,ready,targets,canCharge,shots,enemies,opponents,gap,eps,test,emit}) {
+function createPsychology({edition,PHASE,unit,ready,targets,canCharge,shots,enemies,opponents,
+  friendlyFire,gap,eps,test,emit,hooks,registerDecision,pushContinuation}) {
   function hates(s,u,v) {
     if(!s.hatred || !u || !v || u.side===v.side) return false
     const family=edition.race(u.race)?.hates
@@ -58,6 +59,28 @@ function createPsychology({edition,PHASE,ready,targets,canCharge,shots,enemies,o
     e.notes.push(u.name+' · +1 Leadership against rout after losing to a hated enemy (p. 73).')
     return 1
   }
+
+  hooks.on('beforeEndPhase',check)
+  hooks.on('onHitBonus',hitBonus)
+  hooks.on('onRoutBonus',routBonus)
+  registerDecision('hatred',{
+    narrow(s,e,cmd) {
+      const {kind,id,target}=cmd,order=s.phase===PHASE.CHARGE?'declare':'shoot'
+      if(id!==s.pending.id || kind!==order || !s.pending.choices.includes(target) || cmd.aimHero)
+        return 'Hatred requires the nearest eligible enemy.'
+      const u=unit(s,id),v=unit(s,target)
+      e.hatred=true
+      emit(e,{type:'hatred_order',unit:id,order,target})
+      e.notes.push(u.name+' must '+(order==='shoot'?'shoot at ':'charge ')+v.name+' because of hatred (p. 72).')
+      pushContinuation(s,{kind:'endPhase',after:id})
+    },
+    plan(s,p) {
+      const target=p.choices.find(id=>!friendlyFire(s,unit(s,id)))||p.choices[0]
+      return s.phase===PHASE.CHARGE?{kind:'declare',id:p.id,target}:
+        {kind:'shoot',id:p.id,target,risk:friendlyFire(s,unit(s,target))}
+    }
+  })
+
   return {hates,check,hitBonus,routBonus}
 }
 if(typeof module!=='undefined') module.exports=createPsychology

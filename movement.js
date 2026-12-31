@@ -2,7 +2,7 @@
 function createMovement(env) {
   const {PHASE,sideNames,rad,eps,sin,cos,wrap,offset,bearing,proj,extent,unit,live,own,
     enemies,round,fmt,overlaps,gap,rough,speed,obstruction,size,led,engaged,connect,test,
-    unform,edgeBases,canDefendBoth,emit}=env
+    unform,edgeBases,canDefendBoth,emit,hooks,registerDecision}=env
   const remaining=u=>Math.max(0,u.m-u.spent)
   function wheel(u,angle,kind='wheel') {
     // One corner of the front rank stays fixed. Measure the opposite edge's arc.
@@ -263,7 +263,7 @@ function createMovement(env) {
         env.flee(s,u,chasers.length?u.a:env.nearestEdge(u,s),e,chasers)
       }
     }
-    env.animosity.move(s,e)
+    hooks.run('onMoveStart',s,e)
     e.message ||= sideNames(s)[s.side]+' begin movement.'
   }
   function nextDeclaration(s,e) {
@@ -366,6 +366,20 @@ function createMovement(env) {
     if(!env.shots(s,u,v).length) return 'No clear shot in the forward arc. Turning prevents fire.'
     return ''
   }
+
+  registerDecision('response',{
+    handle:(s,e,cmd)=>['stand','evade','fire','spike'].includes(cmd.kind)?respond(s,cmd,e):'Choose a response.',
+    plan(s,p) {
+      const defender=unit(s,p.id),charger=unit(s,p.target)
+      const stand=fireRestriction(s,defender,charger) || defender.engine && env.artillery.aim(s,defender,charger).risk
+      return {id:p.id,kind:stand?'stand':'fire'}
+    }
+  })
+  registerDecision('redirect',{
+    handle:(s,e,cmd)=>['redirect','continue'].includes(cmd.kind)?redirect(s,e,cmd):'Choose a response.',
+    plan:(s,p)=>({kind:'redirect',id:p.id,target:p.choices[0]})
+  })
+
   return {remaining,wheel,travel,manoeuvre,visible,targets,edgeName,protectedZones,faceOf,chargePath,canCharge,
     charge,startMoves,nextDeclaration,respond,redirect,fireRestriction,reactionBlockReason}
 }

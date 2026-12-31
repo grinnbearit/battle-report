@@ -2,7 +2,7 @@
 function createMorale(env) {
   const {eps,wrap,offset,overlaps,gap,off,speed,obstruction,
     unit,live,own,enemies,round,fmt,engaged,opponents,disconnect,test,unform,
-    emit,casualties,nextDecision,heroSlot,heroProfile,loseHero,profile,allocations}=env
+    emit,casualties,nextDecision,heroSlot,heroProfile,loseHero,profile,allocations,hooks,registerDecision}=env
 
   function clearPursuit(s,broken) {
     for(const f of live(s)) if(f.pursuing) {
@@ -110,7 +110,7 @@ function createMorale(env) {
       emit(e,{type:'unit_routed',unit:u.id,side:u.side})
     }
     broken.forEach(mark)
-    if(s.brawl) env.animosity.intervene(s,e)
+    hooks.run('onBreakUnits',s,e,broken,melee)
     for(const u of broken) {
       if(!engaged(u) || u.brawlRout) continue
       for(const friend of own(s,u.side)) {
@@ -234,6 +234,12 @@ function createMorale(env) {
       }
     }
   }
+
+  registerDecision('pursuit',{
+    handle:(s,e,cmd)=>['pursue','restrain'].includes(cmd.kind)?pursuit(s,e,cmd.kind):'Choose a response.',
+    plan:(s,p)=>({id:p.id,kind:'pursue'})
+  })
+
   return {clearPursuit,nearestEdge,flee,nearbyPanic,breakUnits,freeHack,advanceRoutes,pursuit,rally}
 }
 if(typeof module!=='undefined') module.exports=createMorale
