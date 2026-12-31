@@ -1,7 +1,9 @@
+// @ts-check
 // A trial starts just after a replay event. All later orders still go through
 // Infantry.play, including any decision pending in the selected snapshot.
+/** @param {Pick<typeof Infantry, 'upgrade'>} B */
 function createTrials(B) {
-  /** @param {BattleRecord[]} records */
+  /** @param {BattleRecord[]} records @param {number} index */
   function fork(records,index) {
     if(!Number.isInteger(index) || records[index]?.state.winner!==null) return null
     return structuredClone(records.slice(0,index+1))
@@ -9,10 +11,12 @@ function createTrials(B) {
 
   // A normal deployment has a second opening caption before the first order.
   // Trials begun at event one don't add that caption.
+  /** @param {BattleRecord[]} records @param {number} index */
   function nextOrder(records,index) {
     const opening=records[1]?.entry
     return index===0 && opening?.kind==='end' && opening.side==null && !opening.rolls?2:index+1
   }
+  /** @param {BattleRecord[]} original @param {number} index @param {BattleRecord[]} branch */
   function compare(original,index,branch) {
     const orders=branch.length-index-1
     const start=nextOrder(original,index)
@@ -27,15 +31,18 @@ function createTrials(B) {
 
   // Store only new events plus two checkpoints. A tab can outlive a replaced
   // or advanced local save, so check both ends before attaching its trial.
+  /** @param {BattleRecord[]} original @param {number} index @param {BattleRecord[]} records */
   function pack(original,index,records) {
     /** @type {TrialSave} */
     const saved={index,length:original.length,anchor:original[index],
       latest:original.at(-1),tail:records.slice(index+1)}
     return JSON.stringify(saved)
   }
+  /** @param {BattleRecord[]} original @param {string | null} raw */
   function resume(original,raw) {
     if(!raw) return null
     try {
+      /** @type {TrialSave} */
       const {index,length,anchor,latest,tail}=JSON.parse(raw)
       if(length!==original.length || !Array.isArray(tail) ||
          JSON.stringify(anchor)!==JSON.stringify(original[index]) ||

@@ -8,12 +8,15 @@
   },
   "include": [
     "*.js",
+    "browser.d.ts",
     "editions/*.js",
     "tests/*.js",
     "tools/*.js",
     "tools/*.cjs"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "app.js",
+    "engine.js"
   ]
 }

@@ -38,11 +38,13 @@ async function exercise(page) {
     await click('try')
     await click('begin-trial')
     await page.locator('#trial:visible').waitFor()
+    assert.deepEqual(await page.locator('#new').evaluate(el=>[el.dataset.act,el.dataset.do]),['compare','compare'])
   }
   const endTrial=async()=>{
     await page.locator('#new').click()
     await click('discard-trial')
     assert.equal(await page.evaluate(()=>sessionStorage.getItem(trialKey)),null)
+    assert.deepEqual(await page.locator('#new').evaluate(el=>[el.dataset.act,el.dataset.do]),['new','new'])
   }
   const hotseat=async()=>{
     await click('new')
@@ -65,6 +67,74 @@ async function exercise(page) {
   await click('close')
   await page.reload(navigation)
   assert.equal(await page.locator('#field').getAttribute('aria-label'),'36 by 24 inch field')
+  trace('Structured orders and hyphenated IDs')
+  // Use real formations and legal orders. Deliberately change the old selector
+  // before clicking so it cannot supply any part of the command.
+  await page.evaluate(()=>{
+    computer=false
+    const s=FieldGuide.setup(B,'command')
+    B.unit(s,'guard').id='west-guard-2'
+    records=[{state:s,entry:{kind:'start',events:[]}}]
+    select('pike')
+  })
+  await click('command')
+  await click('command-leave')
+  await click('end')
+  await page.locator('[data-id=konrad]').click()
+  const join=page.locator('[data-act=join][data-target="west-guard-2"]')
+  assert.equal(await join.getAttribute('data-do'),'join-west-guard-2')
+  await join.evaluate(el=>el.dataset.do='hold')
+  await join.click()
+  assert.equal(B.unit(await read(),'west-guard-2').hero.id,'konrad')
+  await page.evaluate(()=>{
+    const s=FieldGuide.setup(B,'fireball')
+    B.unit(s,'tusk').id='black-tusks-east'
+    records=[{state:s,entry:{kind:'start',events:[]}}]
+    select('guard')
+  })
+  await click('end')
+  const magic=await read()
+  // These unprepared spells have identical legacy selectors. Capture
+  // the commands reaching play and let the engine reject both normally.
+  const attempted=await page.evaluate(()=>{
+    const box=document.createElement('div'),commands=[],play=B.play
+    box.innerHTML=actButton('cast',{spell:'frost-bolt',target:'guard',character:1},'First')+
+      actButton('cast',{spell:'frost',target:'bolt-guard',character:1},'Second')
+    document.body.append(box)
+    try {
+      B.play=(s,cmd)=>{commands.push(cmd);return play(s,cmd)}
+      for(const button of box.children) button.click()
+      return commands.map(({spell,target,character})=>[spell,target,character])
+    } finally {
+      B.play=play
+      box.remove()
+    }
+  })
+  assert.deepEqual(attempted,[['frost-bolt','guard',true],['frost','bolt-guard',true]])
+  assert.deepEqual(await read(),magic)
+  await click('spell-fireball')
+  const cast=page.locator('[data-act=cast][data-spell=fireball][data-target="black-tusks-east"][data-character="0"]')
+  assert.equal(await cast.getAttribute('data-do'),'cast-fireball-black-tusks-east-0')
+  await cast.click()
+  const result=B.play(magic,{kind:'cast',id:'guard',target:'black-tusks-east',character:false,spell:'fireball',boost:0,risk:true})
+  assert.ifError(result.error)
+  assert.deepEqual(await read(),json(result.state))
+  trace('Signed manoeuvres')
+  for(const [kind,value,selector] of [['turn',-90,'turnL'],['reform',-1,'narrow1'],['wheel',-15,'left-wheel']]) {
+    await page.evaluate(()=>{
+      records=[{state:FieldGuide.setup(B,'move'),entry:{kind:'start',events:[]}}]
+      select('pike')
+    })
+    const expected=B.play(await read(),{kind,id:'pike',value})
+    assert.ifError(expected.error)
+    await click(kind==='wheel'?'wheel':'options')
+    if(kind==='wheel') await page.locator('#amount').fill('15')
+    await click(selector)
+    assert.deepEqual(await read(),json(expected.state))
+  }
+  // Restore the original deployment before the scenario and replay checks.
+  await page.evaluate(()=>reset(true))
+  await page.reload(navigation)
   trace('Two-turn scenario')
   const counter=page.locator('footer .turn .eyebrow')
   assert.equal(await counter.textContent(),'Turn 1 / 6')

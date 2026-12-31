@@ -245,6 +245,21 @@
  */
 
 /**
+ * Arguments on parameterized buttons before HTML converts values to strings.
+ * @typedef {'pick'|'lay'|'positionFlag'|'capture'|'challenge'|'join'|'single'|'riskhero'|'redirect'|'shoot'|'risk'|'target'} TargetAction
+ * @typedef {Record<TargetAction, {target:string}> & {
+ *   spell: {spell:string},
+ *   cast: {spell:string, target:string, character:0 | 1},
+ *   rule: {topic:string},
+ *   record: {index:number},
+ *   commandOrder: {order:string},
+ *   targetFlag: {value:number},
+ *   issue: {order:string, dir?:'left'},
+ *   manoeuvreOption: {order:'turn'|'reform', value:number}
+ * }} ActionFields
+ */
+
+/**
  * @typedef {Object} Command
  * positionFlag uses target (flag owner) and value (slot). targetFlag uses value (attack count).
  * capture uses target (claimant regiment). decline leaves the flag down. fight starts the extra round.
@@ -330,6 +345,7 @@
  * @property {number[]} turnOrder
  * @property {Object<string, any>[]} races
  * @property {(id: string) => any} race
+ * @property {{label:string, cost:number}[]} armour
  * @property {Object<string, any>} weapons
  * @property {Object<string, MountProfile>} mounts
  * @property {Object<string, any>[]} generals

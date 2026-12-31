@@ -1,3 +1,4 @@
+// @ts-check
 // Third edition data tables, combat charts and edition-varying rule hooks.
 // Keeping edition rules here allows later editions (4e–8e, TOW) to share the core engine.
 /** @type {EditionConfig} */
@@ -28,6 +29,7 @@ const WFB3 = (() => {
     great:{label:'Great axes',combatName:'hand weapons',cost:2,initMod:-1,strMod:1,pierce:1}
   }
   // Cavalry mount profiles (pp. 40, 63, 83, 241, 250).
+  /** @satisfies {EditionConfig['mounts']} */
   const mounts = {
     warhorse:{id:'warhorse',name:'Warhorses',attack:'stomp',m:8,i:3,ws:3,str:4,
       halfCost:3,speedPenalty:1.5,saveBonus:1,defendsFlank:true,unruly:false},

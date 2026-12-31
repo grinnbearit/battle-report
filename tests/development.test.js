@@ -37,6 +37,35 @@ test('offline page loads edition, rule factories and UI views in order',()=>{
   for(const script of scripts) assert.ok(existsSync(join(root,script)),script)
 })
 
+test('the header, panels and board use registered actions independent of data-do',()=>{
+  const controller=source('infantry-ui.js')
+  assert.doesNotMatch(controller,/dataset\.do\b|\[data-do|\.split\('-'\)/)
+  const table=controller.match(/const actions=\{([\s\S]*?)^\}/m)[1]
+  const names=Array.from(table.matchAll(/^  '?([\w-]+)'?:/gm),m=>m[1])
+  for(const group of ['directOrders','dialogs']) {
+    const list=controller.split('const '+group+'=')[1].split(']')[0]
+    names.push(...Array.from(list.matchAll(/'([\w-]+)'/g),m=>m[1]))
+  }
+  const registered=new Set(names)
+  assert.equal(registered.size,names.length,'A handler is shadowed by another action')
+  for(const [tag] of source('index.html').matchAll(/<button\b[^>]*>/g)) {
+    assert.ok(registered.has(tag.match(/data-act="([^"]+)"/)?.[1]),tag)
+  }
+  for(const file of ['ui-panels.js','ui-board.js']) {
+    // Check both branches of conditional action names as well as literals.
+    for(const [,arg] of source(file).matchAll(/\b(?:actButton|button|tool|order|opt)\(([^,\n]+),/g))
+      for(const [,name] of arg.matchAll(/'([\w-]+)'/g))
+        assert.ok(registered.has(name),file+' has no handler for '+name)
+  }
+  // HTML lowercases data-* names, so ActionFields keys must stay lowercase and never collide with data-act/data-do.
+  const fieldBlock=source('types.js').match(/Record<TargetAction,\s*\{([^}]+)\}>\s*&\s*\{([\s\S]*?)\}\s*ActionFields/)[0]
+  for(const [,obj] of fieldBlock.matchAll(/\{([^{}]+)\}/g))
+    for(const [,key] of obj.matchAll(/(\w+)\??:/g)) {
+      assert.match(key,/^[a-z][a-z0-9]*$/,'ActionFields key must be lowercase HTML data attribute: '+key)
+      assert.ok(key!=='act' && key!=='do','ActionFields key collides with button metadata: '+key)
+    }
+})
+
 test('edition config defines required tables and phase constants',()=>{
   const WFB3=require('../editions/wfb3')
   assert.equal(WFB3.id,'wfb3')

@@ -1,4 +1,6 @@
+// @ts-check
 // Battlefield SVG renderer, overlays, viewport zoom/pan and pointer interaction.
+/** @param {BattleUI} ui */
 function createBoardUI(ui) {
   const {B,P,$,table,world,field,crown,sigil,col,button,tool}=ui
   // Fixed SVG units per tabletop inch keep counters, text and overlays in scale.
@@ -174,7 +176,7 @@ function createBoardUI(ui) {
     const s=ui.state(),entry=ui.current().entry,sel=ui.selected()
     const board=B.boardOf(s)
     if(board.width!==inchesWide || board.height!==inchesHigh) sizeBoard()
-    const units=B.live(s).sort((a,b)=>(a.id===sel)-(b.id===sel))
+    const units=B.live(s).sort((a,b)=>Number(a.id===sel)-Number(b.id===sel))
     const labels=labelPositions(units)
     field.innerHTML=`<defs>
       <clipPath id="plate"><rect width="${viewWidth}" height="${viewHeight}"/></clipPath>

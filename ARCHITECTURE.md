@@ -50,6 +50,20 @@ Factory order matters. Destructure helpers that already exist when the factory r
 
 Keep DOM access in the UI. The [original prototype](prototype.html) has separate scripts, `engine.js` and `app.js`. It shares artwork and base styling.
 
+## Button dispatch and type checks (A3)
+
+Use `button` for a simple action and `actButton` for an action with arguments. For example, `actButton('join', {target: u.id}, 'Join')` renders a button with `data-act="join"` and a separate `data-target`. The click handler in [infantry-ui.js](infantry-ui.js) looks up the action and reads its fields from the button’s dataset. Keep `data-do` stable for CSS and Playwright. Different buttons can share that selector, so never parse it to recover an order.
+
+Add parameterized actions to `ActionFields` in [types.js](types.js) and the corresponding handler to `actions`. Dataset values arrive as strings. Convert numeric and boolean arguments before calling `commit`. Use `directOrders` for commands that need only the selected unit and `dialogs` for buttons that open a panel. The engine still validates each command in `play`.
+
+TypeScript checks the controller, panels, board, trial helpers and Third Edition tables through `// @ts-check`. [browser.d.ts](browser.d.ts) describes the browser globals using the shared modules’ CommonJS exports. The independent prototype runs in its own page and is outside this project’s type checks. Neither TypeScript nor the declarations are loaded by the game.
+
+With TypeScript 5.6.3 installed, run `tsc --noEmit -p jsconfig.json`. To run it through npm without adding project dependencies, use the following command.
+
+```sh
+npm exec --yes --package=typescript@5.6.3 -- tsc --noEmit -p jsconfig.json
+```
+
 ## State conventions
 
 - Phase IDs are stored in saves and named in `PHASE` (`CHARGE: 0`, `MOVE: 1`, `COMBAT: 2`, `RESERVE: 3`, `RALLY: 4`, `SHOOT: 5`, `MAGIC: 6`). Follow `turnOrder` and `endPhase`. Empty phases can be skipped. `round(s)` counts individual side turns from zero.

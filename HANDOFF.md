@@ -1,9 +1,9 @@
 # Battle Report handoff
 
-**A2 · Complete and reviewed.** The [battle report](report.js) uses ordered `entry.events` for turning points and replay links. Older entries still use snapshot inference. No unfinished A2 files.
+**A3 · Complete and reviewed.** [Button dispatch](ARCHITECTURE.md#button-dispatch-and-type-checks-a3) reads `data-act` and separate fields. Existing CSS and Playwright selectors retain `data-do`. The game still opens offline without a build. No unfinished A3 files.
 
-Neon verified delayed standard recoveries and fixed links for consecutive hatred orders and crossbow units that flee and rally in the same turn. Preserve missing event arrays in historical saves.
+Neon audited 81 actions, checked trial header changes and ensured optional fields are omitted when undefined. [browser.d.ts](browser.d.ts) supplies browser globals for type checking.
 
-**Checks passed** — 177 Node tests, generated rules, 2,400 simulations, offline Chrome including trials and mobile, and 720 comparisons of mixed and legacy histories. Across 240 seeded battles and all 81 tutorial steps, gameplay matched A1.
+**Checks passed** — TypeScript 5.6.3, 178 Node tests, generated rules, 900 simulations and offline Chrome including trials, mobile and hyphenated IDs. All 240 comparison battles (28,060 orders) and 81 tutorial steps matched A2.
 
 **Next** — For [R8c](ROADMAP.md#r8c--proposed), compare four-file Orc openings with the current approach at Bolt Pass using identical seeds and both faction rules.

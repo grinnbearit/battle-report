@@ -1,6 +1,8 @@
+// @ts-check
 // Inspector sidebar, order controls, modals, battle report, rules reference and field school views.
+/** @param {BattleUI} ui */
 function createPanelsUI(ui) {
-  const {B,P,$,modal,scenario,battleName,chapters,rules,home,linkFor,badge,button,tool}=ui
+  const {B,P,$,modal,scenario,battleName,chapters,rules,home,linkFor,badge,button,actButton,tool}=ui
   const battleReport=createReport(B)
   const phaseIcons=['charge','steps','fight','army','hold','shoot','magic']
   const orderIcons={positionFlag:'army',targetFlag:'fight',capture:'army',decline:'hold',bombard:'shoot',spike:'sword',cast:'magic',augment:'shield',rest:'hold',shoot:'shoot',fire:'shoot',move:'steps',turn:'turn',charge:'charge',hold:'hold',declare:'charge',stand:'shield',evade:'steps',wheel:'turn',pursue:'charge',expand:'army',keep:'hold',fight:'fight',end:'army',start:'log'}
@@ -18,21 +20,21 @@ function createPanelsUI(ui) {
   function roster() {
     const s=ui.state()
     return B.sideNames(s).map((name,i)=>`<div class="roster">${faction(i)}
-      ${s.units.filter(u=>u.side===i).map(u=>button('pick-'+u.id,
+      ${s.units.filter(u=>u.side===i).map(u=>actButton('pick',{target:u.id},
         portrait(u)+(u.hero?badge(u.hero):'')+(s.units.indexOf(u)+1)+' · '+u.name+`<span class="spacer">${u.routing?'Routing':u.unformed?'Unformed':B.engaged(u)?'Melee':B.ready(s,u)?'Ready':''}</span><small>${u.n}/${u.max}</small>`,'row',u.n?'':'disabled')).join('')}</div>`).join('')
   }
   function entryTitle(s) { return 'Turn '+s.turn+' · '+B.phases[s.phase] }
   function logLine(record,i) {
     const {entry,state:s}=record
     const glyph=entry.rolls?.length?'dice':orderIcons[entry.kind]||'log'
-    return button('record-'+i,icon(glyph,17)+`<span>${entry.kind==='end'?'<span class="eyebrow">'+entryTitle(s)+'</span>':''}${entry.message}</span>`,'log-entry'+(ui.historyIndex()===i?' now':''))
+    return actButton('record',{index:i},icon(glyph,17)+`<span>${entry.kind==='end'?'<span class="eyebrow">'+entryTitle(s)+'</span>':''}${entry.message}</span>`,'log-entry'+(ui.historyIndex()===i?' now':''))
   }
   function dice(rolls=[]) {
     return rolls.map(r=>`<div class="roll"><strong>${r.name} ${r.threshold?r.threshold+'+':''}</strong>
       ${r.rolls.map((n,i)=>`<i title="${i===0 && r.marked?'Against the leader':''}" class="${i===0 && r.marked?'marked ':''}${(r.pass??(n>=r.threshold))?'pass':''}">${n}</i>`).join('')}</div>`).join('')
   }
   function related(links,i) {
-    return (links.get(i)||[]).map(({to,label})=>button('record-'+to,label+icon(to>i?'next':'prev',13),'related')).join('')
+    return (links.get(i)||[]).map(({to,label})=>actButton('record',{index:to},label+icon(to>i?'next':'prev',13),'related')).join('')
   }
   function turningPoints(recs,{points,links,firstFight,brawls}) {
     const end=recs.at(-1).state
@@ -41,9 +43,9 @@ function createPanelsUI(ui) {
     const rows=points.map(({i,title,text,topic})=>{
       const r=recs[i],side=battleReport.side(r)
       const stamp='Turn '+r.state.turn+' · '+B.sideNames(r.state)[side]+' · Event '+(i+1)
-      const jump=button('record-'+i,`<span><span class="eyebrow ${side?'red':''}">${stamp}</span>
+      const jump=actButton('record',{index:i},`<span><span class="eyebrow ${side?'red':''}">${stamp}</span>
         <strong>${title}</strong>${text}</span>`+icon('next',16),'moment')
-      const rule=button('rule-'+topic,icon('book',14)+rules.find(r=>r.id===topic).title,'cite')
+      const rule=actButton('rule',{topic},icon('book',14)+rules.find(r=>r.id===topic).title,'cite')
       return '<li>'+jump+'<div class="sources">'+rule+related(links,i)+'</div></li>'
     })
     const heading=end.winner===null?'Battle in progress':verdict(end)
@@ -75,7 +77,7 @@ function createPanelsUI(ui) {
     if(!m) return ''
     return `<div class="mount">
       <div><strong>${m.name}</strong> · 1 ${m.attack} · WS${m.ws} S${m.str} I${m.i}</div>
-      <div>Charge ${B.fmt(2*u.m)} · Save ${u.save}+ ${button('rule-cavalry',icon('book',14)+' Cavalry','cite')}</div>
+      <div>Charge ${B.fmt(2*u.m)} · Save ${u.save}+ ${actButton('rule',{topic:'cavalry'},icon('book',14)+' Cavalry','cite')}</div>
     </div>`
   }
   function characterPanel(u) {
@@ -85,7 +87,7 @@ function createPanelsUI(ui) {
     const canOrder=!ui.lesson() && !ui.busy() && B.heroOrders(ui.state(),u).length
     return `<section class="general">
       <div>${badge(h)}<strong>${h.name}</strong><span>${h.w}/2 W</span>
-        ${button(h.wizard?'rule-magic':'rule-heroes',icon('book',15),'cite','aria-label="Character rules"')}</div>
+        ${actButton('rule',{topic:h.wizard?'magic':'heroes'},icon('book',15),'cite','aria-label="Character rules"')}</div>
       <div>WS${h.ws} · S${h.str} · T${h.t} · I${h.i} · A${h.attacks} · Ld${h.ld} · Sv ${h.save>6?'–':h.save+'+'}</div>
       ${h.wizard?`<div><b>${h.mp}/${h.power} MP</b><meter min="0" max="${h.power}" value="${h.mp}"></meter>Int ${h.int} · WP ${h.wp}</div>`:''}
       ${h.hammer||h.aura?'<div>'+[h.hammer?'Hammerhand':'',h.aura?'Aura of Resistance':''].filter(Boolean).join(' · ')+'</div>':''}
@@ -95,18 +97,18 @@ function createPanelsUI(ui) {
   }
   function commandPanel(s,u) {
     const names={lead:'Take command',leave:'Leave unit',handover:'Hand over command',rear:'Move to rear',front:'Move to front'}
-    const actions=B.heroOrders(s,u).map(k=>button('command-'+k,names[k],'paperbtn')).join('')
+    const actions=B.heroOrders(s,u).map(k=>actButton('commandOrder',{order:k},names[k],'paperbtn','','command-'+k)).join('')
     return `<h2>${u.hero.name}</h2><p>Level 10 ${u.hero.wizard?'wizard':'general'} · ${u.hero.points} points · ${u.hero.wizard?'Staff, unarmoured. Prepared spells include '+u.hero.spells.map(k=>B.magic.spells[k].name).join(', '):'Hand weapon, light armour and shield'}.</p>
       <p>Taking command gives ${u.name} Leadership ${u.hero.ld}. Handing command back takes until the start of your next turn.</p>
       <p>A hero in the rear can still answer challenges. Leave before declaring charges, then select an eligible foot regiment during movement to join its ranks.</p>
-      <div class="buttons">${actions}</div>${button('rule-command',icon('book',14)+' Joining and command','cite')}`
+      <div class="buttons">${actions}</div>${actButton('rule',{topic:'command'},icon('book',14)+' Joining and command','cite')}`
   }
   function enginePanel(u) {
     const stone=u.engine==='stone'
     const status=u.disabled || (stone?'1″ radius':'Heat '+u.heat)
     const problem=u.disabled?'':B.artillery.blocked(ui.state(),u)
     return `<section class="general battery">
-      <div><strong>${status}</strong><span>${u.disabled?'Out of action':u.n===1?'Alternate turns':'Every turn'}</span>${button('rule-engines',icon('book',16),'cite','aria-label="Crew rules"')}</div>
+      <div><strong>${status}</strong><span>${u.disabled?'Out of action':u.n===1?'Alternate turns':'Every turn'}</span>${actButton('rule',{topic:'engines'},icon('book',16),'cite','aria-label="Crew rules"')}</div>
       <div>${stone?'12–48″ · S5 · −2 save':'48″ · S7 to 12″ · −3 save'} · D4 wounds</div>
       ${problem?'<b>'+problem+'</b>':!u.disabled && !stone && u.heat?'<b>Burst on '+Math.max(1,7-u.heat)+'+ · skip a turn to cool</b>':''}
     </section>`
@@ -115,7 +117,7 @@ function createPanelsUI(ui) {
     const stone=u.engine==='stone'
     const point=ui.aimPoint(),shot=point && B.artillery.aim(s,u,point)
     const targets=B.enemies(s,u).filter(v=>!B.artillery.aim(s,u,v).error)
-    const centre=targets.map(v=>button('lay-'+v.id,v.name,'paperbtn')).join('')
+    const centre=targets.map(v=>actButton('lay',{target:v.id},v.name,'paperbtn')).join('')
     const title=point?(stone?shot.blind?'Speculative shot':'Direct shot':'Cannon line'):'Choose aim'
     const hint=point?(shot.risk?'Friendly troops are in the line of fire. ': '')+
       (stone?'13+ on D20 lands on target. Otherwise scatter '+(shot.blind?'2D12':'2D6')+'″. A miss can hit friends.':
@@ -153,13 +155,13 @@ function createPanelsUI(ui) {
     const reason=B.magic.blocked(s,u)
     if(reason) {
       const mage=B.magic.caster(s)
-      return panel('Magic',mage && mage!==u?button('pick-'+mage.id,icon('magic')+mage.hero.name,'paperbtn'):'',reason)
+      return panel('Magic',mage && mage!==u?actButton('pick',{target:mage.id},icon('magic')+mage.hero.name,'paperbtn'):'',reason)
     }
     const spells=h.spells.map(k=>{
       const a=B.magic.spells[k],noTarget=!B.magic.targets(s,u,k,combat?.ids).length
       if(combat && noTarget) return ''
       const label=h.mp<a.cost?'Low MP':noTarget?'No target':a.cost+' MP'
-      return button('spell-'+k,icon('magic',16)+a.name+'<span>'+label+'</span>','paperbtn spell',noTarget||h.mp<a.cost?'disabled':'')
+      return actButton('spell',{spell:k},icon('magic',16)+a.name+'<span>'+label+'</span>','paperbtn spell',noTarget||h.mp<a.cost?'disabled':'')
     }).join('')
     const rest=combat?button('defer','Keep spell for later','paperbtn'):
       B.magic.canRest(s,u)?button('rest',icon('hold',16)+' Rest · +1 MP','paperbtn'):''
@@ -174,7 +176,7 @@ function createPanelsUI(ui) {
       <p>${a.text}</p>${boost}
       ${list.some(t=>t.risk)?'<p><strong>Friendly fire.</strong> Each hit could land on your own troops. Choose a marked target to accept the risk.</p>':''}
       <h3>Choose a target</h3><p>Roll 2D6 ≤ ${B.magic.threshold(u.hero)}.${a.range?' Measure after casting.':''}</p>
-      <div class="buttons">${list.map(t=>button('cast-'+key+'-'+t.id+'-'+Number(t.character),
+      <div class="buttons">${list.map(t=>actButton('cast',{spell:key,target:t.id,character:t.character?1:0},
         icon('magic',16)+(t.risk?'Risk fire · ':'Cast · ')+t.name+(t.sheltered?' · half range':''),'paperbtn')).join('')}</div>`)
   }
   function verdict(s) {
@@ -204,7 +206,7 @@ function createPanelsUI(ui) {
       q?.jeers.includes(u.id)?'Must approach the other Boyz. No reserve move.':
       u.noReserve?'No reserve move this turn.':
       'Check at the start of the Orc turn if the other Boyz are within 12″ and the Dwarfs are farther away than 12″.'
-    return '<div class="hint">'+button('rule-animosity',icon('book',14)+' Animosity','cite')+' '+text+'</div>'
+    return '<div class="hint">'+actButton('rule',{topic:'animosity'},icon('book',14)+' Animosity','cite')+' '+text+'</div>'
   }
   function hatredDetails(s,u) {
     if(!s.hatred || u.race!=='dwarf') return ''
@@ -213,7 +215,7 @@ function createPanelsUI(ui) {
       if(s.phase===P.CHARGE) text='Finish without charging to test Cool if an Orc is in reach.'
       if(s.phase===P.SHOOT) text='End shooting to test Cool if you want to hold fire against an Orc in range.'
     }
-    return '<div class="hint">'+button('rule-hatred',icon('book',14)+' Hatred','cite')+' '+text+'</div>'
+    return '<div class="hint">'+actButton('rule',{topic:'hatred'},icon('book',14)+' Hatred','cite')+' '+text+'</div>'
   }
   function flagDetails(s,u) {
     let html=u.standardLoss && !u.solo?'<p class="hint">Lost standard · −'+u.standardLoss+' Leadership</p>':''
@@ -224,13 +226,14 @@ function createPanelsUI(ui) {
       if(!slots.length || ui.busy() || ui.lesson()) continue
       html+='<div class="flag-order"><select id="flag-'+f.owner+'" aria-label="Position for '+f.name+' standard">'+
         slots.map(i=>'<option value="'+i+'">Rank '+(1+Math.floor(i/u.files))+' · File '+(i%u.files+1)+'</option>').join('')+
-        '</select>'+button('positionFlag-'+f.owner,'Move flag','paperbtn')+'</div>'
+        '</select>'+actButton('positionFlag',{target:f.owner},'Move flag','paperbtn')+'</div>'
     }
     return html
   }
   function orders(u) {
     const s=ui.state(),p=s.pending
     let title='Orders',actions='',hint=''
+    /** @param {SimpleAction} kind */
     const order=(kind,label,glyph,primary=false,disabled=false)=>button(kind,icon(glyph,17)+label,'paperbtn'+(primary?' active':''),disabled?'disabled':'')
     if(s.winner!==null) {
       hint=resultText()
@@ -251,20 +254,20 @@ function createPanelsUI(ui) {
         actions=p.choices.map(id=>{
           const v=B.unit(s,id)
           const label=charge?'Charge ':B.friendlyFire(s,v)?'Risk friendly fire · ':'Shoot at '
-          return order((charge?'target-':'shoot-')+id,label+v.name,charge?'charge':'shoot',true)
+          return actButton(charge?'target':'shoot',{target:id},icon(charge?'charge':'shoot',17)+label+v.name,'paperbtn active')
         }).join('')
       }
       if(p.kind==='targetFlag') {
         title='Target the bearer?'
         const flag=B.standards.flag(s,p.owner)
         hint=p.attacker+' can direct up to '+p.max+' blows at the '+flag.name+' standard. A slain bearer gives no bonus. Remaining blows follow the usual allocation.'
-        actions=order('targetFlag-0','Spare bearer','hold')+Array.from({length:p.max},(_,i)=>
-          order('targetFlag-'+(i+1),(i+1)+(i?' blows':' blow'),'fight',i===0)).join('')
+        actions=actButton('targetFlag',{value:0},icon('hold',17)+'Spare bearer','paperbtn')+Array.from({length:p.max},(_,i)=>
+          actButton('targetFlag',{value:i+1},icon('fight',17)+(i+1)+(i?' blows':' blow'),'paperbtn'+(i===0?' active':''))).join('')
       }
       if(p.kind==='capture') {
         title='Contest the '+B.standards.flag(s,p.owner).name+' flag?'
         hint='Choose who advances. Fight again immediately. The loser must test for rout, even below 25% losses. Decline to leave the flag on the ground.'
-        actions=p.choices.map(id=>order('capture-'+id,B.unit(s,id).name,'army',true)).join('')+order('decline','Decline','hold')
+        actions=p.choices.map(id=>actButton('capture',{target:id},icon('army',17)+B.unit(s,id).name,'paperbtn active')).join('')+order('decline','Decline','hold')
       }
       if(p.kind==='flagFight') {
         title='Fight for the standard'
@@ -273,7 +276,7 @@ function createPanelsUI(ui) {
       }
       if(p.kind==='challenge') {
         title=p.personal?'Hero challenge':'Challenge a leader'
-        actions=p.choices.map(v=>order('challenge-'+v.id,'Challenge '+v.name,'fight',true)).join('')+order('pass','Pass','next')
+        actions=p.choices.map(v=>actButton('challenge',{target:v.id},icon('fight',17)+'Challenge '+v.name,'paperbtn active')).join('')+order('pass','Pass','next')
         hint=p.from.name+' may call out an opponent. '+(p.personal?'The higher Initiative gets first choice.':'Leader challenges come before hero duels.')
       }
       if(p.kind==='answer') {
@@ -308,7 +311,7 @@ function createPanelsUI(ui) {
       if(p.kind==='redirect') {
         title='Redirect charge'
         hint='Pass Leadership to wheel towards a new enemy. Failure sends the charge straight ahead.'
-        actions=p.choices.map(id=>order('redirect-'+id,B.unit(s,id).name,'charge',true)).join('')+order('continue','Continue straight','next')
+        actions=p.choices.map(id=>actButton('redirect',{target:id},icon('charge',17)+B.unit(s,id).name,'paperbtn active')).join('')+order('continue','Continue straight','next')
       }
       if(p.kind==='pursuit') {
         const foe=B.unit(s,p.target),forced=B.psychology.hates(s,u,foe)
@@ -342,7 +345,7 @@ function createPanelsUI(ui) {
       actions=targets.map(v=>{
         const face=B.edgeName(B.faceOf(u,v))
         const label=B.engaged(v)?v.name+' · '+face:v.name
-        return order('target-'+v.id,label,'charge',true)
+        return actButton('target',{target:v.id},icon('charge',17)+label,'paperbtn active')
       }).join('')
       if(pinned && Object.values(pinned.contacts).includes(0)) {
         title='Declare a '+B.edgeName(B.faceOf(u,pinned))+' charge'
@@ -353,9 +356,9 @@ function createPanelsUI(ui) {
     } else if(s.phase===P.SHOOT) {
       const targets=B.shotTargets(s,u)
       title='Choose a target'
-      actions=targets.map(v=>order('shoot-'+v.id,v.name+(B.engaged(v)?' · melee':''),'shoot',!B.friendlyFire(s,v))).join('')
+      actions=targets.map(v=>actButton('shoot',{target:v.id},icon('shoot',17)+v.name+(B.engaged(v)?' · melee':''),'paperbtn'+(!B.friendlyFire(s,v)?' active':''))).join('')
       actions+=targets.filter(v=>v.hero && !v.solo && B.shots(s,u,v,true).length)
-        .map(v=>order('single-'+v.id,'Aim at '+v.hero.name,'shoot')).join('')
+        .map(v=>actButton('single',{target:v.id},icon('shoot',17)+'Aim at '+v.hero.name,'paperbtn')).join('')
       if(s.brawl && targets.length) hint='The Boyz are fighting each other. Each hit is shared by lot between their regiments.'
       else if(targets.length && u.weapon==='crossbow') hint='At 15″ or less, reduce armour saves by 1. Beyond 15″, take −1 to hit. Firing prevents reserve movement and reaction fire next enemy turn.'
       else hint=targets.length?((u.spent>0 || u.man?'Moved · −1 to hit. ':'')+'Estimate range before firing. Over 12″ gives −1. Shots beyond 24″ miss.'):'No clear line of sight in the 90° arc. End shooting to continue.'
@@ -388,7 +391,7 @@ function createPanelsUI(ui) {
     if(u.solo && ui.eligible(u) && !p && [P.MOVE,P.RESERVE].includes(s.phase)) {
       const allies=B.own(s).filter(v=>B.joinPath(s,u,v))
       title=B.fmt(B.remaining(u))+' left · Independent'
-      actions=allies.map(v=>order('join-'+v.id,'Join '+v.name,'army',true)).join('')+
+      actions=allies.map(v=>actButton('join',{target:v.id},icon('army',17)+'Join '+v.name,'paperbtn active')).join('')+
         order('move','Advance','steps',!allies.length,B.remaining(u)<.001)+order('face','Turn freely','turn')+order('hold','Halt','hold')
       hint='Turn freely or move towards a friendly unit. Join when in reach and its ranks have room.'
     }
@@ -412,19 +415,22 @@ function createPanelsUI(ui) {
       'Move the regiment straight ahead. Movement stops at obstructions.':'The inside corner stays fixed. The outside corner spends movement along the arc.'}</p>
       <label>${desc}<input id="amount" type="number" min="0.01" max="${max}" step="any" value="${linear?max:Math.min(Math.floor(max),30)||+max.toFixed(4)}"></label>
       <p>Maximum ${+max.toFixed(2)}${linear?'″':'°'} on open ground.</p>
-      ${linear?button('issue-'+kind,label+' '+icon('next'),'gold'):
-        '<div class="buttons">'+button('left-'+kind,icon('prev')+' Left','paperbtn')+button('issue-'+kind,'Right '+icon('next'),'paperbtn active')+'</div>'}`
+      ${linear?actButton('issue',{order:kind},label+' '+icon('next'),'gold','','issue-'+kind):
+        '<div class="buttons">'+actButton('issue',{order:kind,dir:'left'},icon('prev')+' Left','paperbtn','','left-'+kind)+actButton('issue',{order:kind},'Right '+icon('next'),'paperbtn active','','issue-'+kind)+'</div>'}`
   }
   function optionsPanel(u) {
+    /** @param {SimpleAction} kind */
     const opt=(kind,label,disabled=false)=>button(kind,label,'paperbtn',disabled?'disabled':'')
+    /** @param {'turn' | 'reform'} order */
+    const manOpt=(legacy,order,value,label,disabled=false)=>actButton('manoeuvreOption',{order,value},label,'paperbtn',disabled?'disabled':'',legacy)
     const inWoods=B.rough(u,ui.state())
     const restricted=!B.led(u) || u.man>0 || u.files===1 || B.remaining(u)<.01
     const max=Math.min(4,Math.max(u.n-u.files,u.files-2))
     return `<h2>Manoeuvres</h2>
-      <div class="label">Turn</div><div class="turns">${opt('turnL','Left 90°')}${opt('turnR','Right 90°')}${opt('turnA','About 180°')}</div>
+      <div class="label">Turn</div><div class="turns">${manOpt('turnL','turn',-90,'Left 90°')}${manOpt('turnR','turn',90,'Right 90°')}${manOpt('turnA','turn',180,'About 180°')}</div>
       <div class="label">Change frontage · ${u.files} files</div>
-      <div class="turns">${Array.from({length:Math.max(0,max)},(_,i)=>opt('narrow'+(i+1),'−'+(i+1),u.files-i-1<2||inWoods)).join('')}</div>
-      <div class="turns">${Array.from({length:Math.max(0,max)},(_,i)=>opt('widen'+(i+1),'+'+(i+1),u.files+i+1>u.n||inWoods)).join('')}</div>
+      <div class="turns">${Array.from({length:Math.max(0,max)},(_,i)=>manOpt('narrow'+(i+1),'reform',-(i+1),'−'+(i+1),u.files-i-1<2||inWoods)).join('')}</div>
+      <div class="turns">${Array.from({length:Math.max(0,max)},(_,i)=>manOpt('widen'+(i+1),'reform',i+1,'+'+(i+1),u.files+i+1>u.n||inWoods)).join('')}</div>
       <div class="label">Complex · Leadership test</div>
       <div class="turns">${opt('back','Backwards',restricted)}${opt('backWheel','Back wheel',restricted||u.spent>0)}${opt('pivot','Centre pivot',restricted||u.spent>0)}</div>
       <p>Turns change facing in place. Wheeling costs movement. A complex manoeuvre uses all three manoeuvres. Failure also costs the reserve move.</p>`
@@ -453,7 +459,7 @@ function createPanelsUI(ui) {
       ['charge','move','fight','reserve','reserve','shoot','magic'][s.phase]
     const r=rules.find(r=>r.id===topic)
     const page=B.magic.spells[entry?.spell]?.page||({hatred:72,crossbows:87,standard:77,cannon:110,stone:108,spike:110,magic:147,fireball:153,leg:155,enchantment:153,personal:153,resistance:148,charge:57,shoot:50,reaction:59,rout:66,lances:86,boars:87,heroes:90,command:93,challenges:94})[topic]||r.pages.split(/[–,]/)[0]
-    return button('rule-'+topic,icon('book',14)+' p. '+page,'cite','title="'+r.title+'"')
+    return actButton('rule',{topic},icon('book',14)+' p. '+page,'cite','title="'+r.title+'"')
   }
   function pausePlayback() {
     const wasPlaying=ui.playing()
@@ -519,9 +525,9 @@ function createPanelsUI(ui) {
     panel.hidden=!trial
     if(ui.lesson()) return
     const header=$('#new')
-    if(trial || header.dataset.do==='compare') {
+    if(trial || header.dataset.act==='compare') {
       const text=trial?'End trial':'New battle'
-      header.dataset.do=trial?'compare':'new'
+      header.dataset.act=header.dataset.do=trial?'compare':'new'
       header.setAttribute('aria-label',text)
       header.innerHTML=icon(trial?'prev':'reset',17)+text
     }
@@ -572,9 +578,9 @@ function createPanelsUI(ui) {
   // Keep the range input under the pointer while scrubbing.
   function updatePlayback() {
     const footer=$('footer')
-    footer.querySelector('[data-do=backEvent]').disabled=!ui.historyIndex()
-    footer.querySelector('[data-do=forward]').disabled=ui.historyIndex()===ui.last()
-    footer.querySelector('[data-do=play]').outerHTML=playbackButton()
+    footer.querySelector('[data-act=backEvent]').disabled=!ui.historyIndex()
+    footer.querySelector('[data-act=forward]').disabled=ui.historyIndex()===ui.last()
+    footer.querySelector('[data-act=play]').outerHTML=playbackButton()
   }
   function renderFooter() {
     const s=ui.state()
@@ -601,7 +607,7 @@ function createPanelsUI(ui) {
     modal.className=''
     modal.innerHTML=tool('close','Close','close','close')+
       '<div class="eyebrow">Friendly fire · p. 56</div><h2>Shoot into combat?</h2><p>Every hit may strike any regiment in this fight, including your own troops.</p><p>'+names+'.</p>'+
-      button((aimHero?'riskhero-':'risk-')+id,icon('shoot')+'Fire into combat','gold')+button('close','Cancel','exit')
+      actButton(aimHero?'riskhero':'risk',{target:id},icon('shoot')+'Fire into combat','gold')+button('close','Cancel','exit')
     modal.showModal()
   }
   function trialPrompt(s) {
@@ -644,7 +650,7 @@ function createPanelsUI(ui) {
       try:which==='try'?trialPrompt(s):'',
       compare:which==='compare'?compareTrial():'',
       face:`<h2>Turn freely</h2><label>Degrees<input id="amount" type="number" min="0" max="180" value="90" required></label>
-        <div class="buttons">${button('left-turn','Left','paperbtn')}${button('issue-turn','Right','paperbtn active')}</div>`,
+        <div class="buttons">${actButton('issue',{order:'turn',dir:'left'},'Left','paperbtn','','left-turn')}${actButton('issue',{order:'turn'},'Right','paperbtn active','','issue-turn')}</div>`,
       scenario:`<h2>${layout.name}</h2>${layout.roster?`<p>${layout.deployment} ${layout.opening}</p>
         <p>${s.hatred?'Dwarf hatred is active. Holding back from a charge or shot can require a Cool test.':'Choose Faction psychology under New battle to try Dwarf hatred.'}</p>
         <p>${s.animosity?'Orc animosity is active. The Boyz start within 12″ of each other.':'Choose Orc animosity under New battle to let the Boyz quarrel.'}</p>

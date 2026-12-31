@@ -120,7 +120,8 @@ const FieldGuide=(()=>{
   const step=(text,label,kind,id,target,value)=>({text,label,cmd:{kind,id,target,value}})
   const cast=(text,label,id,spell,target,options={})=>({text,label,cmd:{kind:'cast',id,spell,target,...options}})
   const bombard=(text,label,id,x,y)=>({text,label,cmd:{kind:'bombard',id,x,y}})
-  const chapters=[
+  /** @type {Array<[string, string, string, string, string, Array<{text:string, label:string, cmd:Command}>, string]>} */
+  const lessons=[
     ['move','The road to Thornford','move','steps','Spend movement on the advance and the wheel.',[
       step('Spearmen wear light armour and carry shields. That leaves 3½″. Advance 1″ along the road.','Advance 1″','move','pike',null,1),
       step('With 2½″ left, wheel right. Watch the inside corner stay put while the outer file travels along an arc.','Wheel right 20°','wheel','pike',null,20)],
@@ -254,7 +255,8 @@ const FieldGuide=(()=>{
       step('The Boyz are fighting each other. No one can advance on the Dwarf line.','End movement','end'),
       step('The leaders stand aside, leaving four blows each. Look for the charge point and the winner’s Leadership test in the report.','Resolve brawl','fight','boyzWest')],
       'All eight blows missed. West won 3–2 on the charge and rolled 7 against Leadership 7. East falls back 2″ without a rout test. Neither regiment can make a reserve move.']
-  ].map(([id,title,topic,glyph,summary,steps,result])=>({id,title,topic,glyph,summary,steps,result}))
+  ]
+  const chapters=lessons.map(([id,title,topic,glyph,summary,steps,result])=>({id,title,topic,glyph,summary,steps,result}))
   function setup(B,id) {
     if(id==='quarrel') {
       const s=B.start({seed:7,scenario:'crossbows',rules:{animosity:true}})

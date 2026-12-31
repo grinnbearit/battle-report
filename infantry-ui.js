@@ -1,3 +1,4 @@
+// @ts-check
 // Session state, saves, replay, tutorial lifecycle, AI scheduling and DOM input controller.
 const B=Infantry, P=B.PHASE
 const $=selector=>document.querySelector(selector)
@@ -30,12 +31,35 @@ const busy=()=>!reviewing() && computer && B.actor(state())===1 && state().winne
 const canWithdraw=()=>!reviewing() && !busy() && !state().pending && current().entry.kind==='declare' &&
   (!trial || last()>trial.historyIndex)
 const eligible=u=>!busy() && !reviewing() && B.ready(state(),u)
-const button=(action,label,cls='',extra='')=>`<button data-do="${action}" class="${cls}" ${extra}>${label}</button>`
+// data-do remains a stable selector for styles and browser checks. Only
+// data-act and the separate fields below carry the action and its arguments.
+const escapeAttr=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+function buttonMarkup(act,fields,label,cls,extra,selector) {
+  const attrs=Object.entries(fields).filter(([,v])=>v!==undefined)
+    .map(([key,value])=>` data-${key}="${escapeAttr(value)}"`).join('')
+  return `<button data-do="${escapeAttr(selector)}" data-act="${escapeAttr(act)}"${attrs} class="${cls}" ${extra}>${label}</button>`
+}
+/** @param {SimpleAction} act */
+const button=(act,label,cls='',extra='')=>buttonMarkup(act,{},label,cls,extra,act)
+/**
+ * @template {keyof ActionFields} K
+ * @param {K} act
+ * @param {ActionFields[K]} fields
+ * @param {string} label
+ * @param {string} [cls]
+ * @param {string} [extra]
+ * @param {string} [selector]
+ */
+function actButton(act,fields,label,cls='',extra='',selector) {
+  return buttonMarkup(act,fields,label,cls,extra,selector??[act,...Object.values(fields).filter(v=>v!==undefined)].join('-'))
+}
+/** @param {SimpleAction} action */
 const tool=(action,title,glyph,cls='',extra='')=>button(action,icon(glyph),cls,`aria-label="${title}" title="${title}" ${extra}`)
 
+/** @typedef {typeof ui} BattleUI */
 const ui={
   B,P,$,table,world,field,modal,scenario,battleName,chapters,rules,home,linkFor,
-  crown,insignia,sigil,badge,col,button,tool,
+  crown,insignia,sigil,badge,col,button,actButton,tool,
   state,current,last,active,reviewing,busy,eligible,
   records:()=>records,
   trial:()=>trial,
@@ -182,6 +206,7 @@ function leaveTrial(retry=false) {
   board.fit()
   review(historyIndex)
 }
+/** @param {Command} cmd */
 function commit(cmd) {
   if(lesson) {
     const expected=lesson.steps[last()]?.cmd
@@ -191,7 +216,7 @@ function commit(cmd) {
     }
   }
   const r=B.play(state(),cmd)
-  if(r.error) {notice(r.error);return}
+  if('error' in r) {notice(r.error);return}
   records.push(r)
   if(lesson && last()===lesson.steps.length && !completed.includes(lesson.id)) {
     completed.push(lesson.id)
@@ -243,7 +268,7 @@ function activate(id,p) {
 
 board.bindBoard()
 document.addEventListener('input',e=>{
-  if(e.target.id==='scrub') {
+  if(e.target instanceof HTMLInputElement && e.target.id==='scrub') {
     stopReplay()
     overview=false
     historyIndex=Number(e.target.value)
@@ -255,159 +280,148 @@ document.addEventListener('input',e=>{
 document.addEventListener('keydown',e=>{
   if(modal.open) return
   if(e.key==='Escape'){
-    if(reviewing() && !measure) $('button[data-do=return]').click()
+    if(reviewing() && !measure) $('button[data-act=return]').click()
     else if(reviewing()) refreshSelection()
     else select(selected)
   }
-  if((e.key==='Enter'||e.key===' ') && e.target.dataset.id) {
+  if((e.key==='Enter'||e.key===' ') && e.target instanceof Element && e.target.hasAttribute('data-id')) {
     e.preventDefault()
-    const id=e.target.dataset.id
+    const id=e.target.getAttribute('data-id')
     activate(id,B.unit(state(),id))
   }
 })
+const directOrders=/** @type {const} */ (['rest','defer','decline','pass','accept','defend','refuse',
+  'spike','continue','fire','hold','fight','stand','evade','keep','expand','pursue','restrain'])
+const dialogs=/** @type {const} */ (['move','wheel','options','back','backWheel','pivot','command','face','new','scenario','guide'])
+/**
+ * @typedef {typeof directOrders[number] | typeof dialogs[number] | Exclude<keyof typeof actions,keyof ActionFields>} SimpleAction
+ * @typedef {(data: DOMStringMap) => void} ActionHandler
+ * @typedef {{[K in keyof ActionFields]: (data: {[F in keyof ActionFields[K]]: string}) => void}} FieldHandlers
+ */
+/** @satisfies {FieldHandlers & Record<string,ActionHandler>} */
+const actions={
+  spell:d=>{panels.chooseSpell(d.spell)},
+  cast:d=>{
+    const boost=Number($('#attack')?.value||0)
+    modal.close()
+    commit({kind:'cast',id:selected,spell:d.spell,target:d.target,character:d.character==='1',boost,risk:true})
+  },
+  augment:()=>commit({kind:'augment',id:selected,value:Number($('#defence').value)}),
+  lay:d=>lay(B.unit(state(),d.target)),
+  unlay:()=>select(selected),
+  bombard:()=>commit({kind:'bombard',id:selected,...aimPoint,risk:true}),
+  'risk-reaction':()=>commit({kind:'fire',id:selected,risk:true}),
+  'lesson-step':()=>commit(lesson.steps[last()].cmd),
+  tutorial:()=>{panels.showChapters()},
+  rule:d=>{panels.showReference(d.topic)},
+  record:d=>review(Number(d.index)),
+  pick:d=>select(state().pending?state().pending.id:d.target),
+  commandOrder:d=>{modal.close();commit({kind:d.order,id:selected})},
+  targetFlag:d=>commit({kind:'targetFlag',id:selected,value:Number(d.value)}),
+  positionFlag:d=>{
+    const input=document.getElementById('flag-'+d.target)
+    if(input instanceof HTMLSelectElement) commit({kind:'positionFlag',id:selected,target:d.target,value:Number(input.value)})
+  },
+  capture:d=>commit({kind:'capture',id:selected,target:d.target}),
+  challenge:d=>commit({kind:'challenge',id:selected,target:d.target}),
+  join:d=>commit({kind:'join',id:selected,target:d.target}),
+  single:d=>{panels.aim(d.target,true)},
+  riskhero:d=>{modal.close();commit({kind:'shoot',id:selected,target:d.target,aimHero:true,risk:true})},
+  redirect:d=>commit({kind:'redirect',id:selected,target:d.target}),
+  shoot:d=>{panels.aim(d.target)},
+  risk:d=>{modal.close();commit({kind:'shoot',id:selected,target:d.target,risk:true})},
+  target:d=>commit({kind:'declare',id:selected,target:d.target}),
+  issue:d=>{
+    const input=$('#amount')
+    if(!input.reportValidity() || !input.value) return
+    const value=Math.min(+input.value,+input.max)*(d.dir==='left'?-1:1)
+    modal.close()
+    commit({kind:d.order,id:selected,value})
+  },
+  manoeuvreOption:d=>{
+    modal.close()
+    commit({kind:d.order,id:selected,value:Number(d.value)})
+  },
+  fit:()=>{board.fit();board.renderTools()},
+  scale:()=>{board.toggleScale()},
+  minus:()=>{board.changeZoom(-.25)},
+  plus:()=>{board.changeZoom(.25)},
+  terrain:()=>{board.toggleGrid()},
+  ruler:()=>{
+    points=[]
+    measure=!measure
+    notice(measure?'Select two points to measure.':'')
+    render()
+  },
+  unit:()=>{tab='unit';panels.renderAside()},
+  armies:()=>{tab='armies';panels.renderAside()},
+  next:()=>select(firstReady()),
+  undo:()=>{
+    if(!canWithdraw()) return
+    const id=records.pop().entry.id
+    save()
+    select(id)
+  },
+  end:()=>{
+    const f=state().phase===P.COMBAT && B.own(state()).find(u=>B.ready(state(),u))
+    commit(f?{kind:'fight',id:f.id}:{kind:'end'})
+  },
+  try:()=>{if(reviewing() && !trial && !lesson && state().winner===null) panels.showDialog('try')},
+  'begin-trial':()=>{modal.close();if(reviewing()) startTrial(historyIndex)},
+  'computer-order':()=>{if(trial && !reviewing() && state().winner===null) commit(B.plan(state()))},
+  compare:()=>{if(trial) panels.showDialog('compare')},
+  'retry-trial':()=>leaveTrial(true),
+  'discard-trial':()=>leaveTrial(),
+  start:()=>{
+    if(trial || lesson) return
+    const books=scenario.wizards?.length?scenario.wizards.map((_,i)=>Array.from(modal.querySelectorAll('.book-'+i),f=>f.value)):null
+    if(books && !books.every(B.magic.valid)) {
+      $('.spellbooks').open=true
+      $('.spellbooks [role=alert]').textContent='Choose three different spells for each wizard.'
+      return
+    }
+    reset(modal.querySelector('[name=ai]:checked').value==='yes',books,$('#standards')?.checked,$('#hatred')?.checked,$('#animosity')?.checked)
+    modal.close()
+  },
+  close:()=>modal.close(),
+  report:()=>{modal.close();review(last(),false,state().winner!==null)},
+  'turning-points':()=>review(historyIndex,false,true),
+  timeline:()=>review(historyIndex),
+  forward:()=>review(historyIndex+1),
+  backEvent:()=>review(historyIndex-1),
+  return:()=>{
+    stopReplay()
+    historyIndex=null
+    refreshSelection()
+    scheduleAI()
+  },
+  play:()=>{
+    if(playing) {stopReplay();panels.renderFooter();return}
+    playing=true
+    review(historyIndex===last()?0:historyIndex,true)
+    playTimer=setInterval(()=>{
+      review(historyIndex+1,true)
+      if(historyIndex===last()){stopReplay();panels.renderFooter()}
+    },1300)
+  }
+}
+
+/** @type {Record<string,ActionHandler>} */
+const handlers={...actions}
+for(const kind of directOrders) handlers[kind]=()=>commit({id:selected,kind})
+for(const name of dialogs) handlers[name]=()=>panels.showDialog(name)
+
 document.addEventListener('click',e=>{
+  if(!(e.target instanceof Element)) return
   const link=e.target.closest('a')
   if(lesson && link?.hash===location.hash && !e.ctrlKey && !e.metaKey) {
     e.preventDefault()
     return changeLesson()
   }
-  const action=e.target.closest('[data-do]')?.dataset.do
-  if(!action) return
-  if(action.startsWith('spell-')) return panels.chooseSpell(action.slice(6))
-  if(action.startsWith('cast-')) {
-    const [,spell,target,character]=action.split('-')
-    const boost=Number($('#attack')?.value||0)
-    modal.close()
-    return commit({kind:'cast',id:selected,spell,target,character:character==='1',boost,risk:true})
-  }
-  if(action==='rest' || action==='defer') return commit({kind:action,id:selected})
-  if(action==='augment') return commit({kind:action,id:selected,value:Number($('#defence').value)})
-  if(action.startsWith('lay-')) return lay(B.unit(state(),action.slice(4)))
-  if(action==='unlay') return select(selected)
-  if(action==='bombard') return commit({kind:'bombard',id:selected,...aimPoint,risk:true})
-  if(action==='risk-reaction') return commit({kind:'fire',id:selected,risk:true})
-  if(action==='lesson-step') return commit(lesson.steps[last()].cmd)
-  if(action==='tutorial') return panels.showChapters()
-  if(action.startsWith('rule-')) return panels.showReference(action.slice(5))
-  if(action.startsWith('record-')) return review(Number(action.slice(7)))
-  if(action.startsWith('pick-')) {
-    if(state().pending) return select(state().pending.id)
-    return select(action.slice(5))
-  }
-  if(action.startsWith('command-')) {
-    modal.close()
-    return commit({kind:action.slice(8),id:selected})
-  }
-  if(action.startsWith('targetFlag-')) return commit({kind:'targetFlag',id:selected,value:Number(action.split('-')[1])})
-  if(action.startsWith('positionFlag-')) {
-    const target=action.slice(13)
-    return commit({kind:'positionFlag',id:selected,target,value:Number($('#flag-'+target).value)})
-  }
-  if(action.startsWith('capture-') || action.startsWith('challenge-') || action.startsWith('join-')) {
-    const [kind,target]=action.split('-')
-    return commit({kind,id:selected,target})
-  }
-  if(action.startsWith('single-')) return panels.aim(action.slice(7),true)
-  if(action.startsWith('riskhero-')) {
-    modal.close()
-    return commit({kind:'shoot',id:selected,target:action.slice(9),aimHero:true,risk:true})
-  }
-  if(action.startsWith('redirect-')) return commit({kind:'redirect',id:selected,target:action.slice(9)})
-  if(action.startsWith('shoot-')) return panels.aim(action.slice(6))
-  if(action.startsWith('risk-')) {
-    modal.close()
-    return commit({kind:'shoot',id:selected,target:action.slice(5),risk:true})
-  }
-  if(action.startsWith('target-')) return commit({kind:'declare',id:selected,target:action.slice(7)})
-  if(action.startsWith('issue-') || action.startsWith('left-')) {
-    const input=$('#amount')
-    if(!input.reportValidity() || !input.value) return
-    const value=Math.min(+input.value,+input.max)*(action.startsWith('left-')?-1:1)
-    modal.close()
-    return commit({kind:action.split('-')[1],id:selected,value})
-  }
-  const angle={turnL:-90,turnR:90,turnA:180}[action]
-  if(angle || action.startsWith('widen') || action.startsWith('narrow')) {
-    modal.close()
-    return commit({kind:angle?'turn':'reform',id:selected,value:angle||Number(action.at(-1))*(action.startsWith('widen')?1:-1)})
-  }
-  switch(action) {
-    case 'fit':board.fit();board.renderTools();break
-    case 'scale':board.toggleScale();break
-    case 'minus':case 'plus':board.changeZoom(action==='plus'?.25:-.25);break
-    case 'terrain':board.toggleGrid();break
-    case 'ruler':
-      points=[]
-      measure=!measure
-      notice(measure?'Select two points to measure.':'')
-      render()
-      break
-    case 'unit':case 'armies':tab=action;panels.renderAside();break
-    case 'next':select(firstReady());break
-    case 'decline':case 'pass':case 'accept':case 'defend':case 'refuse':
-    case 'spike':case 'continue':case 'fire':case 'hold':case 'fight':case 'stand':case 'evade':case 'keep':case 'expand':case 'pursue':case 'restrain':
-      commit({id:selected,kind:action});break
-    case 'undo':{
-      if(!canWithdraw()) return
-      const id=records.pop().entry.id
-      save()
-      select(id)
-      break
-    }
-    case 'end':{
-      const f=state().phase===P.COMBAT && B.own(state()).find(u=>B.ready(state(),u))
-      commit(f?{kind:'fight',id:f.id}:{kind:'end'})
-      break
-    }
-    case 'move':case 'wheel':case 'options':case 'back':case 'backWheel':case 'pivot':
-    case 'command':case 'face':case 'new':case 'scenario':case 'guide':panels.showDialog(action);break
-    case 'try':
-      if(reviewing() && !trial && !lesson && state().winner===null) panels.showDialog('try')
-      break
-    case 'begin-trial':
-      modal.close()
-      if(reviewing()) startTrial(historyIndex)
-      break
-    case 'computer-order':
-      if(trial && !reviewing() && state().winner===null) commit(B.plan(state()))
-      break
-    case 'compare':if(trial) panels.showDialog('compare');break
-    case 'retry-trial':leaveTrial(true);break
-    case 'discard-trial':leaveTrial();break
-    case 'start': {
-      if(trial || lesson) return
-      const books=scenario.wizards?.length?scenario.wizards.map((_,i)=>Array.from(modal.querySelectorAll('.book-'+i),f=>f.value)):null
-      if(books && !books.every(B.magic.valid)) {
-        $('.spellbooks').open=true
-        $('.spellbooks [role=alert]').textContent='Choose three different spells for each wizard.'
-        return
-      }
-      reset(modal.querySelector('[name=ai]:checked').value==='yes',books,$('#standards')?.checked,$('#hatred')?.checked,$('#animosity')?.checked)
-      modal.close()
-      break
-    }
-    case 'close':modal.close();break
-    case 'report':modal.close();review(last(),false,state().winner!==null);break
-    case 'turning-points':review(historyIndex,false,true);break
-    case 'timeline':review(historyIndex);break
-    case 'forward':review(historyIndex+1);break
-    case 'backEvent':review(historyIndex-1);break
-    case 'return':
-      stopReplay()
-      historyIndex=null
-      refreshSelection()
-      scheduleAI()
-      break
-    case 'play':
-      if(playing) {stopReplay();panels.renderFooter();break}
-      playing=true
-      review(historyIndex===last()?0:historyIndex,true)
-      playTimer=setInterval(()=>{
-        review(historyIndex+1,true)
-        if(historyIndex===last()){stopReplay();panels.renderFooter()}
-      },1300)
-      break
-  }
+  const el=e.target.closest('[data-act]')
+  if(!(el instanceof HTMLButtonElement) || el.disabled) return
+  const {act}=el.dataset
+  if(Object.hasOwn(handlers,act)) handlers[act](el.dataset)
 })
 modal.addEventListener('close',scheduleAI)
 $('#crest').innerHTML=crest
