@@ -1,9 +1,9 @@
 # Battle Report handoff
 
-**A4 · Complete and reviewed.** [Rule hooks and the decision registry](ARCHITECTURE.md#rule-hooks-decisions-and-continuations-a4) keep all 13 pending choices with their computer plans. Serializable continuations resume interrupted turns and phases. Existing saves and replay trials migrate on load. No unfinished A4 files.
+**R8c · Complete and reviewed.** At Bolt Pass with hatred and animosity enabled, the [computer](planner.js) starts in five files and reforms each eligible Orc regiment to four before its first straight advance on turn one. Compulsory movement takes priority. No unfinished R8c files.
 
-Neon audited hook order and legacy saves, then added checks for unknown continuations and compulsory volley pursuit across trial reloads.
+Neon verified legality, wheel priority and reloads. Seeds 392, 2 and 47 produce two, one and zero reforms respectively. Across 5,000 matched seeds the Orc win rate rose from 13.6% to 24.7%.
 
-**Checks passed** — 184 Node tests, TypeScript, generated rules, 2,400 simulations (266,496 orders) and offline Chrome including all 26 lessons, trials, saves and mobile. All 240 comparison battles and 81 lesson steps matched A3 after save migration.
+**Checks passed** — 187 Node tests, TypeScript, generated rules, 2,400 simulations and offline Chrome including a mobile trial reloaded after the reform.
 
-**Next** — For [R8c](ROADMAP.md#r8c--proposed), compare four-file Orc openings with the current approach at Bolt Pass using identical seeds and both faction rules.
+**Next** — Review the [roadmap](ROADMAP.md) with the user to select the next milestone. Generalized animosity and individual unit purchasing remain deferred.

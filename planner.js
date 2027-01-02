@@ -64,6 +64,13 @@ function createPlanner({PHASE,eps,wrap,bearing,own,enemies,round,gap,heroOrders,
         {kind:'wheel',id,value:angle}
       if(!play(s,cmd).error) return cmd
     }
+    // At Bolt Pass a narrower front keeps full ranks after the opening volleys.
+    // Only reform before a straight advance, once per free regiment.
+    if(s.scenario==='crossbows' && s.hatred && s.animosity && s.turn===1 && s.phase===PHASE.MOVE &&
+       u.side===1 && u.race==='orc' && u.files===5 && !u.man && !u.spent) {
+      const reform={kind:'reform',id,value:-1}
+      if(!play(s,reform).error) return reform
+    }
     return {kind:'move',id,value:remaining(u)}
   }
   return {plan}

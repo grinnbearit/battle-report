@@ -57,7 +57,7 @@ test('comparison aligns orders, skips the deployment caption and labels unequal 
 })
 
 test('the pending actor, forced orders and dice survive forking and reloading',()=>{
-  for(const [seed,index,kind,actor] of [[47,64,'hatred',0],[47,65,'response',1],[2,30,'brawl',1],[47,107,'pursuit',0]]) {
+  for(const [seed,index,kind,actor] of [[47,64,'hatred',0],[47,65,'response',1],[2,31,'brawl',1],[47,107,'pursuit',0]]) {
     const original=battle(seed)
     const trial=fork(original,index)
     const {records}=resume(original,pack(original,index,trial))

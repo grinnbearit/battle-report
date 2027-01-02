@@ -68,40 +68,44 @@ test('a volley links to the actual reserve phase and charge response, never an e
   assert.deepEqual(links.get(49).map(l=>l.to),[51])
 })
 
-test('Bolt Pass 2 distinguishes two brawls from fighting the enemy',()=>{
-  const records=battle(2)
+test('Bolt Pass 244 distinguishes two brawls from fighting the enemy',()=>{
+  const records=battle(244)
   const {points,links,firstFight,brawls}=summarize(records)
-  assert.equal(records.length,108)
+  assert.equal(records.length,101)
   assert.equal(firstFight,null)
   assert.equal(brawls,2)
-  assert.deepEqual(points.filter(p=>p.title==='Orc brawl').map(p=>p.i),[31,47])
-  assert.equal(points.length,5)
-  for(const i of [31,47]) {
+  assert.deepEqual(points.filter(p=>p.title==='Orc brawl').map(p=>p.i),[29,45])
+  assert.equal(points.length,7)
+  for(const i of [29,45]) {
     const source=links.get(i)[0].to
     assert.equal(records[source].state.quarrel.charge,'boyzWest')
     assert.equal(links.get(source)[0].to,i)
     assert.equal(records[i].entry.kind,'fight')
   }
-  const partial=summarize(records.slice(0,31))
+  const partial=summarize(records.slice(0,29))
   assert.equal(partial.brawls,0)
-  assert.equal(partial.points.at(-1).i,28)
+  assert.equal(partial.points.at(-1).i,26)
 })
 
 test('multiple compulsory pursuits link to the actual rout, and close charges do not cite last-turn crossbow fire',()=>{
-  // Seed 5 has two Dwarf units pursuing after a combat rout (indices 95 -> 96, 97).
-  const multi=battle(5)
+  // Seed 7 has two Dwarf units pursuing after a combat rout and chain panic.
+  const multi=battle(7)
   const {links:multiLinks}=summarize(multi)
-  for(const i of [96,97]) {
+  for(const i of [100,101]) {
     const routLink=multiLinks.get(i).find(l=>l.label==='See the rout')
     assert.ok(routLink)
-    assert.equal(routLink.to,95)
+    assert.equal(routLink.to,99)
     assert.ok(multi[routLink.to].state.units.some(u=>u.routing && !B.unit(multi[routLink.to-1].state,u.id)?.routing))
   }
-  assert.deepEqual(multiLinks.get(95).filter(l=>l.label==='See pursuit').map(l=>l.to),[96,97])
-  // Seed 50 idx 106 has Boyz East charging from within half charge range; last-turn fire is not the blocker.
-  const close=battle(50)
+  assert.deepEqual(multiLinks.get(99).filter(l=>l.label==='See pursuit').map(l=>l.to),[100,101])
+  const close=battle(121)
+  const {state:s}=close[110]
+  assert.equal(s.pending.kind,'response')
+  const defender=B.unit(s,s.pending.id),attacker=B.unit(s,s.pending.target)
+  assert.equal(defender.lastShot,B.round(s)-1)
+  assert.match(B.fireRestriction(s,defender,attacker),/Too close/)
   const {links:closeLinks}=summarize(close)
-  assert.equal((closeLinks.get(106)||[]).some(l=>l.label.includes('cannot stand and shoot')),false)
+  assert.equal((closeLinks.get(110)||[]).some(l=>l.label.includes('cannot stand and shoot')),false)
 })
 
 test('all deployments have valid rules and replay destinations, including a fresh battle',()=>{
@@ -123,7 +127,7 @@ test('all deployments have valid rules and replay destinations, including a fres
 
 test('structured domain events drive turning points and stay compatible with legacy saves without entry.events',()=>{
   const sentences=s=>s.split('. ').map(t=>t.replace(/\.$/,'')).sort()
-  for(const [seed,scenario] of [[47,'crossbows'],[2,'crossbows'],[5,'crossbows'],[50,'crossbows'],[8,'field'],[8,'flank']]) {
+  for(const [seed,scenario] of [[47,'crossbows'],[2,'crossbows'],[244,'crossbows'],[7,'crossbows'],[121,'crossbows'],[8,'field'],[8,'flank']]) {
     const records=battle(seed,scenario)
     assert.ok(records.slice(2).every(r=>Array.isArray(r.entry.events)))
     assert.ok(records.some(r=>r.entry.events?.length>0))
@@ -139,8 +143,8 @@ test('structured domain events drive turning points and stay compatible with leg
     )
   }
   // Event order captures causal rout sequence (combat rout before chain panic).
-  const seed5=battle(5,'crossbows')
-  assert.equal(summarize(seed5).points.find(p=>p.i===95).title,'Boyz East rout. Boyz West rout.')
+  const seed7=battle(7,'crossbows')
+  assert.equal(summarize(seed7).points.find(p=>p.i===99).title,'Boyz East rout. Boyz West rout.')
 })
 
 test('recorded reasons and source orders survive a mixed-format replay without rechecking fire',()=>{

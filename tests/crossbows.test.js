@@ -32,6 +32,70 @@ test('Warhammer Armies pp. 93, 105 · fixed detachments ignore Thornford options
   for(const u of B.own(s,1)) assert.deepEqual([u.files,u.rows,u.points,u.m,u.t,u.save],[5,3,8.5,3.5,4,5])
 })
 
+function orcOpening(seed,rules={hatred:true,animosity:true}) {
+  let s=B.start({seed,scenario:'crossbows',rules})
+  for(let i=0;i<30;i++) {
+    if(s.side===1 && s.phase===P.MOVE && s.turn===1) return s
+    const r=B.play(s,B.plan(s))
+    assert.ifError(r.error)
+    s=r.state
+  }
+  assert.fail('Orc opening not reached for seed '+seed)
+}
+
+test('Bolt Pass computer reforms each free block once before its first advance, even across reloads',()=>{
+  let s=orcOpening(392)
+  assert.deepEqual(B.own(s).map(u=>u.files),[5,5])
+  for(const id of [boyz,'boyzEast']) {
+    const before=structuredClone(s),u=unit(s,id)
+    const cmd=B.plan(s)
+    assert.deepEqual(cmd,{kind:'reform',id,value:-1})
+    assert.deepEqual(s,before)
+    const r=B.play(s,cmd)
+    assert.ifError(r.error)
+    s=restore(r.state)
+    assert.equal(s.seed,before.seed)
+    assert.equal(unit(s,id).files,4)
+    assert.equal(B.remaining(unit(s,id)),u.m)
+    assert.deepEqual(B.plan(s),{kind:'move',id,value:u.m})
+    s=step(s,'move',id,null,u.m)
+    assert.deepEqual(B.plan(s),{kind:'hold',id})
+    s=step(s,'hold',id)
+  }
+  assert.deepEqual(B.plan(s),{kind:'end'})
+})
+
+test('the opening leaves compulsory animosity moves alone and only reforms the other free Boyz',()=>{
+  const one=orcOpening(2)
+  assert.ok(unit(one,boyz).done)
+  assert.deepEqual(B.plan(one),{kind:'reform',id:'boyzEast',value:-1})
+  const both=orcOpening(47)
+  assert.ok(B.own(both).every(u=>u.done))
+  assert.deepEqual(B.plan(both),{kind:'end'})
+})
+
+test('four files require both rules and a legal reform before ordinary movement',()=>{
+  const advance={kind:'move',id:boyz,value:3.5}
+  for(const rules of [{},{hatred:true},{animosity:true}])
+    assert.deepEqual(B.plan(orcOpening(392,rules)),advance)
+  const s=orcOpening(392)
+  assert.deepEqual(B.plan({...s,turn:2}),advance)
+  const reserve=structuredClone(s)
+  reserve.phase=P.RESERVE
+  unit(reserve,boyz).reserve=true
+  assert.deepEqual(B.plan(reserve),advance)
+  const moved=restore(step(s,'move',boyz,null,1))
+  assert.deepEqual(B.plan(moved),{...advance,value:2.5})
+  // A fourth rank would extend beyond the northern edge.
+  const u=unit(s,boyz)
+  u.y=u.h/2
+  const before=structuredClone(s)
+  assert.match(B.play(s,{kind:'reform',id:boyz,value:-1}).error,/field edge/)
+  assert.deepEqual(B.plan(s),advance)
+  assert.deepEqual(s,before)
+  assert.ifError(B.play(s,advance).error)
+})
+
 test('p. 87 · identical hits wound on 4+, only the close bolt beats a save of 5',()=>{
   const s=end(end(start()))
   for(const [lane,gap,hit,save,remaining] of [['West',14,4,6,14],['East',16,5,5,15]]) {
